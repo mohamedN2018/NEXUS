@@ -1,0 +1,39 @@
+# Building NEXUS
+
+You need Windows 11 x64, the .NET 10 SDK and Inno Setup 6. Install both normally, or unpack them into `.tools\dotnet` and `.tools\inno`, which the scripts check first.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build\build.ps1
+```
+
+This runs the unit tests, publishes the app and the service, and writes `dist\NEXUS.exe`. Use `-Version 1.2.3` to set the version and `-SkipTests` to package only.
+
+## Tests
+
+| Suite | Command | Needs |
+|---|---|---|
+| Unit and integration | `dotnet test tests\Nexus.Tests` | Internet for the live DNS tests |
+| System | `powershell -File build\system-tests.ps1` | Administrator rights (one UAC prompt) |
+| Installer | `powershell -File build\installer-test.ps1` | Administrator rights, and NEXUS not installed |
+
+The system tests use the real Windows filtering platform, DNS settings and tunnel drivers. They interrupt this PC's network for a few seconds at a time, take about three minutes, and compare the network configuration before and after every test. Run only some of them with `-Filter "split,firewall"`. Results are in `.artifacts\system\report.txt`.
+
+The installer test installs `dist\NEXUS.exe`, upgrades it, kills the service three times, uninstalls it while Private DNS is on, and checks that DNS, routes, firewall rules and root certificates are unchanged. Results are in `.artifacts\installer\report.txt`.
+
+## Running without installing
+
+```powershell
+dotnet build Nexus.slnx
+.\src\Nexus.Service\bin\x64\Debug\net10.0-windows10.0.22000.0\Nexus.Service.exe --data C:\Temp\nexus --pipe nexus-dev
+.\src\Nexus.App\bin\Debug\net10.0-windows10.0.22000.0\Nexus.exe --pipe nexus-dev
+```
+
+Without administrator rights the service still lists connections, checks websites and compares DNS providers. The app says which features are missing.
+
+| Service option | Effect |
+|---|---|
+| `--data <folder>` | Uses another data folder |
+| `--pipe <name>` | Uses another pipe name |
+| `--verbose` | Logs every connection that passes the packet engine |
+| `--restore` | Undoes all recorded network changes and exits |
+| `--install`, `--uninstall`, `--stop` | Used by the setup program |

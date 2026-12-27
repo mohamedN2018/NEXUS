@@ -1,0 +1,373 @@
+// Tests against the real Windows network stack. They need administrator rights, change this PC's network for a
+// few seconds at a time, and put everything back. Usage: Nexus.SystemTests.exe <output folder> [name filter]
+using System.Diagnostics;
+using System.IO.Pipes;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Numerics;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Text.Json;
+using Nexus.Application;
+using Nexus.Domain;
+using Nexus.Engine.Vpn;
+using Nexus.Tests;
+
+if (!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)) { Console.Error.WriteLine("Run as administrator."); return 2; }
+string outDir = Path.GetFullPath(args[0]);
+string filter = args.Length > 1 ? args[1] : "";
+Directory.CreateDirectory(outDir);
+using var report = new StreamWriter(Path.Combine(outDir, "report.txt")) { AutoFlush = true };
+void Say(string s) { report.WriteLine(s); Console.WriteLine(s); }
+
+string self = Environment.ProcessPath!, service = Path.Combine(AppContext.BaseDirectory, "Nexus.Service.exe"), curl = Path.Combine(Environment.SystemDirectory, "curl.exe");
+var before = NetState.Read();
+Say($"Original DNS: {before.Dns}");
+int failed = 0;
+
+async Task Test(string name, Func<Svc, Task> body)
+{
+    if (filter.Length > 0 && !filter.Split(',').Any(f => name.Contains(f, StringComparison.OrdinalIgnoreCase))) return;
+    var t = Stopwatch.StartNew();
+    string data = Path.Combine(outDir, name.Replace(' ', '-'));
+    if (Directory.Exists(data)) Directory.Delete(data, true);
+    var svc = new Svc(service, data);
+    try
+    {
+        await svc.StartAsync();
+        await body(svc).WaitAsync(TimeSpan.FromSeconds(150));
+        Say($"PASS {name} ({t.Elapsed.TotalSeconds:0.0}s)");
+    }
+    catch (Exception e) { failed++; Say($"FAIL {name} ({t.Elapsed.TotalSeconds:0.0}s): {e.GetType().Name}: {e.Message}\n{string.Join('\n', (e.StackTrace ?? "").Split('\n').Where(l => l.Contains("Program.cs")).Take(3))}"); }
+    finally
+    {
+        svc.Dispose();
+        Svc.Run(service, "--restore", "--data", data);
+        await Task.Delay(300);
+        var now = NetState.Read();
+        if (now != before) { failed++; Say($"FAIL {name}: network not restored\n  before {before}\n  after  {now}"); }
+    }
+}
+
+void Check(bool ok, string what) { Say($"    {(ok ? "ok  " : "BAD ")} {what}"); if (!ok) throw new InvalidOperationException(what); }
+async Task Eventually(Func<Task<bool>> f, string what, int seconds = 10)
+{
+    var t = Stopwatch.StartNew();
+    do { if (await f()) { Say($"    ok   {what} ({t.Elapsed.TotalSeconds:0.0}s)"); return; } await Task.Delay(300); } while (t.Elapsed.TotalSeconds < seconds);
+    Check(false, what);
+}
+(int Code, string Out) Curl(params string[] a) => Svc.Run(curl, [.. a.Contains("-m") ? [] : new[] { "-m", "8" }, "--ssl-revoke-best-effort", "-sS", "-o", "NUL", "-w", "%{http_code} %{size_download} %{speed_download} %{remote_ip}", .. a]);
+bool CurlOk(params string[] a) { for (int i = 0; i < 3; i++) { var r = Curl(a); if (r.Code == 0) return true; Say("      curl: " + r); } return false; }
+const string Ip1 = "https://1.1.1.1/cdn-cgi/trace", Ip2 = "https://1.0.0.1/cdn-cgi/trace";
+static async Task<bool> CanConnect(string ip, int port, uint? viaInterface = null)
+{
+    using var s = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+    if (viaInterface is { } i) s.SetSocketOption(SocketOptionLevel.IP, (SocketOptionName)31, IPAddress.HostToNetworkOrder((int)i));
+    using var c = new CancellationTokenSource(4000);
+    try { await s.ConnectAsync(IPAddress.Parse(ip), port, c.Token); return true; } catch (Exception e) when (e is SocketException or OperationCanceledException) { return false; }
+}
+// A weak line can lose a packet, so "can connect" may retry. "Cannot connect" never does.
+static async Task<bool> Reach(string ip, int port, uint? viaInterface = null) { for (int i = 0; i < 4; i++) if (await CanConnect(ip, port, viaInterface)) return true; return false; }
+var physical = NetConfig.Physical([])!;
+
+await Test("monitoring", async s =>
+{
+    var snap = await s.Get<DashboardSnapshot>("snapshot");
+    Say($"    capabilities {snap.Capabilities}");
+    Check(snap.Capabilities is { PerAppTraffic: true, Firewall: true, SystemDns: true }, "all capabilities available when elevated");
+    var r = Curl("https://speed.cloudflare.com/__down?bytes=2000000", "-m", "60");
+    Say($"    curl: {r}");
+    Check(r.Out.StartsWith("200 2000000", StringComparison.Ordinal), "2 MB downloaded");
+    AppTraffic? a = null;
+    await Eventually(async () => (a = (await s.Get<List<AppTraffic>>("apps")).FirstOrDefault(x => x.ExecutablePath?.Equals(curl, StringComparison.OrdinalIgnoreCase) == true))?.BytesReceived > 2_000_000, "curl traffic counted");
+    Say($"    counted received {a!.BytesReceived}, sent {a.BytesSent}");
+    Check(a.BytesReceived is > 2_000_000 and < 2_160_000, "count within 8% of the real size");
+    await Eventually(async () => (await s.Get<List<ConnectionInfo>>("history.connections", new HistoryQuery("speed.cloudflare.com"))).Any(c => c.BytesReceived > 1_950_000), "connection stored with its domain name", 40);
+});
+
+await Test("firewall rules", async s =>
+{
+    Check(CurlOk(Ip1), "curl works before");
+    await s.Do("app.access", new SetAccessRequest(curl, AppAccess.Blocked, null));
+    Check(Curl(Ip1).Code != 0, "blocked application cannot connect");
+    Check(await Reach("1.1.1.1", 443), "other applications are not affected");
+    await Eventually(async () => (await s.Get<List<BlockedConnection>>("history.blocked", new HistoryQuery())).Any(b => b.Application?.EndsWith("curl.exe", StringComparison.OrdinalIgnoreCase) == true && b.RemoteAddress == "1.1.1.1" && b.RemotePort == 443), "drop is recorded with application, address and port");
+    var hit = (await s.Get<List<BlockedConnection>>("history.blocked", new HistoryQuery())).First();
+    Say($"    recorded: {hit}");
+    await s.Do("app.access", new SetAccessRequest(curl, AppAccess.Allowed, null));
+    Check(CurlOk(Ip1), "works again after allowing");
+
+    var rule = new FirewallRule { Name = "ip", Action = RuleAction.Block, RemoteCidr = "1.1.1.1/32", PortFrom = 443, Protocol = TransportProtocol.Tcp, ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(6) };
+    await s.Do("rule.save", rule);
+    Check(!await CanConnect("1.1.1.1", 443), "address, port and protocol rule blocks");
+    Check(await Reach("1.1.1.1", 80), "same address on another port is allowed");
+    Check(await Reach("1.0.0.1", 443), "another address is allowed");
+    await Eventually(() => CanConnect("1.1.1.1", 443), "temporary rule ends by itself", 12);
+
+    var settings = await s.Get<NexusSettings>("settings");
+    await s.Do("settings.save", settings with { FirewallPolicy = FirewallPolicy.AllowlistOnly, AllowedApps = [self] });
+    Check(Curl(Ip1).Code != 0, "allowlist mode blocks an unlisted application");
+    Check(await Reach("1.1.1.1", 443), "allowlist mode lets a listed application through");
+    s.Kill();
+    Check(CurlOk(Ip1), "filters disappear when the service is killed");
+});
+
+await Test("private dns", async s =>
+{
+    await s.Do("mode.set", new SetModeRequest(PrivacyMode.PrivateDns), 60);
+    Say($"    DNS now: {NetState.Read().Dns}");
+    Check(NetState.Read().Dns.Contains("127.0.0.1", StringComparison.Ordinal), "Windows uses the local proxy");
+    var ips = await Dns.GetHostAddressesAsync("www.wikipedia.org");
+    Check(ips.Length > 0, "names resolve");
+    Check(CurlOk("https://example.com"), "browsing works");
+    var st = (await s.Get<DashboardSnapshot>("snapshot")).Dns;
+    await Eventually(async () => (st = (await s.Get<DashboardSnapshot>("snapshot")).Dns) is { Queries: > 0, Encrypted: true, SystemUsesProxy: true }, "queries went through an encrypted resolver");
+    Say($"    resolver {st.CurrentResolver}, {st.Queries} queries, {st.AverageLatencyMs:0} ms");
+    var leak = await s.Get<LeakReport>("leaks.test", null, 40);
+    Say("    leak report: " + string.Join(" | ", leak.Findings));
+    await s.Do("rule.save", new FirewallRule { Name = "d", Action = RuleAction.Block, Domain = "example.org" });
+    Svc.Run(Path.Combine(Environment.SystemDirectory, "ipconfig.exe"), "/flushdns");
+    Check(Curl("https://example.org").Code != 0, "blocked domain does not open");
+    Check(CurlOk("https://example.com"), "other domains open");
+    await s.Do("mode.set", new SetModeRequest(PrivacyMode.Standard), 60);
+    Check(NetState.Read() == before, "original DNS settings are back after switching off");
+});
+
+await Test("dns crash recovery", async s =>
+{
+    await s.Do("mode.set", new SetModeRequest(PrivacyMode.PrivateDns), 60);
+    s.Kill();
+    Check(NetState.Read().Dns.Contains("127.0.0.1", StringComparison.Ordinal), "after a crash Windows still points at the dead proxy (the problem exists)");
+    var r = Svc.Run(service, "--restore", "--data", s.Data);
+    Check(r.Code == 0 && NetState.Read() == before, "--restore repairs it");
+    await s.StartAsync();
+    await Eventually(async () => (await s.Get<DashboardSnapshot>("snapshot")).Mode == PrivacyMode.PrivateDns, "the restarted service turns Private DNS on again", 30);
+    s.Kill();
+    await s.StartAsync();
+    await Eventually(async () => (await s.Get<List<Notification>>("history.notifications", new LimitRequest(20))).Any(n => n.Kind == NotificationKind.NetworkRestored), "a restart after a crash reports the repair", 20);
+    await s.Do("network.restore", null, 60);
+    Check(NetState.Read() == before, "restore button returns the original settings");
+});
+
+await Test("split tunnel", async s =>
+{
+    await Consent(s);
+    var direct = Curl("https://speed.cloudflare.com/__down?bytes=3000000", "-m", "40");
+    await s.Do("routing.save", new RoutingRule { Match = RouteMatch.Domain, Pattern = "example.com", Target = RouteTarget.Block }, 60);
+    var snap = await s.Get<DashboardSnapshot>("snapshot");
+    Check(snap.Tunnel is { State: TunnelState.Up, Nature: TunnelNature.LocalInterception }, "engine is up and calls itself local, not a VPN");
+    Check(NetConfig.RouteTo(IPAddress.Parse("1.1.1.1")) != physical.Luid, "default route leads into the engine");
+    Check(Curl("https://example.com").Code != 0, "blocked domain fails");
+    Check(CurlOk(Ip1), "other traffic passes through the engine");
+    using (var u = new UdpClient())
+    {
+        await u.SendAsync(DnsQuery("example.net"), "1.1.1.1", 53);
+        var a = await u.ReceiveAsync(new CancellationTokenSource(5000).Token);
+        Check(a.Buffer.Length > 30, "UDP passes through the engine");
+    }
+    var via = Curl("https://speed.cloudflare.com/__down?bytes=3000000", "-m", "40");
+    Say($"    3 MB direct: {direct.Out} | through engine: {via.Out}");
+    Check(via.Code == 0, "3 MB arrives complete");
+    await s.Do("routing.save", new RoutingRule { Match = RouteMatch.Application, Pattern = curl, Target = RouteTarget.Block }, 60);
+    Check(Curl(Ip1).Code != 0, "application rule applies to curl");
+    Check(await Reach("1.1.1.1", 443), "application rule does not apply to this program");
+    s.Kill();
+    await Eventually(() => Task.FromResult(Curl(Ip1).Code == 0), "killed service: traffic flows normally again");
+});
+
+await Test("socks tunnel and kill switch", async s =>
+{
+    await Consent(s);
+    Check(CurlOk(Ip1, "--interface", PhysicalIp()), "a program can bind itself to the normal connection before the tunnel starts");
+    int port;
+    var proxy = LocalServer.Socks5("user", "pass");
+    port = proxy.Port;
+    try
+    {
+        var p = await s.Get<TunnelProfile>("profile.proxy", new SaveProxyRequest(null, "Test proxy", ProfileKind.Socks5, "127.0.0.1", port, "user", "pass", false));
+        // This program hosts the proxy, so its own traffic must leave directly. This is the split tunneling rule for applications.
+        await s.Do("routing.save", new RoutingRule { Match = RouteMatch.Application, Pattern = self, Target = RouteTarget.Direct }, 60);
+        await s.Do("settings.save", await s.Get<NexusSettings>("settings") with { ActiveProfileId = p.Id, KillSwitch = true }, 60);
+        await s.Do("mode.set", new SetModeRequest(PrivacyMode.Tunnel), 90);
+        var t = (await s.Get<DashboardSnapshot>("snapshot")).Tunnel;
+        Check(t is { State: TunnelState.Up, Nature: TunnelNature.ExternalProxy, KillSwitchArmed: true }, "tunnel is up with the kill switch");
+        proxy.Log.Clear();
+        var c = Curl(Ip2);
+        Say($"    curl via proxy: {c}; proxy saw: {string.Join(", ", proxy.Log)}");
+        Check(c.Code == 0 && proxy.Log.Any(x => x.Contains("1.0.0.1", StringComparison.Ordinal)), "curl really went through the proxy");
+        Check(Curl(Ip1, "--interface", PhysicalIp()).Code != 0, "kill switch blocks a socket that bypasses the tunnel");
+        var leak = await s.Get<LeakReport>("leaks.test", null, 40);
+        Say("    leak report: " + string.Join(" | ", leak.Findings));
+        Check(leak.RouteLeak == false, "leak test finds no route leak");
+
+        proxy.Dispose();
+        Check(Curl(Ip2).Code != 0, "proxy down: traffic stops instead of leaking");
+        await Eventually(async () => (await s.Get<DashboardSnapshot>("snapshot")).Tunnel.State is TunnelState.Degraded or TunnelState.Down, "the failure is noticed", 30);
+        await Eventually(async () => (await s.Get<DashboardSnapshot>("snapshot")).Tunnel.State == TunnelState.Down, "reconnecting starts", 30);
+        Check(Curl(Ip1, "--interface", PhysicalIp()).Code != 0, "kill switch holds while reconnecting");
+        proxy = LocalServer.Socks5("user", "pass", port);
+        await Eventually(async () => (await s.Get<DashboardSnapshot>("snapshot")).Tunnel.State == TunnelState.Up, "tunnel reconnects by itself", 45);
+        await Eventually(() => Task.FromResult(Curl(Ip2).Code == 0), "traffic flows after the reconnect");
+        s.Kill();
+        await Eventually(() => Task.FromResult(Curl(Ip1, "--interface", PhysicalIp()).Code == 0), "killed service: kill switch is gone, the PC is not locked out");
+        Svc.Run(service, "--restore", "--data", s.Data);
+    }
+    finally { proxy.Dispose(); }
+});
+
+await Test("wireguard tunnel", async s =>
+{
+    await Consent(s);
+    var (serverKey, clientKey) = (Keys.New(), Keys.New());
+    int port = Random.Shared.Next(41000, 48000);
+    using var server = new WireGuardAdapter("NEXUS Test Server", Guid.NewGuid());
+    server.Configure(new WireGuardConfig { PrivateKey = serverKey.Private, Addresses = [], ListenPort = port, PeerPublicKey = clientKey.Public, EndpointHost = "127.0.0.1", EndpointPort = 9, AllowedIps = [new Cidr(IPAddress.Parse("10.66.0.2"), 32)] }, new IPEndPoint(IPAddress.Loopback, 9));
+    server.SetUp(true);
+    string Conf(string serverPublic) => $"[Interface]\nPrivateKey = {clientKey.Private}\nAddress = 10.66.0.2/32\nDNS = 1.1.1.1\n[Peer]\nPublicKey = {serverPublic}\nAllowedIPs = 0.0.0.0/0\nEndpoint = 127.0.0.1:{port}\nPersistentKeepalive = 5\n";
+    var good = await s.Get<TunnelProfile>("profile.import", new ImportWireGuardRequest("Home", Conf(serverKey.Public)));
+    var bad = await s.Get<TunnelProfile>("profile.import", new ImportWireGuardRequest("Wrong key", Conf(Keys.New().Public)));
+    Say($"    test handshake: {await s.Get<double>("profile.test", new IdRequest(good.Id)):0} ms");
+    await s.Do("settings.save", await s.Get<NexusSettings>("settings") with { ActiveProfileId = bad.Id, KillSwitch = true }, 60);
+    string? error = null;
+    try { await s.Do("mode.set", new SetModeRequest(PrivacyMode.Tunnel), 60); } catch (NexusException e) { error = e.Message; }
+    Say($"    wrong key: {error}");
+    Check(error?.Contains("did not answer", StringComparison.Ordinal) == true, "wrong server key is reported as a failure");
+    Check(CurlOk(Ip1), "the normal connection still works after the failure");
+
+    await s.Do("settings.save", await s.Get<NexusSettings>("settings") with { ActiveProfileId = good.Id }, 60);
+    // The test server has no internet exit, so encrypted DNS cannot work; only the tunnel itself is checked here.
+    await s.Do("settings.save", await s.Get<NexusSettings>("settings") with { AllowPlainDnsFallback = true }, 60);
+    string? dns = null;
+    try { await s.Do("mode.set", new SetModeRequest(PrivacyMode.Tunnel), 90); } catch (NexusException e) { dns = e.Message; }
+    Say($"    mode result: {dns ?? "ok"}");
+    if (dns is not null) { Check(dns.Contains("DNS", StringComparison.Ordinal), "only DNS failed, because the test server has no internet"); Check(CurlOk(Ip1), "everything was undone"); }
+    // The tunnel itself, without the DNS part.
+    var link = new TunnelManager(new OneProfile(good, WireGuardConfig.Parse(Conf(serverKey.Public))), new NoFirewall(), new Nexus.Infrastructure.NetworkJournal(Path.Combine(s.Data, "t.json")), new Notifier(TimeProvider.System), TimeProvider.System, self, Microsoft.Extensions.Logging.Abstractions.NullLogger<TunnelManager>.Instance);
+    await using (link)
+    {
+        await link.StartAsync(new TunnelPlan { ProfileId = good.Id }, default);
+        Check(link.Status is { State: TunnelState.Up, Nature: TunnelNature.ExternalWireGuard, LastHandshake: not null }, "handshake completed, tunnel is up");
+        Check(NetConfig.RouteTo(IPAddress.Parse("1.1.1.1")) != physical.Luid, "default route leads into WireGuard");
+        ulong rx = server.Stats().RxBytes;
+        using (var u = new UdpClient()) for (int i = 0; i < 50; i++) await u.SendAsync(new byte[1000], "8.8.8.8", 4321);
+        await Eventually(() => Task.FromResult(server.Stats().RxBytes - rx > 50_000), "the server decrypts the traffic that programs send to the internet");
+        Say($"    server received {server.Stats().RxBytes - rx} bytes");
+    }
+    Check(CurlOk(Ip1), "normal connection is back after disconnecting");
+});
+
+Say(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
+return failed == 0 ? 0 : 1;
+
+static string PhysicalIp()
+{
+    int index = (int)NetConfig.Physical([])!.Index;
+    return NetworkInterface.GetAllNetworkInterfaces().First(n => n.Supports(NetworkInterfaceComponent.IPv4) && n.GetIPProperties().GetIPv4Properties()?.Index == index)
+        .GetIPProperties().UnicastAddresses.First(a => a.Address.AddressFamily == AddressFamily.InterNetwork).Address.ToString();
+}
+static async Task Consent(Svc s) => await s.Do("settings.save", await s.Get<NexusSettings>("settings") with { DriverConsent = true });
+static byte[] DnsQuery(string name)
+{
+    var b = new List<byte> { 0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0 };
+    foreach (var l in name.Split('.')) { b.Add((byte)l.Length); b.AddRange(System.Text.Encoding.ASCII.GetBytes(l)); }
+    b.AddRange([0, 0, 1, 0, 1]);
+    return [.. b];
+}
+
+sealed record NetState(string Dns, string Routes)
+{
+    public static NetState Read() => new(
+        string.Join("; ", NetworkInterface.GetAllNetworkInterfaces().Where(n => n.GetIPProperties().GatewayAddresses.Count > 0 && n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback).OrderBy(n => n.Id, StringComparer.Ordinal)
+            .Select(n => $"{n.Name}={string.Join(",", n.GetIPProperties().DnsAddresses)}")),
+        NetConfig.RouteTo(IPAddress.Parse("1.1.1.1"))?.ToString() ?? "none");
+}
+
+/// <summary>Runs the real service executable with its own data folder and pipe.</summary>
+sealed class Svc(string exe, string data) : IDisposable
+{
+    Process? _p;
+    NamedPipeClientStream? _c;
+    readonly string _pipe = "nexus-system-" + Guid.NewGuid().ToString("N");
+    long _id;
+    public string Data => data;
+
+    public async Task StartAsync()
+    {
+        _p = Process.Start(new ProcessStartInfo(exe, ["--data", data, "--pipe", _pipe, "--verbose"]) { UseShellExecute = false, CreateNoWindow = true })!;
+        _c = new NamedPipeClientStream(".", _pipe, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
+        await _c.ConnectAsync(20_000);
+    }
+
+    public async Task<T> Get<T>(string method, object? body = null, int seconds = 30)
+    {
+        long id = ++_id;
+        await IpcProtocol.WriteAsync(_c!, new IpcMessage { Id = id, Method = method, Body = body is null ? null : JsonSerializer.SerializeToElement(body, body.GetType(), IpcProtocol.Json) }, default);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
+        while (true)
+        {
+            var m = await IpcProtocol.ReadAsync(_c!, IpcProtocol.MaxFrame, cts.Token) ?? throw new IOException("Service closed the pipe.");
+            if (m.Id != id) continue;
+            if (m.Error is not null) throw new NexusException(m.Error);
+            return m.Body is { } b ? b.Deserialize<T>(IpcProtocol.Json)! : default!;
+        }
+    }
+    public Task Do(string method, object? body = null, int seconds = 30) => Get<object?>(method, body, seconds);
+
+    public void Kill() { if (_p is { HasExited: false }) { _p.Kill(); _p.WaitForExit(5000); } _c?.Dispose(); }
+    public void Dispose() => Kill();
+
+    public static (int Code, string Out) Run(string file, params string[] args)
+    {
+        using var p = Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true })!;
+        var err = p.StandardError.ReadToEndAsync();
+        var o = p.StandardOutput.ReadToEnd();
+        p.WaitForExit(60_000);
+        return (p.ExitCode, (o + " " + err.Result).Trim());
+    }
+}
+
+sealed class OneProfile(TunnelProfile p, WireGuardConfig c) : IProfileSource
+{
+    public TunnelProfile? Find(Guid id) => p.Id == id ? p : null;
+    public WireGuardConfig WireGuard(Guid id) => c;
+    public ProxyCredentials Credentials(Guid id) => new(null, null);
+}
+
+sealed class NoFirewall : IFirewallEngine
+{
+    public FirewallStatus Status => new(false, 0, 0, 0, false, null);
+    public event Action<BlockedConnection>? Blocked { add { } remove { } }
+    public void Apply(IReadOnlyList<FirewallRule> rules, FirewallPolicy policy, IReadOnlyList<string> allowedApps) { }
+    public void EngageKillSwitch(KillSwitchPlan plan) { }
+    public void ReleaseKillSwitch() { }
+    public void SetDnsLeakGuard(string? allowedApp) { }
+    public void SetIpv6Block(bool enabled) { }
+}
+
+/// <summary>X25519 public key derivation (RFC 7748) for throwaway test keys. Not constant-time, never used in the product.</summary>
+static class Keys
+{
+    static readonly BigInteger P = BigInteger.Pow(2, 255) - 19;
+    public static (string Private, string Public) New()
+    {
+        var k = RandomNumberGenerator.GetBytes(32);
+        k[0] &= 248; k[31] = (byte)((k[31] & 127) | 64);
+        BigInteger x2 = 1, z2 = 0, x3 = 9, z3 = 1;
+        int swap = 0;
+        static BigInteger M(BigInteger v) { v %= P; return v < 0 ? v + P : v; }
+        for (int t = 254; t >= 0; t--)
+        {
+            int bit = (k[t >> 3] >> (t & 7)) & 1;
+            if ((swap ^ bit) == 1) { (x2, x3) = (x3, x2); (z2, z3) = (z3, z2); }
+            swap = bit;
+            BigInteger a = M(x2 + z2), aa = M(a * a), b = M(x2 - z2), bb = M(b * b), e = M(aa - bb), c = M(x3 + z3), d = M(x3 - z3), da = M(d * a), cb = M(c * b);
+            x3 = M(BigInteger.Pow(da + cb, 2)); z3 = M(9 * BigInteger.Pow(da - cb, 2));
+            x2 = M(aa * bb); z2 = M(e * (aa + 121665 * e));
+        }
+        if (swap == 1) { (x2, x3) = (x3, x2); (z2, z3) = (z3, z2); }
+        var u = M(x2 * BigInteger.ModPow(z2, P - 2, P)).ToByteArray(isUnsigned: true);
+        Array.Resize(ref u, 32);
+        return (Convert.ToBase64String(k), Convert.ToBase64String(u));
+    }
+}

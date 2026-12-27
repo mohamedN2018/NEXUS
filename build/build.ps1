@@ -1,0 +1,30 @@
+# Tests, publishes and packages NEXUS into dist\NEXUS.exe.
+# Needs the .NET 10 SDK and Inno Setup 6, from .tools (see docs/BUILDING.md) or installed on the PC.
+param([string]$Version = '1.0.0', [switch]$SkipTests)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+if (Test-Path "$root\.tools\dotnet\dotnet.exe") { $env:DOTNET_ROOT = "$root\.tools\dotnet"; $env:PATH = "$env:DOTNET_ROOT;$env:PATH"; $env:NUGET_PACKAGES = "$root\.tools\nuget" }
+# Keeps the SDK from adding a developer certificate and first-run files to the user profile.
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'; $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'; $env:DOTNET_NOLOGO = '1'; $env:DOTNET_CLI_HOME = "$root\.artifacts\home"
+function Invoke-Checked([scriptblock]$Command) { & $Command; if ($LASTEXITCODE -ne 0) { throw "Command failed with exit code $LASTEXITCODE" } }
+
+$publish = "$root\.artifacts\publish"
+if (Test-Path $publish) { Remove-Item -Recurse -Force $publish }
+if (-not $SkipTests) {
+    Invoke-Checked { dotnet build "$root\tests\Nexus.Tests" -c Release --nologo -v q }
+    Invoke-Checked { dotnet test "$root\tests\Nexus.Tests" -c Release --no-build --nologo }
+}
+# Both programs share one folder and one copy of the runtime, so users need nothing preinstalled.
+foreach ($p in 'Nexus.Service', 'Nexus.App') {
+    Invoke-Checked { dotnet publish "$root\src\$p" -c Release -r win-x64 --self-contained -p:Version=$Version -p:PublishReadyToRun=true -p:DebugType=none -p:SatelliteResourceLanguages=en -o $publish --nologo -v q }
+}
+New-Item -ItemType Directory -Force "$publish\licenses" | Out-Null
+Copy-Item "$root\third_party\wintun\LICENSE.txt" "$publish\licenses\wintun.txt"
+Copy-Item "$root\third_party\wireguard-nt\LICENSE.txt" "$publish\licenses\wireguard-nt.txt"
+Copy-Item "$root\docs\THIRD-PARTY.md" "$publish\licenses\THIRD-PARTY.md"
+
+$iscc = @("$root\.tools\inno\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw 'Inno Setup 6 was not found.' }
+Invoke-Checked { & $iscc /Qp "/DVersion=$Version" "/DSource=$publish" "$root\installer\nexus.iss" }
+$out = Get-Item "$root\dist\NEXUS.exe"
+"{0}  {1:N1} MB  SHA-256 {2}" -f $out.FullName, ($out.Length / 1MB), (Get-FileHash $out).Hash

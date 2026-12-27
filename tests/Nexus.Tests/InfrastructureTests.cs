@@ -1,0 +1,196 @@
+using System.Diagnostics;
+using System.IO.Pipes;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Principal;
+using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Nexus.Application;
+using Nexus.Domain;
+using Nexus.Infrastructure;
+using Nexus.Service;
+
+namespace Nexus.Tests;
+
+public class InfrastructureTests
+{
+    sealed class Undoer(string kind, List<string> log, bool fail = false) : IRollbackHandler
+    {
+        public string Kind => kind;
+        public void Undo(JournalEntry e) { if (fail) throw new InvalidOperationException(); log.Add(e.Key + "=" + e.Data["v"]); }
+    }
+    static JournalEntry J(string key, string kind, string v) => new(key, kind, new() { ["v"] = v }, DateTimeOffset.UtcNow);
+
+    [Fact]
+    public void Journal_keeps_the_original_value_and_undoes_newest_first()
+    {
+        using var d = new TempDir();
+        var j = new NetworkJournal(d.File("j.json"));
+        j.Begin(J("a", "k", "original"));
+        j.Begin(J("a", "k", "changed by nexus"));
+        j.Begin(J("b", "k", "2"));
+        var log = new List<string>();
+        // A new instance stands for the next process after a crash.
+        var r = new NetworkRestorer(new NetworkJournal(d.File("j.json")), [new Undoer("k", log)], NullLogger<NetworkRestorer>.Instance);
+        Assert.Equal((2, 0), r.RestoreAll());
+        Assert.Equal(["b=2", "a=original"], log);
+        Assert.Equal((0, 0), r.RestoreAll());
+    }
+
+    [Fact]
+    public void One_failing_rollback_does_not_block_the_others_and_stays_pending()
+    {
+        using var d = new TempDir();
+        var j = new NetworkJournal(d.File("j.json"));
+        j.Begin(J("good", "ok", "1"));
+        j.Begin(J("bad", "broken", "1"));
+        var log = new List<string>();
+        Assert.Equal((1, 1), new NetworkRestorer(j, [new Undoer("ok", log), new Undoer("broken", log, fail: true)], NullLogger<NetworkRestorer>.Instance).RestoreAll());
+        Assert.Equal("bad", Assert.Single(j.Pending()).Key);
+    }
+
+    [Fact]
+    public void Corrupt_journal_is_kept_as_evidence()
+    {
+        using var d = new TempDir();
+        File.WriteAllText(d.File("j.json"), "{ nonsense");
+        Assert.Empty(new NetworkJournal(d.File("j.json")).Pending());
+        Assert.Single(Directory.GetFiles(d.Path, "*.corrupt-*"));
+    }
+
+    [Fact]
+    public void Repository_round_trips_searches_safely_and_trims()
+    {
+        using var d = new TempDir();
+        using (var r = new SqliteRepository(d.File("n.db")))
+        {
+            r.SaveSettings(new NexusSettings { HistoryDays = 3, Mode = PrivacyMode.PrivateDns });
+            ConnectionInfo C(string app, string? dom, DateTimeOffset at) => new() { Protocol = TransportProtocol.Tcp, LocalAddress = "a", LocalPort = 1, RemoteAddress = "1.2.3.4", RemotePort = 443, State = "Closed", ProcessId = 1, ProcessName = app, Domain = dom, LastSeen = at };
+            r.AddConnections([C("chrome", "example.com", DateTimeOffset.UtcNow), C("50%_off", null, DateTimeOffset.UtcNow), C("old", null, DateTimeOffset.UtcNow.AddDays(-10))]);
+            Assert.Equal("chrome", Assert.Single(r.QueryConnections(new HistoryQuery("example"))).ProcessName);
+            Assert.Equal("50%_off", Assert.Single(r.QueryConnections(new HistoryQuery("%_"))).ProcessName);
+            Assert.Empty(r.QueryConnections(new HistoryQuery("' OR 1=1 --")));
+            r.Trim(3);
+            Assert.Equal(2, r.QueryConnections(new HistoryQuery()).Count);
+            var h = new DateTimeOffset(2026, 1, 1, 0, 0, 0, default);
+            r.AddUsage(h, 10, 1); r.AddUsage(h, 5, 1);
+            Assert.Equal(15, Assert.Single(r.QueryUsage(h)).Down);
+        }
+        using var again = new SqliteRepository(d.File("n.db"));
+        Assert.Equal((3, PrivacyMode.PrivateDns), (again.LoadSettings().HistoryDays, again.LoadSettings().Mode));
+    }
+
+    [Fact]
+    public void Secrets_are_encrypted_at_rest_and_absent_from_profiles()
+    {
+        using var d = new TempDir();
+        using (var repo = new SqliteRepository(d.File("n.db")))
+        {
+            var store = new ProfileStore(repo, new DpapiProtector());
+            var wg = store.ImportWireGuard("Home", DomainTests.Wg());
+            var px = store.SaveProxy(new SaveProxyRequest(null, "P", ProfileKind.Socks5, "proxy.example.com", 1080, "u", "S3cret-Pass", false));
+            Assert.Equal("S3cret-Pass", store.Credentials(px.Id).Password);
+            Assert.Equal(51820, store.WireGuard(wg.Id).EndpointPort);
+            // Saving again without a password keeps the stored one.
+            store.SaveProxy(new SaveProxyRequest(px.Id, "P2", ProfileKind.Socks5, "proxy.example.com", 1081, "u", null, false));
+            Assert.Equal("S3cret-Pass", store.Credentials(px.Id).Password);
+            Assert.DoesNotContain("aGVsbG8gd29ybGQ", JsonSerializer.Serialize(store.All.Select(p => p with { PublicKey = null })));
+        }
+        var raw = string.Concat(Directory.GetFiles(d.Path).Select(f => System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(f))));
+        Assert.DoesNotContain("S3cret-Pass", raw);
+        Assert.DoesNotContain("PrivateKey", raw);
+    }
+
+    [Fact]
+    public void Log_files_are_bounded()
+    {
+        using var d = new TempDir();
+        using (var p = new FileLoggerProvider(d.Path, 10_000, 3)) { var l = p.CreateLogger("t"); for (int i = 0; i < 2000; i++) l.LogInformation("line {I} {Pad}", i, new string('x', 50)); }
+        Assert.True(Directory.GetFiles(d.Path).Length <= 4);
+        Assert.True(Directory.GetFiles(d.Path).Sum(f => new FileInfo(f).Length) < 60_000);
+    }
+}
+
+/// <summary>Runs the real service executable as a normal user, with its own pipe and data folder.</summary>
+public class ServiceProcessTests
+{
+    sealed class Running : IDisposable
+    {
+        public readonly Process P;
+        public readonly string Pipe = "nexus-test-" + Guid.NewGuid().ToString("N");
+        public Running(string data) => P = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "Nexus.Service.exe"), ["--data", data, "--pipe", Pipe]) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+        public async Task<NamedPipeClientStream> Connect()
+        {
+            var c = new NamedPipeClientStream(".", Pipe, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
+            await c.ConnectAsync(20_000);
+            return c;
+        }
+        public string Log(TempDir d) { using var f = new StreamReader(new FileStream(System.IO.Path.Combine(d.Path, "logs", "nexus.log"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)); return f.ReadToEnd(); }
+        public void Dispose() { try { P.Kill(); P.WaitForExit(5000); } catch (InvalidOperationException) { } P.Dispose(); }
+    }
+
+    static async Task<IpcMessage> Call(Stream s, string method, object? body = null, long id = 1)
+    {
+        await IpcProtocol.WriteAsync(s, new IpcMessage { Id = id, Method = method, Body = body is null ? null : JsonSerializer.SerializeToElement(body, body.GetType(), IpcProtocol.Json) }, default);
+        while (true) { var m = await IpcProtocol.ReadAsync(s, IpcProtocol.MaxFrame, new CancellationTokenSource(20_000).Token); if (m!.Id == id) return m; }
+    }
+    static T As<T>(IpcMessage m) => m.Error is null ? m.Body!.Value.Deserialize<T>(IpcProtocol.Json)! : throw new Exception(m.Error);
+
+    [Fact]
+    public async Task Service_reports_real_connections_and_validates_input()
+    {
+        using var d = new TempDir();
+        using var svc = new Running(d.Path);
+        using var pipe = await svc.Connect();
+        await Call(pipe, "subscribe");
+
+        using var echo = LocalServer.Echo();
+        using var outside = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        await outside.ConnectAsync("1.1.1.1", 443);
+        int port = ((IPEndPoint)outside.LocalEndPoint!).Port;
+        ConnectionInfo? mine = null;
+        for (int i = 0; i < 40 && mine is null; i++) { await Task.Delay(250); mine = As<List<ConnectionInfo>>(await Call(pipe, "connections")).FirstOrDefault(c => c.LocalPort == port && c is { RemoteAddress: "1.1.1.1", State: "Established" }); }
+        Assert.NotNull(mine);
+        Assert.Equal((Environment.ProcessId, 443, "Established"), (mine.ProcessId, mine.RemotePort, mine.State));
+        Assert.Equal(Environment.ProcessPath, mine.ExecutablePath, ignoreCase: true);
+
+        var snap = As<DashboardSnapshot>(await Call(pipe, "snapshot"));
+        Assert.True(snap.ActiveConnections > 0);
+        Assert.Contains("valid website", (await Call(pipe, "site.add", new AddSiteRequest("not a host", 60))).Error);
+        Assert.Contains("not found", (await Call(pipe, "app.access", new SetAccessRequest(@"C:\nope\x.exe", AppAccess.Blocked, null))).Error);
+        Assert.Contains("Unknown", (await Call(pipe, "no.such")).Error);
+        Assert.NotNull((await Call(pipe, "settings.save", new NexusSettings { HistoryDays = 0 })).Error);
+        if (!snap.Capabilities.SystemDns) Assert.Contains("administrator", (await Call(pipe, "mode.set", new SetModeRequest(PrivacyMode.PrivateDns))).Error);
+    }
+
+    [Fact]
+    public async Task Invalid_frames_disconnect_only_that_client()
+    {
+        using var d = new TempDir();
+        using var svc = new Running(d.Path);
+        using (var bad = await svc.Connect())
+        {
+            await bad.WriteAsync(new byte[] { 0xFF, 0xFF, 0xFF, 0x7F, 1, 2, 3 });
+            Assert.Equal(0, await bad.ReadAsync(new byte[1]).AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
+        }
+        using var good = await svc.Connect();
+        var r = await Call(good, "snapshot");
+        Assert.True(r.Error is null, r.Error + svc.Log(d));
+    }
+
+    [Fact]
+    public async Task Pending_changes_are_rolled_back_after_a_crash()
+    {
+        using var d = new TempDir();
+        using (var first = new Running(d.Path)) { using var p = await first.Connect(); await Call(p, "snapshot"); } // Killed without cleanup.
+        // An adapter that no longer exists: undoing must succeed without touching any real adapter.
+        new NetworkJournal(d.File("network-journal.json")).Begin(new JournalEntry("dns:x", "dns", new() { ["guid"] = Guid.NewGuid().ToString("B"), ["v4"] = "", ["v6"] = "" }, DateTimeOffset.UtcNow));
+        using var second = new Running(d.Path);
+        using var pipe = await second.Connect();
+        List<Notification> n = [];
+        for (int i = 0; i < 40 && n.Count == 0; i++) { await Task.Delay(100); n = As<List<Notification>>(await Call(pipe, "history.notifications", new LimitRequest(5))); }
+        Assert.Contains(n, x => x.Kind == NotificationKind.NetworkRestored);
+        Assert.Empty(new NetworkJournal(d.File("network-journal.json")).Pending());
+    }
+}

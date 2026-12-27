@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Nexus.Application\Nexus.Application.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.*" />
+  </ItemGroup>
+  <ItemGroup><EmbeddedResource Include="oui.txt.gz" LogicalName="oui.txt.gz" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="Nexus.Tests" /><InternalsVisibleTo Include="Nexus.SystemTests" /></ItemGroup>
+</Project>

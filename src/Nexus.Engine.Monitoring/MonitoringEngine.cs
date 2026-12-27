@@ -1,0 +1,316 @@
+using System.Net;
+using Microsoft.Extensions.Logging;
+using Nexus.Application;
+using Nexus.Domain;
+
+namespace Nexus.Engine.Monitoring;
+
+/// <summary>
+/// Joins the Windows socket tables (who is connected) with ETW byte counts (how much was transferred).
+/// Driven by <see cref="Tick"/>, so tests can run it without timers.
+/// </summary>
+public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, TimeProvider time, ILogger<MonitoringEngine> log) : IDisposable
+{
+    sealed class Flow
+    {
+        public required FlowKey Key;
+        public required ProcessIdentity Process;
+        public string State = "Active";
+        public DateTimeOffset First, Last;
+        public long Sent, Received;
+        public bool InTable;
+    }
+
+    sealed class App
+    {
+        public required string Key, Name;
+        public string? Path;
+        public long Sent, Received, LastSent, LastReceived;
+        public double Up, Down;
+        public int Active;
+        public DateTimeOffset First, Last;
+    }
+
+    static readonly TimeSpan UdpIdle = TimeSpan.FromSeconds(60);
+    const int MaxFlows = 20_000, MaxApps = 2_000, MaxPendingHistory = 20_000;
+
+    readonly object _gate = new();
+    readonly Dictionary<FlowKey, Flow> _flows = [];
+    readonly Dictionary<string, App> _apps = new(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> _known = new(StringComparer.OrdinalIgnoreCase);
+    readonly List<ConnectionInfo> _closed = [];
+    readonly List<DnsQueryRecord> _dns = [];
+    readonly List<KnownApp> _newApps = [];
+    readonly Queue<ThroughputSample> _samples = new();
+    readonly ProcessResolver _processes = new();
+    EtwNetworkTrace? _trace;
+    HashSet<UInt128> _localAddresses = [];
+    Dictionary<uint, (ulong In, ulong Out)> _interfaces = [];
+    DateTimeOffset _lastTick, _lastInterfaceScan;
+    long _segments, _retransmits, _lastSegments, _lastRetransmits;
+
+    public bool HasEtw => _trace is not null;
+    public string? EtwError { get; private set; }
+    public double DownloadBps { get; private set; }
+    public double UploadBps { get; private set; }
+    public long TotalDownloaded { get; private set; }
+    public long TotalUploaded { get; private set; }
+    /// <summary>TCP segments resent as a share of segments sent: the best packet-loss signal visible without probing.</summary>
+    public double? RetransmitPercent { get; private set; }
+    /// <summary>While true, applications are remembered silently, so first start does not raise dozens of alerts.</summary>
+    public bool Learning { get; set; } = true;
+    public bool NotifyNewApps { get; set; } = true;
+    public Func<string, (AppAccess Access, DateTimeOffset? Until)> AccessLookup { get; set; } = _ => (AppAccess.Allowed, null);
+
+    public void Start(IEnumerable<KnownApp> known)
+    {
+        foreach (var k in known) _known.Add(k.Key);
+        var trace = new EtwNetworkTrace(OnFlow, OnDns);
+        try { trace.Start(); _trace = trace; EtwError = null; }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            EtwError = ex.NativeErrorCode == 5 ? "Per-application traffic needs the NEXUS service to run with administrator rights." : ex.Message;
+            log.LogWarning("ETW unavailable: {Reason}", ex.Message);
+        }
+    }
+
+    public void OnFlow(FlowEvent e)
+    {
+        var k = e.Key;
+        lock (_gate)
+        {
+            // UDP receive events can carry the peer as source; normalise so that Local is always this PC.
+            if (_localAddresses.Contains(k.Remote) && !_localAddresses.Contains(k.Local))
+                k = k with { Local = k.Remote, LocalPort = k.RemotePort, Remote = k.Local, RemotePort = k.LocalPort };
+            var now = time.GetUtcNow();
+            if (e.Kind == FlowEventKind.Retransmitted) { _retransmits++; return; }
+            if (!_flows.TryGetValue(k, out var f))
+            {
+                if (e.Kind == FlowEventKind.Disconnected || _flows.Count >= MaxFlows) return;
+                _flows[k] = f = new Flow { Key = k, Process = _processes.Resolve(k.Pid), First = now };
+            }
+            f.Last = now;
+            switch (e.Kind)
+            {
+                case FlowEventKind.Sent:
+                    f.Sent += e.Bytes;
+                    if (k.Protocol == TransportProtocol.Tcp) _segments += Math.Max(1, e.Bytes / 1460);
+                    if (!IsLocalOnly(k)) AppFor(f.Process, now).Sent += e.Bytes;
+                    break;
+                case FlowEventKind.Received:
+                    f.Received += e.Bytes;
+                    if (!IsLocalOnly(k)) AppFor(f.Process, now).Received += e.Bytes;
+                    break;
+                case FlowEventKind.Disconnected:
+                    Close(f, now);
+                    _flows.Remove(k);
+                    break;
+            }
+        }
+    }
+
+    public void OnDns(DnsClientEvent e)
+    {
+        var ips = e.Results.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(s => IPAddress.TryParse(s, out var ip) ? ip : null).OfType<IPAddress>().ToList();
+        if (e.Status == 0) domains.Learn(e.Name, ips);
+        lock (_gate)
+        {
+            if (_dns.Count >= MaxPendingHistory) return;
+            _dns.Add(new DnsQueryRecord
+            {
+                At = time.GetUtcNow(), Name = e.Name.TrimEnd('.').ToLowerInvariant(), Type = DnsTypeName(e.Type),
+                ProcessName = _processes.Resolve(e.Pid).Name, Status = e.Status switch { 0 => "OK", 9003 => "NXDOMAIN", 9501 => "NODATA", 1460 => "TIMEOUT", 9002 => "SERVFAIL", var s => $"ERROR {s}" },
+                Answers = ips.Count > 0 ? string.Join(", ", ips) : null, Source = "windows",
+            });
+        }
+    }
+
+    public static string DnsTypeName(uint t) => t switch { 1 => "A", 2 => "NS", 5 => "CNAME", 6 => "SOA", 12 => "PTR", 15 => "MX", 16 => "TXT", 28 => "AAAA", 33 => "SRV", 64 => "SVCB", 65 => "HTTPS", _ => $"TYPE{t}" };
+
+    /// <summary>Polls the socket tables and interface counters once.</summary>
+    public void Tick()
+    {
+        var tcp = IpHelper.TcpSockets();
+        var udp = IpHelper.UdpSockets();
+        lock (_gate)
+        {
+            var now = time.GetUtcNow();
+            UpdateInterfaces(now);
+            Merge(tcp, udp, now);
+        }
+    }
+
+    void UpdateInterfaces(DateTimeOffset now)
+    {
+        if (now - _lastInterfaceScan > TimeSpan.FromSeconds(15))
+        {
+            _lastInterfaceScan = now;
+            // Hardware adapters only: virtual switches and tunnels would count the same bytes twice.
+            var next = new Dictionary<uint, (ulong, ulong)>();
+            foreach (var i in IpHelper.Interfaces())
+                if (i.Hardware && i.Up) next[i.Index] = _interfaces.TryGetValue(i.Index, out var old) ? old : (i.InOctets, i.OutOctets);
+            _interfaces = next;
+            _localAddresses = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses).Select(a => FlowKey.FromAddress(a.Address)).ToHashSet();
+        }
+        ulong down = 0, up = 0;
+        foreach (var index in _interfaces.Keys.ToList())
+            if (IpHelper.Interface(index) is { } i)
+            {
+                var (lastIn, lastOut) = _interfaces[index];
+                if (i.InOctets >= lastIn) down += i.InOctets - lastIn; // Counters restart when an adapter resets.
+                if (i.OutOctets >= lastOut) up += i.OutOctets - lastOut;
+                _interfaces[index] = (i.InOctets, i.OutOctets);
+            }
+        double seconds = (now - _lastTick).TotalSeconds;
+        if (_lastTick != default && seconds > 0.05)
+        {
+            DownloadBps = down * 8 / seconds;
+            UploadBps = up * 8 / seconds;
+            foreach (var a in _apps.Values)
+            {
+                a.Down = (a.Received - a.LastReceived) * 8 / seconds;
+                a.Up = (a.Sent - a.LastSent) * 8 / seconds;
+                (a.LastReceived, a.LastSent) = (a.Received, a.Sent);
+            }
+            _samples.Enqueue(new ThroughputSample(now, DownloadBps, UploadBps));
+            while (_samples.Count > 600) _samples.Dequeue();
+        }
+        TotalDownloaded += (long)down;
+        TotalUploaded += (long)up;
+        if (_segments - _lastSegments >= 200) // Below this a single resend would look like heavy loss.
+        {
+            RetransmitPercent = Math.Min(100, (_retransmits - _lastRetransmits) * 100.0 / (_segments - _lastSegments));
+            (_lastSegments, _lastRetransmits) = (_segments, _retransmits);
+        }
+        _lastTick = now;
+    }
+
+    void Merge(List<SocketRow> tcp, List<SocketRow> udp, DateTimeOffset now)
+    {
+        foreach (var f in _flows.Values) f.InTable = false;
+        var alive = new HashSet<int>();
+        foreach (var row in tcp)
+        {
+            alive.Add(row.Key.Pid);
+            if (row.State is "Listening" or "Closed" or "TimeWait" or "DeleteTcb" || row.Key.Pid == 0) continue;
+            if (!_flows.TryGetValue(row.Key, out var f))
+            {
+                if (_flows.Count >= MaxFlows) continue;
+                _flows[row.Key] = f = new Flow { Key = row.Key, Process = _processes.Resolve(row.Key.Pid), First = now };
+            }
+            f.State = row.State;
+            f.InTable = true;
+            f.Last = now;
+        }
+        foreach (var row in udp) alive.Add(row.Key.Pid);
+        foreach (var a in _apps.Values) a.Active = 0;
+        foreach (var f in _flows.Values.ToList())
+        {
+            bool dead = f.Key.Protocol == TransportProtocol.Tcp ? !f.InTable && now - f.Last > TimeSpan.FromSeconds(3) : now - f.Last > UdpIdle;
+            if (dead) { Close(f, now); _flows.Remove(f.Key); continue; }
+            if (IsLocalOnly(f.Key)) continue;
+            var app = AppFor(f.Process, now);
+            app.Active++;
+            app.Last = f.Last;
+        }
+        _processes.Retain(alive);
+        if (_apps.Count > MaxApps)
+            foreach (var a in _apps.Values.Where(a => a.Active == 0).OrderBy(a => a.Last).Take(_apps.Count - MaxApps).ToList()) _apps.Remove(a.Key);
+    }
+
+    App AppFor(ProcessIdentity p, DateTimeOffset now)
+    {
+        if (_apps.TryGetValue(p.Key, out var a)) { a.Last = now; return a; }
+        a = new App { Key = p.Key, Name = p.Name, Path = p.Path, First = now, Last = now };
+        _apps[p.Key] = a;
+        if (p.Path is not null && _known.Add(p.Key))
+        {
+            _newApps.Add(new KnownApp(p.Key, p.Name, now));
+            if (!Learning && NotifyNewApps)
+                ThreadPool.QueueUserWorkItem(_ => notifier.Publish(NotificationKind.NewApplication, "New application online", $"{p.Name} connected to the network for the first time.", p.Path));
+        }
+        return a;
+    }
+
+    void Close(Flow f, DateTimeOffset now)
+    {
+        if (IsLocalOnly(f.Key) || _closed.Count >= MaxPendingHistory) return;
+        _closed.Add(ToInfo(f) with { State = "Closed", LastSeen = f.Last == default ? now : f.Last });
+    }
+
+    static bool IsLocalOnly(in FlowKey k)
+    {
+        if (k.Remote == 0 || k.Remote == k.Local) return true;
+        var ip = FlowKey.ToAddress(k.Remote);
+        return IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any);
+    }
+
+    ConnectionInfo ToInfo(Flow f)
+    {
+        var remote = FlowKey.ToAddress(f.Key.Remote);
+        return new ConnectionInfo
+        {
+            Protocol = f.Key.Protocol, LocalAddress = FlowKey.ToAddress(f.Key.Local).ToString(), LocalPort = f.Key.LocalPort,
+            RemoteAddress = remote.ToString(), RemotePort = f.Key.RemotePort, State = f.State,
+            ProcessId = f.Key.Pid, ProcessName = f.Process.Name, ExecutablePath = f.Process.Path, Domain = domains.Find(remote),
+            FirstSeen = f.First, LastSeen = f.Last, BytesSent = HasEtw ? f.Sent : null, BytesReceived = HasEtw ? f.Received : null,
+        };
+    }
+
+    public IReadOnlyList<ConnectionInfo> Connections()
+    {
+        lock (_gate) return _flows.Values.Where(f => !IsLocalOnly(f.Key)).Select(ToInfo).ToList();
+    }
+
+    public (int Connections, int Applications) Active()
+    {
+        lock (_gate) return (_apps.Values.Sum(a => a.Active), _apps.Values.Count(a => a.Active > 0));
+    }
+
+    public IReadOnlyList<AppTraffic> Applications()
+    {
+        lock (_gate)
+            return _apps.Values.Select(a =>
+            {
+                var (access, until) = a.Path is null ? (AppAccess.Allowed, null) : AccessLookup(a.Path);
+                return new AppTraffic
+                {
+                    Key = a.Key, Name = a.Name, ExecutablePath = a.Path, ActiveConnections = a.Active,
+                    BytesSent = HasEtw ? a.Sent : null, BytesReceived = HasEtw ? a.Received : null,
+                    UploadBps = HasEtw ? a.Up : null, DownloadBps = HasEtw ? a.Down : null,
+                    FirstSeen = a.First, LastSeen = a.Last, Access = access, PausedUntil = until,
+                };
+            }).OrderByDescending(a => (a.DownloadBps ?? 0) + (a.UploadBps ?? 0)).ThenByDescending(a => a.ActiveConnections).ToList();
+    }
+
+    public IReadOnlyList<ThroughputSample> Samples() { lock (_gate) return _samples.ToList(); }
+
+    /// <summary>Bytes between this PC and one LAN address, from currently tracked flows.</summary>
+    public (long Sent, long Received)? TrafficWith(IPAddress ip)
+    {
+        if (!HasEtw) return null;
+        var v = FlowKey.FromAddress(ip);
+        lock (_gate) { var f = _flows.Values.Where(x => x.Key.Remote == v).ToList(); return (f.Sum(x => x.Sent), f.Sum(x => x.Received)); }
+    }
+
+    /// <summary>Remote port-53 flows owned by processes other than the given one: DNS that bypasses the local proxy.</summary>
+    public IReadOnlyList<ConnectionInfo> PlainDnsFlows(int exceptPid)
+    {
+        lock (_gate) return _flows.Values.Where(f => f.Key.RemotePort == 53 && f.Key.Pid != exceptPid && !IsLocalOnly(f.Key)).Select(ToInfo).ToList();
+    }
+
+    /// <summary>Hands over everything collected since the last call, for storage.</summary>
+    public (List<ConnectionInfo> Closed, List<DnsQueryRecord> Dns, List<KnownApp> NewApps) Drain()
+    {
+        lock (_gate)
+        {
+            var r = (_closed.ToList(), _dns.ToList(), _newApps.ToList());
+            _closed.Clear(); _dns.Clear(); _newApps.Clear();
+            return r;
+        }
+    }
+
+    public void Dispose() => _trace?.Dispose();
+}

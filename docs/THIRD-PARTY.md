@@ -1,0 +1,16 @@
+# Third-party components
+
+| Component | Version | Used for | Licence |
+|---|---|---|---|
+| [Wintun](https://www.wintun.net/) | 0.14.1 | Virtual adapter for split tunnelling and proxies | Prebuilt Binaries License, `licenses/wintun.txt` |
+| [WireGuardNT](https://git.zx2c4.com/wireguard-nt/about/) | 1.1 | WireGuard tunnels | Prebuilt Binaries License, `licenses/wireguard-nt.txt` |
+| [.NET](https://github.com/dotnet/runtime) and WPF | 10 | Runtime | MIT |
+| [Microsoft.Data.Sqlite](https://github.com/dotnet/efcore) | see project file | Database access | MIT |
+| [SQLitePCLRaw](https://github.com/ericsink/SQLitePCL.raw) | transitive | SQLite binding | Apache 2.0 |
+| [SQLite](https://sqlite.org/) | transitive | Database | Public domain |
+| [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) | 8 | View models | MIT |
+| [Inno Setup](https://jrsoftware.org/isinfo.php) | 6.7 | Installer | Inno Setup License |
+| [Wireshark manuf list](https://www.wireshark.org/) | December 2026 | Device manufacturer names (IEEE OUI data) | Data from the IEEE registry, compiled by Wireshark |
+
+Both driver libraries are the unmodified, signed files from their authors. NEXUS checks their SHA-256 before loading them.
+WireGuard is a registered trademark of Jason A. Donenfeld. NEXUS is not affiliated with or endorsed by the WireGuard project.
