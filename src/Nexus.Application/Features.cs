@@ -134,7 +134,7 @@ public sealed record AlertRequest(string Id, bool Known);
 // ---- Intelligence ------------------------------------------------------------------------------------------------------
 
 /// <summary>A rule that is in force now. Source and Text are fixed texts; Name comes from the user or a program.</summary>
-public sealed record AppliedPolicy(string Source, string Name, string? Text, long? DownBps, long? UpBps, int Page);
+public sealed record AppliedPolicy(string Source, string Name, string? Text, long? DownBps, long? UpBps, PageId Page);
 
 public sealed record IntelligenceStatus
 {
@@ -153,29 +153,3 @@ public sealed record IntelligenceStatus
 
 public sealed record AdviceRequest(string Id);
 public sealed record NetworkHistoryRequest(int Hours = 24);
-
-// ---- Control panel -----------------------------------------------------------------------------------------------------
-
-public sealed record EnrollRequest(string Panel, string Code, string Name);
-public sealed record LeaveRequest(bool Force);
-/// <summary>An empty token removes the stored one.</summary>
-public sealed record PanelAdminRequest(string Panel, string? Token);
-public enum PanelAction { Approve, Suspend, Revoke }
-public sealed record PanelDeviceRequest(Guid Id, PanelAction Action);
-public sealed record PanelCodeRequest(int Account, bool Approve);
-
-/// <summary>What the panel said last, and how the contact is. Holds no key and no token.</summary>
-public sealed record ControlStatus
-{
-    public string? Panel { get; init; }
-    public ManagedDevice? Device { get; init; }
-    /// <summary>The panel does not know this PC any more.</summary>
-    public bool Removed { get; init; }
-    public Guid? ProfileId { get; init; }
-    /// <summary>The tunnel to the gateway is the one in use.</summary>
-    public bool Connected { get; init; }
-    public DateTimeOffset? LastContact { get; init; }
-    public string? Error { get; init; }
-    /// <summary>Address of the panel for which an access token of an administrator is stored.</summary>
-    public string? AdminPanel { get; init; }
-}

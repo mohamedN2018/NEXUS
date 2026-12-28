@@ -53,7 +53,7 @@ public class IntelligenceTests
     public void Traffic_management_is_recommended_but_never_turned_on_alone()
     {
         var a = Assert.Single(Advisor.Run(Full with { TrafficOn = false, Enforcing = false }));
-        Assert.True(a is { Id: "traffic-on", Appliable: false, Automatic: false, Page: 12 });
+        Assert.True(a is { Id: "traffic-on", Appliable: false, Automatic: false, Page: PageId.Traffic });
     }
 
     [Fact]

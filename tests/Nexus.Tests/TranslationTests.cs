@@ -105,7 +105,7 @@ public class TranslationTests
     {
         var root = Path.GetFullPath(Path.Combine(App(), ".."));
         var used = new HashSet<string>();
-        foreach (var f in new[] { @"Nexus.Domain\Intelligence.cs", @"Nexus.Service\IntelligenceModule.cs", @"Nexus.Service\ControlModule.cs", @"Nexus.Domain\ControlPlane.cs", @"Nexus.App\GatewayVm.cs" })
+        foreach (var f in new[] { @"Nexus.Domain\Intelligence.cs", @"Nexus.Service\IntelligenceModule.cs" })
             foreach (Match m in Regex.Matches(Regex.Replace(File.ReadAllText(Path.Combine(root, f)), @"(?m)///?.*$|Log\w+\(.*$|AddAudit\(.*$", ""), @"\$?""((?:[A-Z]|\{)[^""]* [^""]*)"""))
             {
                 int n = 0;

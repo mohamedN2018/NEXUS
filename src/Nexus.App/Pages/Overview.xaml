@@ -13,7 +13,7 @@
               <StackPanel>
                 <TextBlock Style="{StaticResource Head}" Margin="0,0,0,2" Text="{Binding DataContext.InternetText, RelativeSource={RelativeSource AncestorType=Window}}"/>
                 <TextBlock Style="{StaticResource Note}" Text="{Binding DataContext.Snap.Condition, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
-                <TextBlock><Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="4"><Run Text="{l:T 'A website does not open?'}"/></Hyperlink></TextBlock>
+                <TextBlock><Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="Smart"><Run Text="{l:T 'A website does not open?'}"/></Hyperlink></TextBlock>
               </StackPanel>
             </DockPanel>
           </Border>
@@ -23,7 +23,7 @@
               <StackPanel>
                 <TextBlock Style="{StaticResource Head}" Margin="0,0,0,2"><Run Text="{l:T 'Protection'}"/><Run Text=": "/><Run Text="{Binding DataContext.ProtectionText, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}"/></TextBlock>
                 <TextBlock Style="{StaticResource Note}" Text="{Binding DataContext.ProtectionNote, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                <TextBlock><Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="5"><Run Text="{l:T 'Choose a protection'}"/></Hyperlink></TextBlock>
+                <TextBlock><Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="Vpn"><Run Text="{l:T 'Choose a protection'}"/></Hyperlink></TextBlock>
               </StackPanel>
             </DockPanel>
           </Border>
@@ -33,7 +33,7 @@
               <StackPanel>
                 <TextBlock Style="{StaticResource Head}" Margin="0,0,0,2" Text="{Binding SecurityTitle}"/>
                 <TextBlock Style="{StaticResource Note}" Text="{Binding SecurityNote}"/>
-                <TextBlock><Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="18"><Run Text="{l:T 'Open the security status'}"/></Hyperlink></TextBlock>
+                <TextBlock><Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="Security"><Run Text="{l:T 'Open the security status'}"/></Hyperlink></TextBlock>
               </StackPanel>
             </DockPanel>
           </Border>
@@ -103,7 +103,7 @@
                   <DataGridTextColumn Header="{l:T 'Upload'}" Binding="{Binding Data.UploadBps, Converter={StaticResource F}, ConverterParameter=rate}" SortMemberPath="Data.UploadBps" Width="85" ElementStyle="{StaticResource Ltr}"/>
                 </DataGrid.Columns>
               </DataGrid>
-              <TextBlock Margin="0,8,0,0"><Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="2"><Run Text="{l:T 'All applications'}"/></Hyperlink></TextBlock>
+              <TextBlock Margin="0,8,0,0"><Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="Apps"><Run Text="{l:T 'All applications'}"/></Hyperlink></TextBlock>
             </StackPanel>
           </Border>
           <Border Style="{StaticResource Card}">

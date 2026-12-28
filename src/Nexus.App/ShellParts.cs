@@ -13,8 +13,8 @@ namespace Nexus.App;
 /// <summary>The parts of the window around the page: menu, title, help, search, questions and the state of the protection.</summary>
 public sealed partial class ShellVm
 {
-    /// <summary>The menu with its groups. Settings stand apart, so they are always visible.</summary>
-    public ICollectionView Menu { get; }
+    /// <summary>Settings stand apart, so they are always visible.</summary>
+    public IReadOnlyList<SectionVm> Menu { get; }
     public IReadOnlyList<SectionVm> Bottom { get; }
     [ObservableProperty] bool _narrowMenu;
     /// <summary>Set by the window when it is too small for the full menu or for its groups.</summary>
@@ -27,10 +27,10 @@ public sealed partial class ShellVm
     [RelayCommand] void ToggleMenu() { if (!Small) NarrowMenu = !NarrowMenu; }
 
     public string Heading => Section.HasTabs ? Current.Title : Section.Title;
-    /// <summary>The way to this page, for example "Protection › Privacy &amp; VPN".</summary>
-    public string Trail => Section.HasTabs ? $"{Section.Group}  {(Loc.IsArabic ? "‹" : "›")}  {Section.Title}" : Section.Group;
+    /// <summary>The section above the name of a tab. Null when the section is one page.</summary>
+    public string? Trail => Section.HasTabs ? Section.Title : null;
     public string Lead => Guide.Lead(Current);
-    void OnPageShown() { foreach (var p in new[] { nameof(Heading), nameof(Trail), nameof(Lead), nameof(Help) }) OnPropertyChanged(p); }
+    void OnPageShown() { foreach (var p in new[] { nameof(Heading), nameof(Trail), nameof(Lead), nameof(Help), nameof(PageStatus) }) OnPropertyChanged(p); }
 
     // Help
     [ObservableProperty] bool _helpOpen;
@@ -73,7 +73,7 @@ public sealed partial class ShellVm
         static string All(string part, string id) => string.Join(' ', Guide.Texts(part, id, true).Concat(Guide.Texts(part, id, false)));
         var hits = new List<Hit>();
         foreach (var s in Sections)
-            foreach (var p in s.Pages) hits.Add(new(s.HasTabs ? p.Title : s.Title, s.HasTabs ? $"{s.Group} · {s.Title}" : s.Group, s.Glyph, $"{s.Title} {All("pages", Guide.Id(p))}", () => Current = p));
+            foreach (var p in s.Pages) hits.Add(new(s.HasTabs ? p.Title : s.Title, s.HasTabs ? s.Title : "", s.Glyph, $"{s.Title} {All("pages", Guide.Id(p))}", () => Current = p));
         var settings = Pages.OfType<SettingsVm>().First();
         foreach (var x in settings.All) hits.Add(new(x.Name, $"{Sections[^1].Title} · {x.Group}", "\uE713", All("settings", x.Id), () => { Current = settings; settings.Show(x); }));
         foreach (var s in Sections)

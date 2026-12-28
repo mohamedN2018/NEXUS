@@ -87,7 +87,7 @@ public sealed partial class SettingsVm : PageVm
             new(id, group, level, get(std), v => Change(x => set(x, v), ask is null ? null : x => ask(x, v)));
         ToggleSetting GamingFlag(string id, Func<GamingSettings, bool> get, Func<GamingSettings, bool, GamingSettings> set) =>
             new(id, traffic, advanced, get(new GamingSettings()), v => Do(async () => await Api.DoAsync("gaming.settings", set((await Api.GetAsync<GamingStatus>("gaming")).Settings, v))));
-        LinkSetting Link(string id, string group, SettingLevel level, int page) => new(id, group, level, "Open", () => Shell.OpenPage(page));
+        LinkSetting Link(string id, string group, SettingLevel level, PageId page) => new(id, group, level, "Open", () => Shell.OpenPage(page));
 
         List<SettingVm> rows =
         [
@@ -101,29 +101,28 @@ public sealed partial class SettingsVm : PageVm
             new NumberSetting("slowsite", sites, advanced, std.SlowSiteMs, "ms", v => Change(x => x with { SlowSiteMs = v }), Wrong),
             Flag("autofix", sites, advanced, x => x.AutoFixSites, (x, v) => x with { AutoFixSites = v }),
             Flag("autorestore", sites, advanced, x => x.AutoRestoreRoutes, (x, v) => x with { AutoRestoreRoutes = v }),
-            Link("sites", sites, basic, 3),
+            Link("sites", sites, basic, PageId.Sites),
             Flag("history", data, basic, x => x.KeepConnectionHistory, (x, v) => x with { KeepConnectionHistory = v }),
             Flag("queries", data, basic, x => x.LogDnsQueries, (x, v) => x with { LogDnsQueries = v }),
             new NumberSetting("days", data, basic, std.HistoryDays, "days", v => Change(x => x with { HistoryDays = v }), Wrong),
-            Link("quotas", data, basic, 11),
-            Link("browser", data, advanced, 14),
-            Link("mode", privacy, basic, 5),
-            Link("resolver", privacy, advanced, 6),
+            Link("quotas", data, basic, PageId.Usage),
+            Link("browser", data, advanced, PageId.Requests),
+            Link("mode", privacy, basic, PageId.Vpn),
+            Link("resolver", privacy, advanced, PageId.Dns),
             Flag("plaindns", privacy, advanced, x => x.AllowPlainDnsFallback, (x, v) => x with { AllowPlainDnsFallback = v }, (_, v) => Preview(v ? "plaindns.on" : "plaindns.off")),
-            Link("blocklists", privacy, advanced, 20),
-            Link("profile", vpn, advanced, 5),
+            Link("blocklists", privacy, advanced, PageId.Blocklists),
+            Link("profile", vpn, advanced, PageId.Vpn),
             Flag("killswitch", vpn, advanced, x => x.KillSwitch, (x, v) => x with { KillSwitch = v }, Shell.PreviewKillSwitchAsync),
             Flag("killswitchlan", vpn, advanced, x => x.KillSwitchAllowLan, (x, v) => x with { KillSwitchAllowLan = v }, Shell.PreviewLanAsync),
-            Link("split", vpn, advanced, 5),
-            Link("gateway", vpn, expert, 22),
-            Link("engine", traffic, advanced, 12),
-            Link("line", traffic, advanced, 12),
+            Link("split", vpn, advanced, PageId.Vpn),
+            Link("engine", traffic, advanced, PageId.Traffic),
+            Link("line", traffic, advanced, PageId.Traffic),
             GamingFlag("gamedetect", x => x.Detect, (x, v) => x with { Detect = v }),
             GamingFlag("gamereduce", x => x.ReduceBackground, (x, v) => x with { ReduceBackground = v }),
             GamingFlag("gamemeasure", x => x.Measure, (x, v) => x with { Measure = v }),
-            Link("automation", traffic, advanced, 21),
-            Link("policy", security, advanced, 7),
-            Link("alerts", security, basic, 18),
+            Link("automation", traffic, advanced, PageId.Advice),
+            Link("policy", security, advanced, PageId.Firewall),
+            Link("alerts", security, basic, PageId.Security),
             new LinkSetting("welcome", help, basic, "Show", () => _ = Do(() => Shell.WelcomeAsync(), null)),
             new LinkSetting("report", help, basic, "Save…", Shell.SaveReport),
             new LinkSetting("restore", help, basic, "Restore…", () => _ = RestoreNetwork()),

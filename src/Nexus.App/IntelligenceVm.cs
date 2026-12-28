@@ -61,7 +61,7 @@ public sealed partial class IntelligenceVm(ShellVm s) : PageVm(s, "Network Intel
     }
 
     [RelayCommand] Task Apply(Advice a) => Run(async () => Show(await Api.GetAsync<IntelligenceStatus>("intelligence.apply", new AdviceRequest(a.Id), 90)), "Applied. NEXUS now measures whether it helps.");
-    [RelayCommand] void OpenPage(int? page) { if (page is { } p) Shell.OpenPage(p); }
+    [RelayCommand] void OpenPage(PageId? page) { if (page is { } p) Shell.OpenPage(p); }
     [RelayCommand] Task Dismiss(Advice a) => Run(async () => { await Api.DoAsync("intelligence.dismiss", new AdviceRequest(a.Id)); await TickAsync(); }, "This will not be recommended for 7 days.");
     [RelayCommand] Task Undo(AutomationAction a) => Run(async () => { await Api.DoAsync("intelligence.undo", new IdRequest(a.Id), 90); await TickAsync(); }, "Undone.");
     [RelayCommand] void Export() => Ui.ExportCsv("nexus-actions", ["Time", "Automatic", "Action", "Reason", "Expected", "State", "Before ms", "After ms", "Result"],

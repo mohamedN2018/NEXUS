@@ -99,9 +99,6 @@ public static class FilterCompiler
             ushort dhcp = l is FilterLayer.OutboundV4 or FilterLayer.InboundV4 ? (ushort)67 : (ushort)547;
             list.Add(new FilterSpec { Name = "DHCP", Layer = l, Permit = true, Weight = 14, Protocol = Udp, RemotePort = (dhcp, dhcp) });
         }
-        if (plan.Panel is { } panel)
-            list.Add(new FilterSpec { Name = "Control panel", Layer = panel.Endpoint.AddressFamily == AddressFamily.InterNetwork ? FilterLayer.OutboundV4 : FilterLayer.OutboundV6, Permit = true, Weight = 14, AppPath = panel.App, Protocol = Tcp,
-                Remote = new Cidr(panel.Endpoint.Address, panel.Endpoint.AddressFamily == AddressFamily.InterNetwork ? 32 : 128), RemotePort = ((ushort)panel.Endpoint.Port, (ushort)panel.Endpoint.Port) });
         list.AddRange(NeighborDiscovery());
         list.AddRange(BlockAll(All, "Kill switch"));
         return list;

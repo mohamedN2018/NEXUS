@@ -75,7 +75,7 @@ public sealed partial class DashboardVm(ShellVm s) : PageVm(s, "Dashboard", "\uE
     /// <summary>True: none. False: some. Null: not checked yet.</summary>
     [ObservableProperty] bool? _problems;
     [ObservableProperty] string _securityTitle = "", _securityNote = "";
-    [RelayCommand] void OpenPage(string page) => Shell.OpenPage(int.Parse(page, System.Globalization.CultureInfo.InvariantCulture));
+    [RelayCommand] void OpenPage(string page) => Shell.OpenPage(Enum.Parse<PageId>(page));
     [RelayCommand] Task RefreshIp() => Run(async () => { if (await Api.GetAsync<string?>("publicip.refresh") is null) throw new NexusException(Loc.T("The public address could not be read.")); });
 }
 
@@ -290,7 +290,7 @@ public sealed partial class DnsVm(ShellVm s) : PageVm(s, "DNS Protection", "\uEA
     public bool IsOn => Settings.Mode == PrivacyMode.PrivateDns;
     public bool InTunnel => !IsOff && !IsOn;
     partial void OnSettingsChanged(NexusSettings value) { foreach (var p in new[] { nameof(IsOff), nameof(IsOn), nameof(InTunnel) }) OnPropertyChanged(p); }
-    [RelayCommand] void OpenModes() => Shell.OpenPage(5);
+    [RelayCommand] void OpenModes() => Shell.OpenPage(PageId.Vpn);
     [RelayCommand] Task Toggle() => Run(async () =>
     {
         var next = IsOff ? PrivacyMode.PrivateDns : PrivacyMode.Standard;

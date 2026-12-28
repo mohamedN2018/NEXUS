@@ -123,5 +123,5 @@ public sealed partial class BlocklistVm(ShellVm s) : PageVm(s, "Blocklists", "\u
         Site = "";
     }, "Saved.");
     [RelayCommand] Task Forbid(string host) => Run(async () => { var cur = (await Api.GetAsync<SecurityStatus>("security")).Blocklist; await Save(cur with { Allowed = [.. cur.Allowed.Where(a => a != host)] }); });
-    [RelayCommand] void OpenDns() => Shell.OpenPage(6);
+    [RelayCommand] void OpenDns() => Shell.OpenPage(PageId.Dns);
 }

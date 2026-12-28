@@ -1,5 +1,0 @@
-http:
-  routers: { panel: { rule: "Host(`panel.test`) || Host(`localhost`)", service: panel, entryPoints: [https], tls: {} } }
-  services: { panel: { loadBalancer: { servers: [{ url: "http://web:8000" }] } } }
-tls:
-  certificates: [{ certFile: /certs/panel.pem, keyFile: /certs/panel.key }]

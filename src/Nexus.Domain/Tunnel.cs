@@ -19,8 +19,6 @@ public sealed record TunnelProfile
     /// <summary>HTTPS proxies only: wrap the proxy connection itself in TLS.</summary>
     public bool UseTls { get; init; }
     public bool HasSecret { get; init; }
-    /// <summary>Kept up to date by the control panel of a gateway, so it cannot be deleted by hand.</summary>
-    public bool Managed { get; init; }
     public string? PublicKey { get; init; }
     public IReadOnlyList<string> Addresses { get; init; } = [];
     public IReadOnlyList<string> AllowedIps { get; init; } = [];

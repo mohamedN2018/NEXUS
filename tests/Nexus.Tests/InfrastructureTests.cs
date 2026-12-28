@@ -319,10 +319,10 @@ public class BootRestoreTests
     [Fact]
     public void Saved_servers_come_back_in_order_and_automatic_stays_automatic()
     {
-        var a = Actions(Nexus.Service.BootRestore.Xml([Dns("Ethernet & Büro", "192.168.0.9,192.168.0.10", ""), Dns("واي فاي", "", "2001:db8::1")], "test"));
+        var a = Actions(Nexus.Service.BootRestore.Xml([Dns("Ethernet & Büro", "192.0.2.9,192.0.2.10", ""), Dns("واي فاي", "", "2001:db8::1")], "test"));
         Assert.Equal([
-            "netsh interface ipv4 set dnsservers name=\"Ethernet & Büro\" source=static address=192.168.0.9 validate=no",
-            "netsh interface ipv4 add dnsservers name=\"Ethernet & Büro\" address=192.168.0.10 index=2 validate=no",
+            "netsh interface ipv4 set dnsservers name=\"Ethernet & Büro\" source=static address=192.0.2.9 validate=no",
+            "netsh interface ipv4 add dnsservers name=\"Ethernet & Büro\" address=192.0.2.10 index=2 validate=no",
             "netsh interface ipv6 set dnsservers name=\"Ethernet & Büro\" source=dhcp",
             "netsh interface ipv4 set dnsservers name=\"واي فاي\" source=dhcp",
             "netsh interface ipv6 set dnsservers name=\"واي فاي\" source=static address=2001:db8::1 validate=no",

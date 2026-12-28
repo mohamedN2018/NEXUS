@@ -4,8 +4,8 @@ namespace Nexus.Domain;
 public enum CheckLevel { Good, Info, Advice, Warning, Unknown }
 public enum CheckArea { Protection, Network, Dns, Vpn, Privacy }
 
-/// <summary>One finding about this PC. Page is the position of the page that can change it.</summary>
-public sealed record SecurityCheck(string Id, CheckArea Area, CheckLevel Level, string Title, string Detail, int? Page = null);
+/// <summary>One finding about this PC. Page is the page that can change it.</summary>
+public sealed record SecurityCheck(string Id, CheckArea Area, CheckLevel Level, string Title, string Detail, PageId? Page = null);
 
 public enum NetworkKind { Public, Private, Domain }
 public enum Health { Good, NotMonitored, Poor, Snoozed, Unknown }
@@ -73,7 +73,7 @@ public static class SecurityAssessment
     public static IReadOnlyList<SecurityCheck> Run(SystemState s)
     {
         var list = new List<SecurityCheck>();
-        void Add(string id, CheckArea area, CheckLevel level, string title, string detail = "", int? page = null) => list.Add(new(id, area, level, title, detail, page));
+        void Add(string id, CheckArea area, CheckLevel level, string title, string detail = "", PageId? page = null) => list.Add(new(id, area, level, title, detail, page));
         bool open = s.Networks.Any(n => n.Kind == NetworkKind.Public);
 
         Provider("firewall", s.Firewall, "Windows reports an active firewall", "No firewall is active", "Turn on Windows Firewall, or the firewall of your security program.");
@@ -85,7 +85,7 @@ public static class SecurityAssessment
             else if (h == Health.Unknown) Add(id, CheckArea.Protection, CheckLevel.Unknown, "Windows did not report this", id switch { "firewall" => "Firewall", "antivirus" => "Virus protection", _ => "Windows updates" });
             else Add(id, CheckArea.Protection, CheckLevel.Warning, bad, advice);
         }
-        Add("nexus-firewall", CheckArea.Protection, s.NexusFirewall ? CheckLevel.Good : CheckLevel.Warning, s.NexusFirewall ? "The NEXUS firewall works" : "The NEXUS firewall does not work", s.NexusFirewall ? "" : "Blocked programs are not blocked now.", 7);
+        Add("nexus-firewall", CheckArea.Protection, s.NexusFirewall ? CheckLevel.Good : CheckLevel.Warning, s.NexusFirewall ? "The NEXUS firewall works" : "The NEXUS firewall does not work", s.NexusFirewall ? "" : "Blocked programs are not blocked now.", PageId.Firewall);
         Add("threat-list", CheckArea.Protection, s.ThreatList && s.DnsThroughNexus ? CheckLevel.Good : CheckLevel.Advice,
             !s.ThreatList ? "Known dangerous sites are not blocked" : s.DnsThroughNexus ? "Known dangerous sites are blocked" : "The list of dangerous sites has no effect",
             !s.ThreatList ? "You can turn on a list of phishing and malware sites." : s.DnsThroughNexus ? "" : "It works through Private DNS. Turn Private DNS on.", !s.ThreatList ? 20 : s.DnsThroughNexus ? null : 5);
@@ -93,22 +93,22 @@ public static class SecurityAssessment
         if (s.RemoteDesktop is { } rdp) Add("rdp", CheckArea.Network, rdp ? open ? CheckLevel.Warning : CheckLevel.Advice : CheckLevel.Good, rdp ? "Remote Desktop is on" : "Remote Desktop is off", rdp ? "Others can try passwords from the network. Turn it off if you do not use it." : "");
         if (s.Smb1 == true) Add("smb1", CheckArea.Network, CheckLevel.Warning, "The old file sharing protocol SMB 1 is installed", "It is unsafe. Remove it under Windows features unless an old device needs it.");
         var risky = s.Listeners.Where(l => l.Sensitive && l.Port != 3389).DistinctBy(l => l.Port).OrderBy(l => l.Port).ToList();
-        if (risky.Count > 0) Add("services", CheckArea.Network, open ? CheckLevel.Warning : CheckLevel.Advice, "Services wait for connections from the network", string.Join(", ", risky.Select(l => $"{l.Service} ({l.Port})")), 19);
-        else Add("services", CheckArea.Network, CheckLevel.Good, "No sensitive service waits for connections from the network", "", 19);
+        if (risky.Count > 0) Add("services", CheckArea.Network, open ? CheckLevel.Warning : CheckLevel.Advice, "Services wait for connections from the network", string.Join(", ", risky.Select(l => $"{l.Service} ({l.Port})")), PageId.Exposure);
+        else Add("services", CheckArea.Network, CheckLevel.Good, "No sensitive service waits for connections from the network", "", PageId.Exposure);
         foreach (var (name, kind) in s.Networks) if (kind == NetworkKind.Public) Add("network:" + name, CheckArea.Network, CheckLevel.Good, "Windows treats this network as public", name);
             else Add("network:" + name, CheckArea.Network, CheckLevel.Info, "Windows trusts this network", name);
 
-        if (s.DnsLeak == true) Add("dns", CheckArea.Dns, CheckLevel.Warning, "Some programs ask another DNS server", "Run the leak test under DNS Protection for details.", 6);
-        else if (s is { DnsThroughNexus: true, DnsEncrypted: true }) Add("dns", CheckArea.Dns, CheckLevel.Good, "DNS queries are encrypted", s.DnsProvider ?? "", 6);
-        else if (s.DnsThroughNexus) Add("dns", CheckArea.Dns, CheckLevel.Warning, "DNS queries are not encrypted at the moment", "No encrypted provider answers.", 6);
-        else Add("dns", CheckArea.Dns, CheckLevel.Advice, "Windows sends DNS queries without NEXUS", string.Join(", ", s.SystemDns), 5);
+        if (s.DnsLeak == true) Add("dns", CheckArea.Dns, CheckLevel.Warning, "Some programs ask another DNS server", "Run the leak test under DNS Protection for details.", PageId.Dns);
+        else if (s is { DnsThroughNexus: true, DnsEncrypted: true }) Add("dns", CheckArea.Dns, CheckLevel.Good, "DNS queries are encrypted", s.DnsProvider ?? "", PageId.Dns);
+        else if (s.DnsThroughNexus) Add("dns", CheckArea.Dns, CheckLevel.Warning, "DNS queries are not encrypted at the moment", "No encrypted provider answers.", PageId.Dns);
+        else Add("dns", CheckArea.Dns, CheckLevel.Advice, "Windows sends DNS queries without NEXUS", string.Join(", ", s.SystemDns), PageId.Vpn);
         if (s.HostsNames.Count > 0) Add("hosts", CheckArea.Dns, CheckLevel.Info, "The hosts file sends names to other addresses", string.Join(", ", s.HostsNames.Take(8)));
 
-        if (s is { VpnWanted: true, VpnUp: false }) Add("vpn", CheckArea.Vpn, CheckLevel.Warning, "The tunnel is not connected", s.KillSwitch ? "The kill switch blocks the internet until it is back." : "Traffic leaves without the tunnel.", 5);
-        else if (s.VpnUp) Add("vpn", CheckArea.Vpn, CheckLevel.Good, "The tunnel is connected", s.VpnName ?? "", 5);
-        else Add("vpn", CheckArea.Vpn, CheckLevel.Info, "No tunnel is active", "Websites see your normal address.", 5);
-        if (s.VpnUp && !s.KillSwitch) Add("kill-switch", CheckArea.Vpn, CheckLevel.Advice, "The kill switch is off", "Without it, traffic leaves directly when the tunnel fails.", 5);
-        if (s.VpnUp && s.DirectRules > 0) Add("split", CheckArea.Vpn, CheckLevel.Info, "Some traffic goes beside the tunnel because of your rules", s.DirectRules.ToString(System.Globalization.CultureInfo.InvariantCulture), 5);
+        if (s is { VpnWanted: true, VpnUp: false }) Add("vpn", CheckArea.Vpn, CheckLevel.Warning, "The tunnel is not connected", s.KillSwitch ? "The kill switch blocks the internet until it is back." : "Traffic leaves without the tunnel.", PageId.Vpn);
+        else if (s.VpnUp) Add("vpn", CheckArea.Vpn, CheckLevel.Good, "The tunnel is connected", s.VpnName ?? "", PageId.Vpn);
+        else Add("vpn", CheckArea.Vpn, CheckLevel.Info, "No tunnel is active", "Websites see your normal address.", PageId.Vpn);
+        if (s.VpnUp && !s.KillSwitch) Add("kill-switch", CheckArea.Vpn, CheckLevel.Advice, "The kill switch is off", "Without it, traffic leaves directly when the tunnel fails.", PageId.Vpn);
+        if (s.VpnUp && s.DirectRules > 0) Add("split", CheckArea.Vpn, CheckLevel.Info, "Some traffic goes beside the tunnel because of your rules", s.DirectRules.ToString(System.Globalization.CultureInfo.InvariantCulture), PageId.Vpn);
 
         if (s.Ipv6ShowsHardware) Add("ipv6-id", CheckArea.Privacy, CheckLevel.Advice, "Your IPv6 address contains the number of your network card", "Websites can recognise this PC by it in every network. Windows normally uses temporary addresses instead.");
         else if (s.Ipv6Internet) Add("ipv6-id", CheckArea.Privacy, CheckLevel.Good, "Your IPv6 address does not contain the number of your network card");

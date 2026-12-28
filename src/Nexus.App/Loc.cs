@@ -57,7 +57,6 @@ public static class Loc
         (ResolverKind.Plain, _) => "Not encrypted",
         (PrivacyMode.MaximumPrivacy, _) => "Maximum Privacy",
         (FeatureState.NeedsSetup, _) => "Needs setup",
-        (ManagedStatus.Pending, _) => "Waiting for approval",
         (FeatureState.Attention, _) => "Needs attention",
         (FeatureState.Active, _) => "Running",
         (FeatureState.Error, _) => "Not working",

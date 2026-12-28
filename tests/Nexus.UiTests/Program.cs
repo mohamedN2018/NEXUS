@@ -66,7 +66,7 @@ static class Program
                 for (int i = 0; i < shell.Pages.Count; i++)
                 {
                     if (pages?.Contains(i) == false) continue;
-                    shell.OpenPage(i);
+                    shell.OpenPage((PageId)i);
                     Pump(size == sizes[0] ? 450 : 120);
                     if (shell.Current is null) { failures.Add($"page {i}: opening it from another page shows nothing"); shell.Section = shell.Sections[0]; shell.Current = shell.Pages[i]; Pump(300); if (shell.Current is null) continue; }
                     string where = $"{size.Width}x{size.Height} page {i} {shell.Current.GetType().Name}";
@@ -82,7 +82,7 @@ static class Program
                 foreach (var size in sizes.Take(1).Concat(sizes.Where(s => s.Width == 1280)).Distinct())
                 {
                     (window.Width, window.Height) = (size.Width, size.Height);
-                    shell.OpenPage(0);
+                    shell.OpenPage(PageId.Overview);
                     void Check(string name)
                     {
                         foreach (var f in Layout.Problems(window)) failures.Add($"{size.Width}x{size.Height} {name}: {f}");
@@ -99,7 +99,7 @@ static class Program
                     Pump(200);
                     Check("help");
                     shell.HelpOpen = false;
-                    shell.OpenPage(4);
+                    shell.OpenPage(PageId.Smart);
                     var shown = shell.Pages[4];
                     (shown.Error, shown.Info) = ("The service did not answer in time.", "Saved.");
                     Pump(150);
@@ -194,7 +194,7 @@ static class Behaviour
         NexusSettings Saved() { var t = client.GetAsync<NexusSettings>("settings"); Program.Wait(() => t.IsCompleted, 10); return t.Result; }
 
         // Three settings changed faster than one can be saved: none is lost, and the rows show what the service has.
-        shell.OpenPage(10);
+        shell.OpenPage(PageId.Settings);
         Program.Pump(500);
         var page = (SettingsVm)shell.Current;
         T Row<T>(string id) where T : SettingVm => (T)page.All.Single(r => r.Id == id);
@@ -224,7 +224,7 @@ static class Behaviour
         Expect(!Asks(shell.PreviewKillSwitchAsync(plain, false)) && !Asks(shell.PreviewLanAsync(tunnel, false)) && !Asks(shell.PreviewLanAsync(plain, true)), "a change without an effect asks a question");
 
         // Another server can be chosen while a tunnel is on.
-        shell.OpenPage(5);
+        shell.OpenPage(PageId.Vpn);
         Program.Pump(500);
         var vpn = (VpnVm)shell.Current;
         var real = vpn.Settings;

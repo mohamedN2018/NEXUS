@@ -438,21 +438,8 @@ public sealed class NexusCore(
     public TunnelProfile ImportWireGuard(ImportWireGuardRequest r) { var p = profiles.ImportWireGuard(r.Name, r.Config); repo.AddAudit("Profile", $"Imported {p.Name}"); return p; }
     public TunnelProfile SaveProxy(SaveProxyRequest r) { var p = profiles.SaveProxy(r); repo.AddAudit("Profile", $"Saved {p.Name}"); return p; }
 
-    public bool HasProfile(Guid id) => profiles.Find(id) is not null;
-
-    /// <summary>Saves the tunnel of a gateway as its panel describes it. A running tunnel that uses it is built again at once.</summary>
-    public Task SetManagedProfileAsync(Guid id, string name, string config, CancellationToken ct) => ChangeAsync(async () =>
-    {
-        if (!profiles.SaveManaged(id, name, config)) return;
-        repo.AddAudit("Profile", $"Updated {name}");
-        if (tunnel.Uses(id)) await tunnel.RebuildAsync();
-    }, ct);
-
-    public Task RemoveManagedProfileAsync(Guid id, CancellationToken ct) => ChangeAsync(() => { if (profiles.Find(id) is not null) Remove(id); return Task.CompletedTask; }, ct);
-
     public Task DeleteProfileAsync(Guid id, CancellationToken ct) => ChangeAsync(() =>
     {
-        if (profiles.Find(id) is { Managed: true }) throw new NexusException("This profile belongs to a gateway. Leave it under Gateway Management.");
         Remove(id);
         return Task.CompletedTask;
     }, ct);

@@ -36,18 +36,28 @@ static class Startup
     }
 }
 
-/// <summary>One entry of the navigation. Several pages in it are shown as tabs.</summary>
-public sealed partial class SectionVm(string group, string title, string glyph, string feature, params PageVm[] pages) : ObservableObject
+/// <summary>One entry of the navigation. Several pages in it are shown as tabs. Each page belongs to a feature that the service reports on.</summary>
+public sealed partial class SectionVm : ObservableObject
 {
-    public string Title { get; } = Loc.T(title);
-    public string Group { get; } = Loc.T(group);
-    public string Glyph { get; } = glyph;
-    public string Feature { get; } = feature;
-    public IReadOnlyList<PageVm> Pages { get; } = pages;
+    readonly IReadOnlyList<string> _features;
+
+    public SectionVm(string title, string glyph, params (PageVm Page, string Feature)[] pages)
+    {
+        (Title, Glyph) = (Loc.T(title), glyph);
+        (Pages, _features) = ([.. pages.Select(p => p.Page)], [.. pages.Select(p => p.Feature)]);
+        Page = Pages[0];
+    }
+
+    public string Title { get; }
+    public string Glyph { get; }
+    public IReadOnlyList<PageVm> Pages { get; }
     public bool HasTabs => Pages.Count > 1;
-    public PageVm Page { get; set; } = pages[0];
-    /// <summary>Reported by the service. Null while it is not connected.</summary>
+    public PageVm Page { get; set; }
+    /// <summary>The most serious state among the pages. Null while the service is not connected.</summary>
     [ObservableProperty] FeatureStatus? _status;
+
+    public FeatureStatus? StatusOf(PageVm page, IReadOnlyList<FeatureStatus>? all) => all?.FirstOrDefault(f => f.Id == _features[Pages.ToList().IndexOf(page)]);
+    public void Show(IReadOnlyList<FeatureStatus>? all) => Status = all?.Where(f => _features.Contains(f.Id)).OrderBy(f => f.State switch { FeatureState.Error => 0, FeatureState.Attention => 1, _ => 2 }).FirstOrDefault();
 }
 
 public sealed partial class ShellVm : ObservableObject
@@ -58,7 +68,7 @@ public sealed partial class ShellVm : ObservableObject
     public NexusClient Client { get; }
     public BrowserRecorder Browser { get; }
     public UiPrefs Prefs { get; private set; }
-    /// <summary>Every page in a fixed order. "--page" uses the position, so new pages go to the end.</summary>
+    /// <summary>Every page in a fixed order. Positions are the values of <see cref="PageId"/>.</summary>
     public IReadOnlyList<PageVm> Pages { get; }
     public IReadOnlyList<SectionVm> Sections { get; }
     public bool LanConfirmed { get; set; }
@@ -105,28 +115,20 @@ public sealed partial class ShellVm : ObservableObject
         (Client, Browser, Prefs) = (client, browser, prefs);
         PageVm dash = new DashboardVm(this), monitor = new MonitorVm(this), apps = new AppsVm(this), sites = new SitesVm(this), smart = new SmartVm(this), vpn = new VpnVm(this), dns = new DnsVm(this), firewall = new FirewallVm(this),
             lan = new LanVm(this), history = new HistoryVm(this), settings = new SettingsVm(this), usage = new UsageVm(this), traffic = new TrafficVm(this), vpnOnly = new VpnOnlyVm(this), requests = new BrowserVm(this),
-            gaming = new GamingVm(this), lab = new RouteLabVm(this), privacy = new PrivacyVm(this), security = new SecurityVm(this), exposure = new ExposureVm(this), lists = new BlocklistVm(this), brain = new IntelligenceVm(this), gateway = new GatewayVm(this), vpnDevices = new VpnDevicesVm(this);
-        Pages = [dash, monitor, apps, sites, smart, vpn, dns, firewall, lan, history, settings, usage, traffic, vpnOnly, requests, gaming, lab, privacy, security, exposure, lists, brain, gateway, vpnDevices];
+            gaming = new GamingVm(this), lab = new RouteLabVm(this), privacy = new PrivacyVm(this), security = new SecurityVm(this), exposure = new ExposureVm(this), lists = new BlocklistVm(this), brain = new IntelligenceVm(this);
+        Pages = [dash, monitor, apps, sites, smart, vpn, dns, firewall, lan, history, settings, usage, traffic, vpnOnly, requests, gaming, lab, privacy, security, exposure, lists, brain];
         Sections =
         [
-            new SectionVm("Home", "Overview", "\uE80F", "overview", dash),
-            new SectionVm("Network", "Network Monitor", "\uE9D9", "monitor", monitor, requests),
-            new SectionVm("Network", "Diagnostics & Tools", "\uE90F", "tools", sites, smart),
-            new SectionVm("Protection", "Privacy & VPN", "\uE705", "privacy", vpn, dns, privacy),
-            new SectionVm("Protection", "Application Control", "\uE71D", "apps", apps, firewall, vpnOnly),
-            new SectionVm("Protection", "Security Center", "\uEA18", "security", security, exposure, lists),
-            new SectionVm("Performance", "Gaming Accelerator", "\uE7FC", "gaming", gaming, lab),
-            new SectionVm("Performance", "Traffic Management", "\uEC4A", "traffic", traffic),
-            new SectionVm("Data", "Data Usage", "\uE9F9", "usage", usage),
-            new SectionVm("Data", "Reports & History", "\uE81C", "history", history),
-            new SectionVm("Management", "Network Intelligence", "\uE950", "intelligence", brain),
-            new SectionVm("Management", "Device Manager", "\uE968", "devices", lan, vpnDevices),
-            new SectionVm("Management", "Gateway Management", "\uE753", "gateway", gateway),
-            new SectionVm("System", "Settings", "\uE713", "settings", settings),
+            new("Home", "\uE80F", (dash, "overview")),
+            new("Programs", "\uE71D", (apps, "apps"), (monitor, "monitor"), (firewall, "apps"), (vpnOnly, "apps")),
+            new("Privacy", "\uE72E", (lists, "security"), (privacy, "privacy"), (requests, "monitor"), (dns, "privacy"), (vpn, "privacy")),
+            new("Protection", "\uEA18", (security, "security"), (exposure, "security"), (lan, "devices")),
+            new("Speed", "\uEC4A", (traffic, "traffic"), (gaming, "gaming"), (lab, "gaming"), (brain, "intelligence")),
+            new("Usage", "\uE9F9", (usage, "usage"), (history, "history")),
+            new("Tools", "\uE90F", (sites, "tools"), (smart, "tools")),
+            new("Settings", "\uE713", (settings, "settings")),
         ];
-        var menu = new System.Windows.Data.ListCollectionView(Sections.SkipLast(1).ToList());
-        menu.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(SectionVm.Group)));
-        Menu = menu;
+        Menu = [.. Sections.SkipLast(1)];
         Bottom = [Sections[^1]];
         _narrowMenu = prefs.NarrowMenu;
         _current = Pages[Math.Clamp(page, 0, Pages.Count - 1)];
@@ -140,12 +142,16 @@ public sealed partial class ShellVm : ObservableObject
         OnPageShown();
     }
 
-    void OnConnection(bool c) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => { Connected = c; Impostor = Client.Impostor; if (!c) { Snap = null; foreach (var x in Sections) x.Status = null; } else _ = Guard(Current.LoadAsync); });
+    void OnConnection(bool c) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => { Connected = c; Impostor = Client.Impostor; if (!c) { Snap = null; ShowStates(); } else _ = Guard(Current.LoadAsync); });
     void OnSnapshot(DashboardSnapshot s) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
     {
         Snap = s;
-        foreach (var x in Sections) x.Status = s.Features.FirstOrDefault(f => f.Id == x.Feature);
+        ShowStates();
     });
+
+    /// <summary>The state of what the open page is about.</summary>
+    public FeatureStatus? PageStatus => Section.StatusOf(Current, Snap?.Features);
+    void ShowStates() { foreach (var x in Sections) x.Show(Snap?.Features); OnPropertyChanged(nameof(PageStatus)); }
 
     /// <summary>Data is requested only while the window is visible.</summary>
     public bool Visible { set { if (value) { _timer.Start(); if (Connected) _ = Guard(Current.LoadAsync); } else _timer.Stop(); } }
@@ -161,7 +167,7 @@ public sealed partial class ShellVm : ObservableObject
     }
 
     public void OpenFix(string host) { var p = Pages.OfType<SmartVm>().First(); p.Host = host; Current = p; p.FixCommand.Execute(null); }
-    public void OpenPage(int index) => Current = Pages[index];
+    public void OpenPage(PageId page) => Current = Pages[(int)page];
     public void LimitProgram(string path) { var p = Pages.OfType<TrafficVm>().First(); p.Prefill(path); Current = p; }
     public void SetLook(bool arabic, ThemeChoice theme) { Keep(Prefs with { Arabic = arabic, Light = theme == ThemeChoice.Light, Theme = theme }); LookChanged?.Invoke(); }
     public void SetLevel(SettingLevel level) => Keep(Prefs with { Level = level });

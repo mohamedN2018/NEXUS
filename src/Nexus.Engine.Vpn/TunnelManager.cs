@@ -117,8 +117,6 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
     public IPAddress? Router => (_physical ?? NetConfig.Physical([]))?.Gateway;
     /// <summary>Servers whose packets carry the traffic of other programs.</summary>
     public IReadOnlyList<IPEndPoint> CarrierEndpoints => [.. _links.Values.Select(l => l.Endpoint)];
-    /// <summary>The control panel, which the service may reach outside of the tunnel while the kill switch is on.</summary>
-    public IPEndPoint? ServiceEndpoint { get; set; }
     public event Action? Changed;
     public bool IsActive => _plan is not null;
     public TunnelPlan? Plan => _plan;
@@ -230,7 +228,7 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
     {
         // Programs with a "Direct" rule are outside the tunnel by the user's choice. A proxy that runs on this PC needs that to reconnect.
         string[] exempt = [.. plan.Rules.Where(r => r is { Match: RouteMatch.Application, Target: RouteTarget.Direct }).Select(r => r.Pattern)];
-        firewall.EngageKillSwitch(new KillSwitchPlan([.. OwnLuids()], direct ? [] : [serviceExe, .. exempt], _links.Values.Select(l => l.Endpoint).ToList(), plan.AllowLan) { Panel = ServiceEndpoint is { } panel ? (serviceExe, panel) : null });
+        firewall.EngageKillSwitch(new KillSwitchPlan([.. OwnLuids()], direct ? [] : [serviceExe, .. exempt], _links.Values.Select(l => l.Endpoint).ToList(), plan.AllowLan));
     }
 
     IReadOnlyCollection<ulong> OwnLuids() => [.. _links.Values.Select(l => l.Adapter.Luid), .. _tun is null ? Array.Empty<ulong>() : [_tun.Luid]];

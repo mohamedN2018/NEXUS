@@ -5,7 +5,6 @@
     <Project Path="src/Nexus.Engine.Connectivity/Nexus.Engine.Connectivity.csproj">
       <Platform Project="x64" />
     </Project>
-    <Project Path="src/Nexus.Engine.ControlPlane/Nexus.Engine.ControlPlane.csproj" />
     <Project Path="src/Nexus.Engine.Dns/Nexus.Engine.Dns.csproj" />
     <Project Path="src/Nexus.Engine.Firewall/Nexus.Engine.Firewall.csproj">
       <Platform Project="x64" />

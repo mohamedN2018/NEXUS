@@ -92,7 +92,7 @@ public sealed record AdvisorInput
 /// A recommendation with its reason and expected effect. Appliable means NEXUS can do it and undo it by itself. Automatic
 /// means it may also happen without a question at that level; everything else always waits for the user.
 /// </summary>
-public sealed record Advice(string Id, string Title, string Reason, string Expected, int? Page = null, bool Appliable = false, bool Automatic = false)
+public sealed record Advice(string Id, string Title, string Reason, string Expected, PageId? Page = null, bool Appliable = false, bool Automatic = false)
 {
     public string? Subject { get; init; }
     public long? DownBps { get; init; }
@@ -120,40 +120,40 @@ public static class Advisor
         {
             bool down = app.DownBps > x.LineDownBps * NetworkJudge.HeavyUse * 0.7, up = app.UpBps > x.LineUpBps * NetworkJudge.HeavyUse * 0.7;
             if ((down || up) && x.Enforcing)
-                Add(new(Hold + app.Path.ToLowerInvariant(), $"Hold {app.Name} back for 30 minutes", $"{app.Name} fills the line, and everything else waits {N(delay)} ms longer than normal.", "Pages, calls and games react faster. The download takes longer. NEXUS undoes it if it does not help.", 12, true, true)
+                Add(new(Hold + app.Path.ToLowerInvariant(), $"Hold {app.Name} back for 30 minutes", $"{app.Name} fills the line, and everything else waits {N(delay)} ms longer than normal.", "Pages, calls and games react faster. The download takes longer. NEXUS undoes it if it does not help.", PageId.Traffic, true, true)
                 {
                     Subject = app.Path, DownBps = down ? Math.Max(MinHoldBps, (long)(Math.Min(app.DownBps, x.LineDownBps!.Value) * HoldShare)) : null, UpBps = up ? Math.Max(MinHoldBps / 4, (long)(Math.Min(app.UpBps, x.LineUpBps!.Value) * HoldShare)) : null,
                 });
         }
         if (!x.TrafficOn && (x.CongestedPeriods >= 3 || x.Condition == NetworkCondition.Congested))
-            Add(new("traffic-on", "Turn on Traffic Management", "Downloads on this PC filled the line, and everything else had to wait.", "Important programs go first. Turning it on cuts open connections once, so choose the moment yourself.", 12));
+            Add(new("traffic-on", "Turn on Traffic Management", "Downloads on this PC filled the line, and everything else had to wait.", "Important programs go first. Turning it on cuts open connections once, so choose the moment yourself.", PageId.Traffic));
         else if (x is { TrafficOn: true, LineKnown: false })
-            Add(new("line-speed", "Enter the speed of your line", "Without it, priorities and gaming profiles cannot work.", "NEXUS can then keep a small reserve free, so that no queue builds up in the router.", 12));
+            Add(new("line-speed", "Enter the speed of your line", "Without it, priorities and gaming profiles cannot work.", "NEXUS can then keep a small reserve free, so that no queue builds up in the router.", PageId.Traffic));
 
         // With the right figure Traffic Management keeps the queue away, so a queue means that the line is slower than entered.
         else if (x is { Enforcing: true, Condition: NetworkCondition.Congested })
         {
             var (used, line) = x.DownBps > x.LineDownBps * NetworkJudge.HeavyUse ? (x.DownBps, x.LineDownBps!.Value) : (x.UpBps, x.LineUpBps ?? 0);
-            if (used < line * 0.9) Add(new("line-high", "Enter a lower line speed", $"The line is full at {N(used / 1e6)} Mbit/s, but {N(line / 1e6)} Mbit/s is entered.", "With the right figure, Traffic Management keeps the queue away by itself.", 12));
+            if (used < line * 0.9) Add(new("line-high", "Enter a lower line speed", $"The line is full at {N(used / 1e6)} Mbit/s, but {N(line / 1e6)} Mbit/s is entered.", "With the right figure, Traffic Management keeps the queue away by itself.", PageId.Traffic));
         }
 
         if (x.Condition == NetworkCondition.LocalProblem && x.RouterMs is { } router)
             Add(new("local", "Improve the connection to your router", $"Your router needs {N(router)} ms to answer. Normal is under 5 ms.", "A cable, the 5 GHz band or a shorter distance usually helps. No setting in NEXUS can do this."));
         if (x is { Condition: NetworkCondition.OutsideProblem, DelayMs: { } wait })
-            Add(new("outside", "The delay does not come from this PC", $"Connections wait {N(wait)} ms longer than normal, although this PC uses little of the line.", "Check for downloads on other devices. If there are none, ask your provider.", 8));
+            Add(new("outside", "The delay does not come from this PC", $"Connections wait {N(wait)} ms longer than normal, although this PC uses little of the line.", "Check for downloads on other devices. If there are none, ask your provider.", PageId.Lan));
 
         if (x.DnsOn && x.Dns.Count > 1 && x.Dns[0] is { LatencyMs: { } now, Healthy: true } first && x.Dns.Skip(1).Where(d => d is { Healthy: true, LatencyMs: not null }).MinBy(d => d.LatencyMs) is { } fast && now - fast.LatencyMs >= 15 && fast.LatencyMs <= now * 0.6)
-            Add(new(DnsFirst + fast.Id, $"Use {fast.Name} as the first DNS provider", $"{fast.Name} answers in {N(fast.LatencyMs!.Value)} ms, {first.Name} in {N(now)} ms.", "New sites open a little faster. This provider then sees which names you look up, so NEXUS never changes it without asking.", 6, true) { Subject = fast.Id });
+            Add(new(DnsFirst + fast.Id, $"Use {fast.Name} as the first DNS provider", $"{fast.Name} answers in {N(fast.LatencyMs!.Value)} ms, {first.Name} in {N(now)} ms.", "New sites open a little faster. This provider then sees which names you look up, so NEXUS never changes it without asking.", PageId.Dns, true) { Subject = fast.Id });
 
         if (x is { VpnWanted: true, VpnUp: false })
-            Add(new("vpn-down", "The tunnel is not connected", x.KillSwitch ? "NEXUS keeps trying. The kill switch blocks the internet until the tunnel is back." : "NEXUS keeps trying. Until then traffic leaves without the tunnel.", x.KillSwitch ? "Check the server and its address, or choose another profile." : "Turn on the kill switch if nothing may leave without the tunnel.", 5));
+            Add(new("vpn-down", "The tunnel is not connected", x.KillSwitch ? "NEXUS keeps trying. The kill switch blocks the internet until the tunnel is back." : "NEXUS keeps trying. Until then traffic leaves without the tunnel.", x.KillSwitch ? "Check the server and its address, or choose another profile." : "Turn on the kill switch if nothing may leave without the tunnel.", PageId.Vpn));
         if (x.LargePacketsLost)
-            Add(new("mtu", "Lower the packet size", "The last test showed that large packets disappear on the way.", "Sites that hang will load. Set a smaller MTU in your router or in the WireGuard profile.", 19));
+            Add(new("mtu", "Lower the packet size", "The last test showed that large packets disappear on the way.", "Sites that hang will load. Set a smaller MTU in your router or in the WireGuard profile.", PageId.Exposure));
         if (x is { VpnUp: false, BestRoute: RouteCase.Vpn or RouteCase.VpnQos })
-            Add(new("route-vpn", "Your VPN was the better route in the last test", "Route Lab measured less delay through the VPN than on the direct way.", "Test again before you rely on it, because routes change during the day.", 16));
+            Add(new("route-vpn", "Your VPN was the better route in the last test", "Route Lab measured less delay through the VPN than on the direct way.", "Test again before you rely on it, because routes change during the day.", PageId.RouteLab));
         foreach (var q in x.Quotas)
             if (QuotaForecast.UsedUpAt(q, x.Now) is { } end)
-                Add(new("quota:" + q.Policy.Id, $"The allowance {q.Policy.Name} will not last", $"At the present rate it is used up on {Day(end)}, before the period ends.", "See which programs use the most, and limit them or raise the allowance.", 11));
+                Add(new("quota:" + q.Policy.Id, $"The allowance {q.Policy.Name} will not last", $"At the present rate it is used up on {Day(end)}, before the period ends.", "See which programs use the most, and limit them or raise the allowance.", PageId.Usage));
         return list;
     }
 }

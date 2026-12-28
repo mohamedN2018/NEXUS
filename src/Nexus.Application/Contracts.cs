@@ -195,11 +195,7 @@ public interface IDnsService
 
 public sealed record FirewallStatus(bool Active, int ActiveRules, int ActiveFilters, long BlockedConnections, bool KillSwitchEngaged, string? Error);
 
-public sealed record KillSwitchPlan(IReadOnlyList<ulong> AllowedInterfaceLuids, IReadOnlyList<string> AllowedApps, IReadOnlyList<IPEndPoint> AllowedEndpoints, bool AllowLan)
-{
-    /// <summary>The control panel. Only the named program may reach it, so that it can ask for another gateway.</summary>
-    public (string App, IPEndPoint Endpoint)? Panel { get; init; }
-}
+public sealed record KillSwitchPlan(IReadOnlyList<ulong> AllowedInterfaceLuids, IReadOnlyList<string> AllowedApps, IReadOnlyList<IPEndPoint> AllowedEndpoints, bool AllowLan);
 
 public interface IFirewallEngine
 {
