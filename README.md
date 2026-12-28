@@ -25,12 +25,14 @@ Network monitoring, encrypted DNS, a firewall and split tunnelling for Windows 1
 - **LAN devices:** finds devices on your own network.
 - English and Arabic (right to left), dark and light.
 
-## Install
+## Run
 
-1. Download `NEXUS.exe` from [Releases](../../releases).
-2. Run it and approve the administrator prompt. Windows 11 x64 is required.
+Windows 11 x64 is required.
 
-The installer is not code-signed yet, so SmartScreen shows "Windows protected your PC". Compare the file's SHA-256 with the one in the release notes, then choose **More info → Run anyway**.
+- **Without installation:** download `NEXUS-Portable.zip` from [Releases](../../releases), unpack it, open `NEXUS.exe` and approve the administrator prompt. It asks once each time you open it. **Exit** ends everything and puts the network settings back.
+- **With installation:** the setup program is in [version 1.2.0](../../releases/tag/v1.2.0). It adds a Windows service, so NEXUS protects from the start of Windows and does not ask again.
+
+The files are not code-signed yet, so SmartScreen shows "Windows protected your PC". Compare the file's SHA-256 with the one in the release notes, then choose **More info → Run anyway**.
 
 ## What it does not do
 

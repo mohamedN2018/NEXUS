@@ -16,6 +16,13 @@ bool elevated = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(Wind
 string exe = Environment.ProcessPath!;
 string? Option(string name) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
 
+if (args.Contains("--portable"))
+{
+    // Started by the window with one administrator prompt. Without these rights nothing would work.
+    if (!elevated) return 5;
+    return PortableHost.Run(exe, Path.GetFullPath(Option("--data") ?? Portable.Data), Option("--pipe") ?? Portable.PipeName, args.Contains("--verbose") ? ["--verbose"] : []);
+}
+bool portable = args.Contains("--portable-worker");
 if (args.Contains("--stop")) { ServiceInstaller.Stop(); return 0; }
 if (args.Contains("--install"))
 {
@@ -62,7 +69,7 @@ s.AddSingleton(TimeProvider.System);
 s.AddSingleton<INotifier, Notifier>();
 s.AddSingleton<IRepository>(_ => new SqliteRepository(paths.Database));
 s.AddSingleton<ISecretProtector, DpapiProtector>();
-s.AddSingleton<INetworkJournal>(_ => new NetworkJournal(paths.Journal));
+s.AddSingleton<INetworkJournal>(p => portable ? new PortableJournal(new NetworkJournal(paths.Journal), Option("--pipe")!, paths.Root, p.GetRequiredService<ILogger<PortableJournal>>()) : new NetworkJournal(paths.Journal));
 s.AddSingleton(_ => new DomainMap());
 s.AddSingleton<SystemDns>();
 s.AddSingleton<ISystemDns>(p => p.GetRequiredService<SystemDns>());
@@ -98,6 +105,7 @@ s.AddSingleton<IServiceModule>(p => p.GetRequiredService<IntelligenceModule>());
 s.AddSingleton(new ControlOptions(Option("--panel-ca")));
 s.AddSingleton<ControlModule>();
 s.AddSingleton<IServiceModule>(p => p.GetRequiredService<ControlModule>());
+if (portable) s.AddSingleton<IServiceModule, PortableModule>();
 s.AddHostedService<Worker>();
 s.Configure<HostOptions>(o => { o.ShutdownTimeout = TimeSpan.FromSeconds(20); o.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.StopHost; });
 var host = builder.Build();

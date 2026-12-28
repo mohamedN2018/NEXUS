@@ -1018,7 +1018,7 @@
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Appearance'}"/>
             <CheckBox Content="{l:T 'العربية (Arabic)'}" IsChecked="{Binding Arabic}" Margin="0,2,14,4"/>
             <CheckBox Content="{l:T 'Light theme'}" IsChecked="{Binding Light}" Margin="0,2,14,4"/>
-            <CheckBox Content="{l:T 'Start with Windows (in the tray)'}" IsChecked="{Binding StartWithWindows}" Margin="0,2,14,4"/>
+            <CheckBox Content="{l:T 'Start with Windows (in the tray)'}" IsChecked="{Binding StartWithWindows}" Visibility="{Binding Installed, Converter={StaticResource F}, ConverterParameter=vis}" Margin="0,2,14,4"/>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}">
@@ -1055,8 +1055,8 @@
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Privacy and security'}"/>
             <CheckBox Content="{l:T 'Show my public IP address (asks 1.1.1.1, Cloudflare)'}" IsChecked="{Binding ShowIp}" Margin="0,2,14,4"/>
-            <CheckBox Content="{l:T 'Require administrator elevation for every change'}" IsChecked="{Binding Lock}" Margin="0,2,14,4"/>
-            <TextBlock Style="{StaticResource Note}" Text="{l:T 'NEXUS has no telemetry and no account. All data stays in C:\ProgramData\NEXUS on this PC.'}"/>
+            <CheckBox Content="{l:T 'Require administrator elevation for every change'}" IsChecked="{Binding Lock}" Visibility="{Binding Installed, Converter={StaticResource F}, ConverterParameter=vis}" Margin="0,2,14,4"/>
+            <TextBlock Style="{StaticResource Note}" Text="{Binding DataNote}"/>
           </StackPanel>
         </Border>
         <WrapPanel>

@@ -1,0 +1,19 @@
+﻿NEXUS بدون تثبيت
+================
+1. فُكّ ضغط المجلد كله في أي مكان على جهازك (لا تفتحه من داخل ملف zip).
+2. افتح NEXUS.exe، واضغط «نعم» عندما يطلب Windows صلاحيات المسؤول. يطلبها مرة واحدة عند كل فتح.
+3. إغلاق النافذة يترك NEXUS يعمل بجوار الساعة. لإنهائه: زر الفأرة الأيمن على أيقونته، ثم «خروج». عندها تعود إعدادات الشبكة كما كانت.
+
+بياناتك في مجلد Data. للتحديث: اختر «خروج»، ثم استبدل مجلد app وملف NEXUS.exe، واترك Data.
+للحذف: اختر «خروج»، ثم احذف المجلد.
+
+NEXUS without installation
+==========================
+1. Unpack the whole folder anywhere on your PC. Do not open it inside the zip file.
+2. Open NEXUS.exe and choose Yes when Windows asks for administrator rights. It asks once each time you open NEXUS.
+3. Closing the window leaves NEXUS running next to the clock. To end it, right-click its icon there and choose Exit. The network settings are then as before.
+
+Your data is in the folder Data. To update, choose Exit, then replace the folder app and NEXUS.exe, and keep Data.
+To remove NEXUS, choose Exit, then delete the folder.
+
+Windows 11 x64. The program is not code-signed yet, so Windows may show a warning at the first start.

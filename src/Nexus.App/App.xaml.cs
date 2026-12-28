@@ -14,13 +14,15 @@ public partial class App : System.Windows.Application
     NexusClient? _client;
     readonly BrowserRecorder _browser = new();
     MainWindow? _window;
+    string _pipe = "";
+    DateTime _asked;
     ShellVm? _shell;
     Forms.NotifyIcon? _tray;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        string pipe = Arg(e, "--pipe") ?? IpcProtocol.PipeName;
+        string pipe = _pipe = Arg(e, "--pipe") ?? (Portable.Active ? Portable.PipeName : IpcProtocol.PipeName);
         if (Arg(e, "--startup") is { } startup) { Nexus.App.Startup.Enabled = startup == "on"; if (startup == "off") Nexus.Engine.Browser.BrowserSetup.Unregister(); Shutdown(); return; }
         using (var exit = new EventWaitHandle(false, EventResetMode.AutoReset, "NEXUS.App.Exit." + pipe, out bool nobody))
             if (e.Args.Contains("--exit")) { if (pipe == IpcProtocol.PipeName) Nexus.Engine.Browser.BrowserSetup.Unregister(); if (!nobody) { exit.Set(); Thread.Sleep(1500); } Shutdown(); return; } // Used by setup before it replaces files. Chrome must not start the bridge meanwhile; the next start of NEXUS registers it again.
@@ -29,19 +31,44 @@ public partial class App : System.Windows.Application
         if (!first) { _show.Set(); Shutdown(); return; }
         DispatcherUnhandledException += (_, x) => { x.Handled = true; Trace.TraceError(x.Exception.ToString()); if (_shell is not null) _shell.Current.Error = x.Exception.Message; };
 
-        _client = new NexusClient(pipe);
-        _client.Notified += n => Dispatcher.BeginInvoke(() => Toast(n));
-        _client.Start();
         var prefs = UiPrefs.Load();
         if (Arg(e, "--lang") is { } lang) prefs = prefs with { Arabic = lang == "ar" };
         if (Arg(e, "--theme") is { } theme) prefs = prefs with { Light = theme == "light" };
+        Loc.IsArabic = prefs.Arabic;
+        if (Portable.Active && !StartPortable()) { Shutdown(); return; }
+        _client = new NexusClient(pipe);
+        _client.Notified += n => Dispatcher.BeginInvoke(() => Toast(n));
+        _client.Start();
         int page = int.TryParse(Arg(e, "--page"), out var p) ? p : 0;
         if (prefs.Browser) _browser.TryTurnOn();
         BuildTray();
         Open(prefs, page, show: !e.Args.Contains("--tray"));
         _exit = new EventWaitHandle(false, EventResetMode.AutoReset, "NEXUS.App.Exit." + pipe);
         ThreadPool.RegisterWaitForSingleObject(_exit, (_, _) => Dispatcher.BeginInvoke(() => Shutdown()), null, Timeout.Infinite, true);
-        ThreadPool.RegisterWaitForSingleObject(_show, (_, _) => Dispatcher.BeginInvoke(ShowWindow), null, Timeout.Infinite, false);
+        ThreadPool.RegisterWaitForSingleObject(_show, (_, _) => Dispatcher.BeginInvoke(() => { ShowWindow(); if (Portable.Active && DateTime.UtcNow - _asked > TimeSpan.FromMinutes(1)) StartPortable(); }), null, Timeout.Infinite, false);
+    }
+
+    /// <summary>
+    /// The portable copy has no Windows service, so the window starts the part that needs administrator rights itself. Windows
+    /// asks once. If that part still runs, because the window ended unexpectedly, nothing is asked.
+    /// </summary>
+    bool StartPortable()
+    {
+        while (!Portable.Running(_pipe))
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(System.IO.Path.Combine(AppContext.BaseDirectory, "Nexus.Service.exe"), "--portable") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden })?.Dispose();
+                _asked = DateTime.UtcNow; // Starting takes a while. A second double-click must not ask Windows again meanwhile.
+                return true;
+            }
+            catch (System.ComponentModel.Win32Exception x)
+            {
+                string why = x.NativeErrorCode == 1223 ? Loc.T("NEXUS needs administrator rights to watch and protect the network. Ask Windows again?") : Loc.T("Windows could not start NEXUS. Try again?") + "\n\n" + x.Message;
+                if (MessageBox.Show(why, "NEXUS", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.Yes, Loc.IsArabic ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : 0) != MessageBoxResult.Yes) return false;
+            }
+        }
+        return true;
     }
 
     static string? Arg(StartupEventArgs e, string name) { int i = Array.IndexOf(e.Args, name); return i >= 0 && i + 1 < e.Args.Length ? e.Args[i + 1] : null; }
@@ -86,5 +113,11 @@ public partial class App : System.Windows.Application
 
     void Toast(Notification n) => _tray?.ShowBalloonTip(5000, Loc.T(n.Title), n.Detail.Length > 0 ? Loc.T(n.Detail) : " ", n.Kind is NotificationKind.TunnelDown or NotificationKind.WebsiteDown or NotificationKind.DnsLeak or NotificationKind.SecurityAlert or NotificationKind.Error ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
 
-    protected override void OnExit(ExitEventArgs e) { _tray?.Dispose(); _client?.Dispose(); _browser.Dispose(); base.OnExit(e); }
+    protected override void OnExit(ExitEventArgs e)
+    {
+        // Nothing of the portable copy stays behind: its other part gives the network back and ends.
+        if (Portable.Active && _client is { } c) try { Task.Run(() => c.DoAsync(Portable.ExitCommand, null, 4)).Wait(); } catch (AggregateException x) { Trace.TraceWarning(x.InnerException?.Message); }
+        _tray?.Dispose(); _client?.Dispose(); _browser.Dispose();
+        base.OnExit(e);
+    }
 }

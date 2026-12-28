@@ -165,6 +165,55 @@ await Test("dns crash recovery", async s =>
     Check(NetState.Read() == before, "restore button returns the original settings");
 });
 
+// The copy that runs without installation: nothing may stay behind, whether it ends normally, crashes, or the power goes.
+await Test("portable", async s =>
+{
+    s.Kill();
+    string data = Path.Combine(outDir, "portable-data"), pipe = "nexus-portable-" + Guid.NewGuid().ToString("N"), task = "NEXUS restore DNS " + pipe;
+    if (Directory.Exists(data)) Directory.Delete(data, true);
+    Process Host() => Process.Start(new ProcessStartInfo(service, ["--portable", "--data", data, "--pipe", pipe, "--verbose"]) { UseShellExecute = false, CreateNoWindow = true })!;
+    bool Task() => Svc.Run(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), "/Query", "/TN", task).Code == 0;
+    bool Proxy() => NetState.Read().Dns.Contains("127.0.0.1", StringComparison.Ordinal);
+    var host = Host();
+    using var c = new Svc(service, data);
+    try
+    {
+        await c.AttachAsync(pipe);
+        Check((await c.Get<DashboardSnapshot>("snapshot")).Capabilities.Firewall, "the portable copy runs with all rights");
+        var who = new DirectoryInfo(data).GetAccessControl().GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<System.Security.AccessControl.FileSystemAccessRule>().Select(x => x.IdentityReference.Value).Distinct().Order();
+        Check(who.SequenceEqual(["S-1-5-18", "S-1-5-32-544"]), "its data is for administrators only");
+        Check(!Task() && NetState.Read() == before, "starting changes nothing");
+        await c.Do("mode.set", new SetModeRequest(PrivacyMode.PrivateDns), 60);
+        Check(Proxy() && Task(), "Private DNS is on, and the restore task stands by");
+
+        int old = c.ServerId();
+        Process.GetProcessById(old).Kill();
+        await Eventually(async () => { try { await c.AttachAsync(pipe); return c.ServerId() != old && (await c.Get<DashboardSnapshot>("snapshot")).Mode == PrivacyMode.PrivateDns && Proxy(); } catch (IOException) { return false; } }, "after a crash it starts again and turns Private DNS on again", 40);
+
+        host.Kill(); host.WaitForExit();
+        Process.GetProcessById(c.ServerId()).Kill();
+        await System.Threading.Tasks.Task.Delay(500);
+        Check(Proxy() && Task(), "as after a power cut: Windows points at a proxy that is gone");
+        Svc.Run(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), "/Run", "/TN", task);
+        await Eventually(() => System.Threading.Tasks.Task.FromResult(NetState.Read() == before && !Task()), "the task of the next boot puts DNS back and removes itself", 30);
+
+        host = Host();
+        await c.AttachAsync(pipe);
+        await Eventually(async () => (await c.Get<DashboardSnapshot>("snapshot")).Mode == PrivacyMode.PrivateDns && Proxy(), "the next start continues with the saved settings", 40);
+        using (var second = Host()) Check(second.WaitForExit(10_000) && second.ExitCode == 0 && !host.HasExited, "a second start does nothing");
+        await c.Do(Portable.ExitCommand);
+        Check(host.WaitForExit(30_000) && host.ExitCode == 0, "Exit ends both parts");
+        Check(NetState.Read() == before && !Task(), "and everything is as before");
+    }
+    finally
+    {
+        if (!host.HasExited) host.Kill();
+        c.KillServer();
+        Svc.Run(service, "--restore", "--data", data, "--pipe", pipe);
+        if (Task()) Svc.Run(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), "/Delete", "/TN", task, "/F");
+    }
+}, 200);
+
 await Test("split tunnel", async s =>
 {
     await Consent(s);
@@ -803,7 +852,7 @@ sealed class Svc(string exe, string data, params string[] more) : IDisposable
 {
     Process? _p;
     NamedPipeClientStream? _c;
-    readonly string _pipe = "nexus-system-" + Guid.NewGuid().ToString("N");
+    string _pipe = "nexus-system-" + Guid.NewGuid().ToString("N");
     long _id;
     public string Data => data;
     public string Pipe => _pipe;
@@ -814,6 +863,20 @@ sealed class Svc(string exe, string data, params string[] more) : IDisposable
         _c = new NamedPipeClientStream(".", _pipe, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
         await _c.ConnectAsync(20_000);
     }
+
+    /// <summary>Uses a service that somebody else started.</summary>
+    public async Task AttachAsync(string pipe)
+    {
+        _c?.Dispose();
+        _c = new NamedPipeClientStream(".", _pipe = pipe, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
+        await _c.ConnectAsync(20_000);
+    }
+    public int ServerId() => GetNamedPipeServerProcessId(_c!.SafePipeHandle, out uint id) ? (int)id : throw new IOException("Not connected.");
+    public void KillServer()
+    {
+        foreach (var p in Process.GetProcessesByName("Nexus.Service")) { try { if (p.Id == (_c is { IsConnected: true } ? ServerId() : -1)) p.Kill(); } catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { } p.Dispose(); }
+    }
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)] static extern bool GetNamedPipeServerProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint id);
 
     public async Task<T> Get<T>(string method, object? body = null, int seconds = 30)
     {

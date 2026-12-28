@@ -85,7 +85,9 @@ public sealed partial class SystemDns(INetworkJournal journal) : ISystemDns, IRo
         var guid = Guid.Parse(e.Data["guid"]);
         // If the user changed DNS by hand in the meantime, their newer choice stays.
         if (Reg(V4Key, e.Data["guid"], "NameServer") == Loop4) Set(guid, e.Data["v4"], v6: false);
-        if (Reg(V6Key, e.Data["guid"], "NameServer") == Loop6) Set(guid, e.Data["v6"], v6: true);
+        var six = Reg(V6Key, e.Data["guid"], "NameServer");
+        // Without a proxy on ::1, the servers were only taken out.
+        if (six == Loop6 || (six.Length == 0 && e.Data["v6"].Length > 0)) Set(guid, e.Data["v6"], v6: true);
         FlushCache();
     }
 

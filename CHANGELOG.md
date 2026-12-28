@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0 (2026-12-28)
+
+**New**
+- **NEXUS without installation:** unpack `NEXUS-Portable.zip` and open `NEXUS.exe`. Windows asks for administrator rights once, at the start. **Exit** ends everything, and nothing stays in Windows except what the user guide lists.
+- If the PC loses power while the portable copy has changed Windows DNS, a task puts the DNS settings back at the next boot.
+
+**Fixed**
+- Manual IPv6 DNS servers were not put back on PCs where Private DNS could not use IPv6.
+
+**Good to know**
+- This version comes without a setup program. The one of 1.2.0 stays available.
+
 ## 1.2.0 (2026-12-28)
 
 **New**

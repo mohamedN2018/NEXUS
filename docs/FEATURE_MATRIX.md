@@ -4,6 +4,8 @@
 
 | Feature | State | Tested by | Notes |
 |---|---|---|---|
+| **Running** | | | |
+| Without installation, one administrator prompt per start | Yes | Unit, system | Includes a crash, a simulated power cut and Exit |
 | **Monitoring** | | | |
 | Live connections and traffic per program | Yes | Unit, system | Per-program traffic needs the service |
 | Chrome requests with kind, country, network owner | Yes | Unit, real Chrome 159 | Needs the extension. Country is an estimate |

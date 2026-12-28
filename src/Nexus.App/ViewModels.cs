@@ -397,6 +397,9 @@ public sealed partial class SettingsVm(ShellVm s) : PageVm(s, "Settings", "\uE71
     [ObservableProperty] bool _logDns, _keepHistory, _notifyApps, _notifySites, _showIp, _autoFix, _autoRestore, _lock;
     [ObservableProperty] int _historyDays, _intervalMs, _slowMs;
     public int[] Intervals { get; } = [500, 1000, 2000, 5000];
+    /// <summary>Starting with Windows and asking for rights at every change make no sense for the portable copy, which asks once at its start.</summary>
+    public bool Installed => !Portable.Active;
+    public string DataNote => Portable.Active ? Loc.T("NEXUS has no telemetry and no account. All data stays in the folder Data next to NEXUS.") : Loc.T("NEXUS has no telemetry and no account. All data stays in C:\\ProgramData\\NEXUS on this PC.");
     NexusSettings _s = new();
     public override async Task LoadAsync()
     {

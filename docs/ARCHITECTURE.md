@@ -108,6 +108,20 @@ Windows is pointed at the proxy only after the proxy has resolved a test name.
 
 By default, any program that runs under an administrator account can send commands to the service, also without elevation. Turn on **Require administrator elevation for every change** if that is not acceptable.
 
+## Portable copy
+
+`NEXUS.exe` in the portable folder is the normal window. The file `app\portable.txt` tells it to use its own pipe (`NEXUS.Portable.v1`) and data folder, and to start `Nexus.Service.exe --portable` with one administrator prompt.
+
+| Part | Rights | Job |
+|---|---|---|
+| Window | User | As in the installed version. **Exit** sends `portable.exit` |
+| `--portable` | Administrator | Starts the worker, starts it again after a crash (twice), then restores the network. The installed version leaves this to Windows |
+| `--portable-worker` | Administrator | The normal service without Windows' service manager |
+
+If the window crashes, the other parts go on, so protection does not end unnoticed. Opening NEXUS again connects to them without a prompt.
+
+Windows keeps DNS settings across a restart, but nothing starts the portable copy then. While DNS is changed, the scheduled task `NEXUS restore DNS …` exists. At boot it runs `netsh` with the saved values. It never runs a file of the portable folder, because every program of the user could replace that file.
+
 ## Known limitations
 
 **Privacy**

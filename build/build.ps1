@@ -1,6 +1,6 @@
-# Tests, publishes and packages NEXUS into dist\NEXUS.exe.
+# Tests, publishes and packages NEXUS into dist\NEXUS.exe (setup) and dist\NEXUS-Portable.zip (runs without installation).
 # Needs the .NET 10 SDK and Inno Setup 6, from .tools (see docs/BUILDING.md) or installed on the PC.
-param([string]$Version = '1.2.0', [switch]$SkipTests)
+param([string]$Version = '1.3.0', [switch]$SkipTests)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (Test-Path "$root\.tools\dotnet\dotnet.exe") { $env:DOTNET_ROOT = "$root\.tools\dotnet"; $env:PATH = "$env:DOTNET_ROOT;$env:PATH"; $env:NUGET_PACKAGES = "$root\.tools\nuget" }
@@ -28,3 +28,4 @@ if (-not $iscc) { throw 'Inno Setup 6 was not found.' }
 Invoke-Checked { & $iscc /Qp "/DVersion=$Version" "/DFileVersion=$(($Version -split '-')[0])" "/DSource=$publish" "$root\installer\nexus.iss" }
 $out = Get-Item "$root\dist\NEXUS.exe"
 "{0}  {1:N1} MB  SHA-256 {2}" -f $out.FullName, ($out.Length / 1MB), (Get-FileHash $out).Hash
+& "$root\build\portable.ps1" -Publish $publish

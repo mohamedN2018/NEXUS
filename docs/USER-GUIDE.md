@@ -1,5 +1,15 @@
 # NEXUS user guide
 
+## Without installation
+
+Unpack `NEXUS-Portable.zip` anywhere on your PC and open `NEXUS.exe`. Do not open it inside the zip file. Windows asks for administrator rights once each time you start NEXUS, and not again for single changes.
+
+- Closing the window leaves NEXUS running next to the clock. **Exit** in the menu of its icon ends it and puts the network settings back. Rules, limits and protection work only while it runs.
+- Settings and history are in the folder `Data`, readable for administrators only. They are separate from those of an installed NEXUS. Use only one of the two at a time.
+- **Update:** choose Exit, then replace the folder `app` and `NEXUS.exe`, and keep `Data`.
+- **Remove:** choose Exit, then delete the folder. What may remain: language and theme in `%LOCALAPPDATA%\NEXUS`, the link to Chrome if you turned it on, and the signed network drivers if you used a tunnel or a speed limit.
+- Keep the folder where only you can write. Whoever can replace its files can run them with your administrator rights.
+
 ## Install, update, remove
 
 Run `NEXUS.exe` and approve the administrator prompt. Setup installs the app and one Windows service, also named NEXUS.

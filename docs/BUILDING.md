@@ -6,7 +6,7 @@ You need Windows 11 x64, the .NET 10 SDK and Inno Setup 6. Install both normally
 powershell -ExecutionPolicy Bypass -File build\build.ps1
 ```
 
-This runs the unit tests, publishes the app and the service, and writes `dist\NEXUS.exe`. Use `-Version 1.2.3` to set the version and `-SkipTests` to package only.
+This runs the unit tests, publishes the app and the service, and writes the setup program `dist\NEXUS.exe` and the portable copy `dist\NEXUS-Portable.zip`. Use `-Version 1.2.3` to set the version and `-SkipTests` to package only.
 
 ## Tests
 
@@ -56,4 +56,5 @@ Without administrator rights the service still lists connections, checks website
 | `--verbose` | Logs every connection that passes the packet engine |
 | `--panel-ca <file>` | Trusts this certificate authority for a control panel, for tests |
 | `--restore` | Undoes all recorded network changes and exits |
+| `--portable`, `--portable-worker` | Used by the portable copy |
 | `--install`, `--uninstall`, `--stop` | Used by the setup program |

@@ -226,3 +226,30 @@ public class ServiceProcessTests
         Assert.Empty(new NetworkJournal(d.File("network-journal.json")).Pending());
     }
 }
+
+/// <summary>The task that puts DNS back at the next boot if the portable copy could not.</summary>
+public class BootRestoreTests
+{
+    static JournalEntry Dns(string name, string v4, string v6) => new("dns:" + name, "dns", new() { ["guid"] = Guid.NewGuid().ToString("B"), ["name"] = name, ["v4"] = v4, ["v6"] = v6, ["v6changed"] = "False" }, DateTimeOffset.UtcNow);
+    static List<string> Actions(string xml) => [.. System.Xml.Linq.XDocument.Parse(xml).Descendants().Where(e => e.Name.LocalName == "Exec").Select(e => string.Join(' ', e.Elements().Select(x => Path.GetFileName(x.Value) == "netsh.exe" ? "netsh" : Path.GetFileName(x.Value) == "schtasks.exe" ? "schtasks" : x.Value)))];
+
+    [Fact]
+    public void Saved_servers_come_back_in_order_and_automatic_stays_automatic()
+    {
+        var a = Actions(Nexus.Service.BootRestore.Xml([Dns("Ethernet & Büro", "192.168.0.9,192.168.0.10", ""), Dns("واي فاي", "", "2001:db8::1")], "test"));
+        Assert.Equal([
+            "netsh interface ipv4 set dnsservers name=\"Ethernet & Büro\" source=static address=192.168.0.9 validate=no",
+            "netsh interface ipv4 add dnsservers name=\"Ethernet & Büro\" address=192.168.0.10 index=2 validate=no",
+            "netsh interface ipv6 set dnsservers name=\"Ethernet & Büro\" source=dhcp",
+            "netsh interface ipv4 set dnsservers name=\"واي فاي\" source=dhcp",
+            "netsh interface ipv6 set dnsservers name=\"واي فاي\" source=static address=2001:db8::1 validate=no",
+            "schtasks /Delete /TN \"NEXUS restore DNS test\" /F"], a);
+    }
+
+    [Fact]
+    public void Saved_values_cannot_add_commands()
+    {
+        Assert.Throws<NexusException>(() => Nexus.Service.BootRestore.Xml([Dns("x\" & calc \"", "", "")], "test"));
+        Assert.DoesNotContain(Actions(Nexus.Service.BootRestore.Xml([Dns("x", "1.1.1.1 & calc", "")], "test")), l => l.Contains("calc", StringComparison.Ordinal));
+    }
+}

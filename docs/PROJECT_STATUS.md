@@ -19,7 +19,8 @@ Updated with every milestone. The state of each single feature is in the [featur
 | 1.2 | S2 [WireGuard gateway](GATEWAY.md), alone or with the panel | Done, tested in local Docker |
 | 1.2 | S3 Gateway Management and VPN Devices in NEXUS | Done, confirmed by system tests |
 | 1.2 | S4 The real Windows service with the real server in Docker | Done, confirmed by the system tests "managed gateway" and "panel exception" |
-| 1.2 | S5 Deployment on the owner's server | Waits for the owner's approval. Nothing is deployed |
+| 1.2 | S5 Deployment on the owner's server | Not done. The owner's server is on the same internet line as the PC, so a tunnel to it would hide nothing |
+| 1.3 | Portable copy without installation | Done, confirmed by a system test and by opening the real folder. Without a new setup program |
 
 Planned features do not appear in the app until they work.
 

@@ -816,5 +816,10 @@
 "Its tunnel does not work any more. Your other settings did not change.": "لم يعد نفقه يعمل. لم تتغير إعداداتك الأخرى.",
 "Suspended": "موقوف مؤقتًا",
 "Revoked": "ملغي",
-"Removed": "أُزيل"
+"Removed": "أُزيل",
+  "NEXUS needs administrator rights to watch and protect the network. Ask Windows again?": "يحتاج NEXUS إلى صلاحيات المسؤول لمراقبة الشبكة وحمايتها. هل تريد أن يطلبها Windows مرة أخرى؟",
+  "Windows could not start NEXUS. Try again?": "تعذّر على Windows تشغيل NEXUS. هل تريد إعادة المحاولة؟",
+  "NEXUS has no telemetry and no account. All data stays in the folder Data next to NEXUS.": "لا يرسل NEXUS أي بيانات استخدام ولا يحتاج حسابًا. كل البيانات تبقى في مجلد Data بجوار NEXUS.",
+  "Windows did not accept the task that restores DNS after a power cut, so DNS was not changed.": "لم يقبل Windows المهمة التي تستعيد إعدادات DNS بعد انقطاع الكهرباء، لذلك لم تتغير إعدادات DNS.",
+  "The name of a network adapter is not valid.": "اسم أحد محوّلات الشبكة غير صالح."
 }
