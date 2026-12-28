@@ -17,15 +17,25 @@ Updated with every milestone. The state of each single feature is in the [featur
 | 1.1 | M6 Security review, upgrade test, release | Done, 13 findings of the review fixed |
 | 1.2 | S1 [Control panel](SERVER_DEPLOYMENT.md): accounts, roles, allowances, audit log | Done, tested in local Docker |
 | 1.2 | S2 [WireGuard gateway](GATEWAY.md), alone or with the panel | Done, tested in local Docker |
-| 1.2 | S3 Gateway Management and VPN Devices in NEXUS | Done, confirmed by a system test |
-| 1.2 | S4 The real Windows service with the real server in Docker | Done, see below |
+| 1.2 | S3 Gateway Management and VPN Devices in NEXUS | Written. Passed a system test before the last fixes, final run still to do |
+| 1.2 | S4 The real Windows service with the real server in Docker | Final run still to do, see below |
 | 1.2 | S5 Deployment on the owner's server | Waits for the owner's approval. Nothing is deployed |
 
 Planned features do not appear in the app until they work.
 
 ## Test results
 
-2026-12-28, Windows 11, Intel i5-14600K: all 325 unit and integration tests, 12 of 13 system tests and all 8 gateway tests pass.
+2026-12-28, Windows 11, Intel i5-14600K.
+
+| Tests | Version 1.1 | Version 1.2, not released yet |
+|---|---|---|
+| Unit and integration tests | 325 of 325 | 345 of 345 |
+| Windows system tests | 12 of 13, one skipped | Final run still to do. "managed gateway" passed before the fixes of the last review |
+| Control panel | | 38 of 38 |
+| Gateway in Docker, and its logic | 8 of 8 | 8 of 8, and 5 of 5 |
+| Panel, two gateways and devices together | | 11 of 11 |
+
+Two reviews of version 1.2 found 19 problems. All are fixed.
 
 Skipped: the system test "automation". It measured the quiet line, but it needs a download that fills the line for two minutes, and the public test servers slow this address down after a few seconds. Recognising and holding back the program that fills the line is therefore proven by unit tests only. It never happens by itself unless you choose the automatic level.
 

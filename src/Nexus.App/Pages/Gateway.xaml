@@ -63,7 +63,7 @@
                 <DataGridTextColumn Header="{l:T 'Delay'}" Binding="{Binding Data.DelayMs, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.DelayMs" Width="100" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTemplateColumn Width="Auto">
                   <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate><Button Content="{l:T 'Use'}" Margin="4,2" IsEnabled="{Binding Data.Online}" Command="{Binding DataContext.UseCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding Data}"/></DataTemplate>
+                    <DataTemplate><Button Content="{l:T 'Use'}" Padding="8,2" Margin="4,0" IsEnabled="{Binding Data.Online}" Command="{Binding DataContext.UseCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding Data}"/></DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
               </DataGrid.Columns>
@@ -103,7 +103,7 @@
             <TextBlock Foreground="{DynamicResource NxMuted}" Text="{l:T 'No devices yet. Create a code and enter it in NEXUS on the other PC.'}" Visibility="{Binding Devices.Count, Converter={StaticResource F}, ConverterParameter=invis}"/>
             <DataGrid ItemsSource="{Binding Devices}" MaxHeight="420" Margin="0,8,0,0" Visibility="{Binding Devices.Count, Converter={StaticResource F}, ConverterParameter=vis}">
               <DataGrid.Columns>
-                <DataGridTemplateColumn Header="{l:T 'State'}" SortMemberPath="Data.Status" Width="150">
+                <DataGridTemplateColumn Header="{l:T 'State'}" SortMemberPath="Data.Status" Width="165">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
@@ -113,19 +113,19 @@
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.Name}" SortMemberPath="Data.Name" Width="*" MinWidth="100" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Account'}" Binding="{Binding Data.AccountName}" SortMemberPath="Data.AccountName" Width="90" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Gateway'}" Binding="{Binding Data.Gateway, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Gateway" Width="85" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Last connection'}" Binding="{Binding Data.LastHandshake, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastHandshake" Width="120" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Down this month'}" Binding="{Binding Data.MonthDown, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.MonthDown" Width="105" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Up this month'}" Binding="{Binding Data.MonthUp, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.MonthUp" Width="100" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTemplateColumn Width="215">
+                <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.Name}" SortMemberPath="Data.Name" Width="*" MinWidth="90" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Account'}" Binding="{Binding Data.AccountName}" SortMemberPath="Data.AccountName" Width="80" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Gateway'}" Binding="{Binding Data.Gateway, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Gateway" Width="80" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Last connection'}" Binding="{Binding Data.LastHandshake, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastHandshake" Width="115" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Down this month'}" Binding="{Binding Data.MonthDown, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.MonthDown" Width="125" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Up this month'}" Binding="{Binding Data.MonthUp, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.MonthUp" Width="108" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTemplateColumn Width="195">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <StackPanel Orientation="Horizontal" Visibility="{Binding DataContext.MayChange, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource F}, ConverterParameter=vis}">
-                        <Button Content="{l:T 'Approve'}" Margin="4,2" Visibility="{Binding Data.Status, Converter={StaticResource F}, ConverterParameter=approvable}" Command="{Binding DataContext.ApproveDeviceCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding Data}"/>
-                        <Button Content="{l:T 'Suspend'}" Margin="4,2" Visibility="{Binding Data.Status, Converter={StaticResource F}, ConverterParameter=suspendable}" Command="{Binding DataContext.SuspendDeviceCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding Data}"/>
-                        <Button Content="{l:T 'Revoke'}" Margin="4,2" Command="{Binding DataContext.RevokeDeviceCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding Data}"/>
+                        <Button Content="{l:T 'Approve'}" Padding="8,2" Margin="4,0" Visibility="{Binding Data.Status, Converter={StaticResource F}, ConverterParameter=approvable}" Command="{Binding DataContext.ApproveDeviceCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding Data}"/>
+                        <Button Content="{l:T 'Suspend'}" Padding="8,2" Margin="4,0" Visibility="{Binding Data.Status, Converter={StaticResource F}, ConverterParameter=suspendable}" Command="{Binding DataContext.SuspendDeviceCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding Data}"/>
+                        <Button Content="{l:T 'Revoke'}" Padding="8,2" Margin="4,0" Command="{Binding DataContext.RevokeDeviceCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding Data}"/>
                       </StackPanel>
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
