@@ -52,21 +52,21 @@ public sealed partial class GatewayVm(ShellVm s) : PageVm(s, "Gateway", "\uE753"
     [RelayCommand] Task Measure() => Run(async () => Gateways.Sync(await Api.GetAsync<List<ManagedGateway>>("control.gateways", null, 60), g => g.Id));
     [RelayCommand] Task Use(ManagedGateway g) => Run(async () =>
     {
-        if (Status?.Connected == true && !Confirm("The tunnel is built again through the other gateway, which cuts open connections. Go on?")) return;
+        if (Status?.Connected == true && !await Preview("gateway.use", true, g.Name)) throw new OperationCanceledException();
         Show(await Api.GetAsync<ControlStatus>("control.gateway", new IdRequest(g.Id), 60));
     }, "Done.");
     [RelayCommand] Task Rotate() => Run(async () =>
     {
-        if (!Confirm("NEXUS makes a new key for this PC, and the old one ends within a minute. A running tunnel is built again. Go on?")) return;
+        if (!await Preview("gateway.rotate", Status?.Connected == true)) throw new OperationCanceledException();
         Show(await Api.GetAsync<ControlStatus>("control.rotate", null, 60));
     }, "The new key is in force.");
     [RelayCommand] Task Leave() => Run(async () =>
     {
-        if (!Confirm("This removes the PC from the panel and deletes its keys here. To come back, you need a new code. Go on?")) return;
+        if (!await Preview("gateway.leave")) return;
         try { Show(await Api.GetAsync<ControlStatus>("control.leave", new LeaveRequest(false), 60)); }
         catch (NexusException e) when (e.Message != Loc.T("The tunnel to this gateway is in use. Disconnect it first."))
         {
-            if (!Confirm("The panel did not confirm this, so this PC may stay in its list. Delete the keys here anyway?")) return;
+            if (!await Confirm("The panel did not confirm this, so this PC may stay in its list. Delete the keys here anyway?")) return;
             Show(await Api.GetAsync<ControlStatus>("control.leave", new LeaveRequest(true), 60));
         }
     });
@@ -125,7 +125,7 @@ public sealed partial class VpnDevicesVm(ShellVm s) : PageVm(s, "VPN Devices", "
     });
     [RelayCommand] Task ApproveDevice(PanelDevice d) => Act(d, PanelAction.Approve);
     [RelayCommand] Task SuspendDevice(PanelDevice d) => Act(d, PanelAction.Suspend);
-    [RelayCommand] async Task RevokeDevice(PanelDevice d) { if (Confirm("This device loses its access for ever. It can only come back with a new code. Go on?")) await Act(d, PanelAction.Revoke); }
+    [RelayCommand] async Task RevokeDevice(PanelDevice d) { if (await Preview("device.revoke", false, d.Name)) await Act(d, PanelAction.Revoke); }
     Task Act(PanelDevice d, PanelAction a) => Run(async () => { await Api.DoAsync("control.device", new PanelDeviceRequest(d.Id, a), 60); await ReadAsync(); }, "Done. The gateway follows within a minute.");
     [RelayCommand] Task NewCode() => Run(async () =>
     {

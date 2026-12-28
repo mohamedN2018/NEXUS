@@ -4,7 +4,7 @@
   </ResourceDictionary.MergedDictionaries>
   <DataTemplate DataType="{x:Type l:UsageVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <WrapPanel Margin="0,0,0,8">
           <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" ItemTemplate="{StaticResource LocItem}" Width="110" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Period'}"/>
           <Button Content="{l:T 'Earlier'}" Command="{Binding OlderCommand}" Margin="0,0,8,4"/>
@@ -26,7 +26,7 @@
             </WrapPanel>
             <DockPanel Margin="0,10,0,4">
               <TextBlock DockPanel.Dock="Right" Margin="10,0,0,0" Visibility="{Binding SelectedApp, Converter={StaticResource F}, ConverterParameter=vis}"><Hyperlink Command="{Binding AllAppsCommand}"><Run Text="{l:T 'Show all programs'}"/></Hyperlink></TextBlock>
-              <TextBlock Text="{Binding ChartTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="{Binding ChartTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
             </DockPanel>
             <l:BarChart Items="{Binding Chart}" Height="210" AutomationProperties.Name="{Binding ChartTitle}"/>
             <TextBlock Style="{StaticResource Note}" Text="{Binding Since}" Visibility="{Binding Since, Converter={StaticResource F}, ConverterParameter=vis}"/>
@@ -36,12 +36,12 @@
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'By program'}"/>
-            <DataGrid ItemsSource="{Binding Apps}" SelectedItem="{Binding SelectedApp}" MaxHeight="330">
+            <DataGrid l:Table.Empty="{l:T 'No program used the internet in this period.'}" ItemsSource="{Binding Apps}" SelectedItem="{Binding SelectedApp}" MaxHeight="330">
               <DataGrid.Columns>
                 <DataGridTemplateColumn Header="{l:T 'Program'}" SortMemberPath="Data.Name" Width="*" MinWidth="130">
                   <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource Cell}" Text="{Binding Data.Name}" ToolTip="{Binding Data.Path}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="{l:T 'Share'}" SortMemberPath="Data.Percent" Width="190">
+                <DataGridTemplateColumn Header="{l:T 'Share'}" l:Table.Drop="3" SortMemberPath="Data.Percent" Width="190">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <DockPanel Margin="8,0">
@@ -51,8 +51,8 @@
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{l:T 'Download'}" Binding="{Binding Data.Down, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.Down" Width="110" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Upload'}" Binding="{Binding Data.Up, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.Up" Width="110" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Download'}" l:Table.Drop="1" Binding="{Binding Data.Down, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.Down" Width="110" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Upload'}" l:Table.Drop="1" Binding="{Binding Data.Up, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.Up" Width="110" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTextColumn Header="{l:T 'Total'}" Binding="{Binding Data.Total, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.Total" Width="110" ElementStyle="{StaticResource Ltr}"/>
               </DataGrid.Columns>
             </DataGrid>
@@ -77,13 +77,13 @@
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{l:T 'Counts'}" Binding="{Binding Data.Policy.Direction, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Policy.Direction" Width="150" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'At the limit'}" Binding="{Binding Data.Policy.Action, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Policy.Action" Width="120" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Starts again'}" Binding="{Binding Data.PeriodEnd, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.PeriodEnd" Width="110" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTemplateColumn Header="{l:T 'State'}" Width="150">
+                <DataGridTextColumn Header="{l:T 'Counts'}" l:Table.Drop="4" Binding="{Binding Data.Policy.Direction, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Policy.Direction" Width="150" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'At the limit'}" l:Table.Drop="2" Binding="{Binding Data.Policy.Action, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Policy.Action" Width="120" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Starts again'}" l:Table.Drop="3" Binding="{Binding Data.PeriodEnd, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.PeriodEnd" Width="110" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTemplateColumn Header="{l:T 'State'}" l:Table.Drop="4" Width="150">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
-                      <TextBlock VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis">
+                      <TextBlock VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}">
                         <TextBlock.Style>
                           <Style TargetType="TextBlock">
                             <Setter Property="Text" Value="{l:T 'Counting'}"/>

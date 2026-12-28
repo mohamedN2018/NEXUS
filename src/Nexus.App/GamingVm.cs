@@ -128,7 +128,7 @@ public sealed partial class RouteLabVm : PageVm
     [RelayCommand] Task Compare() => Run(async () =>
     {
         int cases = Vpn is null ? 2 : 4;
-        if (Size.Bytes > 0 && !Confirm(Loc.T("The test downloads data from speed.cloudflare.com to fill your line: at most {0} MB for each case, {1} MB in total. It counts against your data allowance, and Cloudflare sees your address as every website does.\n\nStart the test?").Replace("{0}", (Size.Bytes / 1_000_000).ToString(CultureInfo.InvariantCulture)).Replace("{1}", (Size.Bytes * cases / 1_000_000).ToString(CultureInfo.InvariantCulture)))) return;
+        if (Size.Bytes > 0 && !await Confirm(Loc.T("The test downloads data from speed.cloudflare.com to fill your line: at most {0} MB for each case, {1} MB in total. It counts against your data allowance, and Cloudflare sees your address as every website does.\n\nStart the test?").Replace("{0}", (Size.Bytes / 1_000_000).ToString(CultureInfo.InvariantCulture)).Replace("{1}", (Size.Bytes * cases / 1_000_000).ToString(CultureInfo.InvariantCulture)))) return;
         Testing = true;
         try { Show(await Api.GetAsync<LabReport>("gaming.lab", new LabRequest(Target.Trim(), Vpn?.Id, Size.Bytes), 180)); }
         finally { Testing = false; Step = ""; }

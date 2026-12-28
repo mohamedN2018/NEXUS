@@ -117,7 +117,7 @@ public sealed partial class UsageVm : PageVm
             Period = NewPeriod, ResetDay = NewPeriod == QuotaPeriod.Week ? WeekDay.Number : MonthDay, Action = Action, SlowBps = Action == QuotaAction.Slow ? Input.Mbit(Slow) ?? 1_000_000 : 1_000_000,
         };
         if (q.Validate() is { } err) throw new NexusException(Loc.T(err));
-        if (Action == QuotaAction.Block && Target == TrafficTarget.Device && !Confirm("When this allowance is used up, NEXUS blocks the internet for this whole PC until the period ends or you allow an exception. The local network keeps working. Continue?")) return;
+        if (Action == QuotaAction.Block && !await Preview(Target == TrafficTarget.Device ? "quota.device" : "quota.program", false, $"{q.Name}: {Ui.Bytes(q.LimitBytes)}")) throw new OperationCanceledException();
         await Api.DoAsync("quota.save", q);
         (Limit, Path) = ("", "");
         await LoadAsync();

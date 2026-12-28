@@ -17,6 +17,22 @@ public partial class MainWindow : Window
         FlowDirection = Loc.IsArabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         DataContext = _vm = vm;
         IsVisibleChanged += (_, _) => vm.Visible = IsVisible && WindowState != WindowState.Minimized;
+        SizeChanged += (_, _) => (vm.Small, vm.Low) = (ActualWidth < 1080, ActualHeight < 720);
+        // While a question is open, the page behind it does not get the keyboard. Afterwards the keyboard returns to where it was.
+        IInputElement? before = null;
+        vm.PropertyChanged += (_, e) =>
+        {
+            // When the tabs change, the list already has the open page as its selected item but at no position, and marks nothing.
+            if (e.PropertyName == nameof(ShellVm.Section)) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => Tabs.SelectedIndex = vm.Section.Pages.ToList().IndexOf(vm.Current));
+            if (e.PropertyName != nameof(ShellVm.Dialog)) return;
+            if (vm.Dialog is not null) before ??= Keyboard.FocusedElement; else { if (before is UIElement { IsVisible: true } b) b.Focus(); before = null; }
+        };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape) return;
+            if (vm.Dialog is { } d) d.No(); else if (vm.HelpOpen) vm.HelpOpen = false; else return;
+            e.Handled = true;
+        };
         StateChanged += (_, _) => vm.Visible = IsVisible && WindowState != WindowState.Minimized;
     }
 

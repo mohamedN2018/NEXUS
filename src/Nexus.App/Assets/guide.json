@@ -1,0 +1,779 @@
+{
+ "questions": {
+  "page": [
+   ["What is it?", "ما هذا؟"],
+   ["What does it do?", "ماذا يفعل؟"],
+   ["How does it work?", "كيف يعمل؟"],
+   ["What does it affect?", "على ماذا يؤثر؟"],
+   ["What does it need?", "ماذا يحتاج؟"],
+   ["Risks and limits", "المخاطر والحدود"],
+   ["How do I turn it on?", "كيف أفعّله؟"],
+   ["How do I turn it off?", "كيف أوقفه؟"],
+   ["How do I see that it works?", "كيف أعرف أنه يعمل؟"],
+   ["If something is wrong", "إذا حدثت مشكلة"]
+  ],
+  "impact": [
+   ["What changes?", "ماذا سيتغير؟"],
+   ["Why would I do this?", "لماذا أفعل هذا؟"],
+   ["Who notices it?", "من سيلاحظ ذلك؟"],
+   ["Connections that are open now", "الاتصالات المفتوحة الآن"],
+   ["Speed and delay", "السرعة والتأخير"],
+   ["Privacy and security", "الخصوصية والأمان"],
+   ["How do I undo it?", "كيف أتراجع؟"]
+  ]
+ },
+ "pages": {
+  "Dashboard": [
+   ["The state of your connection, your protection and your security at a glance.", "حالة اتصالك وحمايتك وأمان جهازك في نظرة واحدة."],
+   ["It answers three questions first: does the internet work, which protection is on, and is there a security problem. Below are live figures, the traffic of the last minutes, the busiest programs and recent events.", "تجيب أولًا عن ثلاثة أسئلة: هل يعمل الإنترنت؟ أي حماية مفعّلة؟ هل توجد مشكلة أمان؟ وتحتها أرقام مباشرة، وحركة الدقائق الأخيرة، وأكثر البرامج استهلاكًا، وآخر الأحداث."],
+   ["The part of NEXUS with administrator rights reads Windows’ own counters about once a second and sends them to this window. A dash means that the figure is not known. NEXUS never fills it with a guess.", "الجزء الذي يملك صلاحيات المسؤول يقرأ عدّادات Windows نفسها كل ثانية تقريبًا ويرسلها إلى هذه النافذة. الشرطة تعني أن الرقم غير معروف، ولا يضع NEXUS تخمينًا مكانه أبدًا."],
+   ["Nothing. This page only shows.", "لا شيء. هذه الصفحة للعرض فقط."],
+   ["Administrator rights at the start of NEXUS. Some figures appear only after a feature is on, for example the DNS latency.", "صلاحيات المسؤول عند تشغيل NEXUS. وبعض الأرقام لا يظهر إلا بعد تفعيل ميزته، مثل زمن استجابة DNS."],
+   ["The network health describes this PC and its line in the last minutes. It is not a speed test. The public address is shown only if you ask for it, because an outside server must be asked.", "صحة الشبكة تصف هذا الجهاز وخطه في الدقائق الأخيرة، وليست اختبار سرعة. ولا يظهر عنوانك العام إلا إذا طلبته، لأن معرفته تحتاج إلى سؤال خادم خارجي."],
+   ["It is always on while NEXUS runs.", "تعمل دائمًا ما دام NEXUS يعمل."],
+   ["Choose {Exit} in the menu of the icon next to the clock. Closing the window only hides it.", "اختر {Exit} من قائمة الأيقونة بجانب الساعة. إغلاق النافذة يخفيها فقط."],
+   ["Open any website. The download figure and the chart must move.", "افتح أي موقع. يجب أن يتحرك رقم التنزيل والرسم."],
+   ["No figures at all: the part with administrator rights does not run. A message above the page says so and offers what to do.", "لا تظهر أرقام؟ الجزء الذي يملك صلاحيات المسؤول لا يعمل. تظهر رسالة فوق الصفحة تقول ذلك وتقترح الحل."]
+  ],
+  "Monitor": [
+   ["Every connection that programs on this PC have open right now.", "كل اتصال مفتوح الآن من برامج هذا الجهاز."],
+   ["For each connection you see the program, the site or address, its country and owner, the port, the state and the amount of data. Select one for its details, or block its program.", "ترى لكل اتصال البرنامج، والموقع أو العنوان، والدولة ومالك الشبكة، والمنفذ، والحالة، وكمية البيانات. حدد اتصالًا لترى تفاصيله أو لتحظر برنامجه."],
+   ["NEXUS asks Windows for its list of connections and its network events. The site name comes from the DNS question before the connection. Country and owner come from a table inside NEXUS, so nothing is sent out.", "يطلب NEXUS من Windows قائمة الاتصالات وأحداث الشبكة. اسم الموقع يأتي من سؤال DNS السابق للاتصال. والدولة ومالك الشبكة من جدول داخل NEXUS، فلا يُرسل شيء إلى الخارج."],
+   ["Watching changes nothing. The button for blocking stops the selected program from using the network.", "المشاهدة لا تغيّر شيئًا. أما زر الحظر فيمنع البرنامج المحدد من استخدام الشبكة."],
+   ["Administrator rights at the start of NEXUS.", "صلاحيات المسؤول عند تشغيل NEXUS."],
+   ["The content of connections is never read. A site without a name shows only its address. The country is an estimate of where the server is, not of who runs the site.", "لا يُقرأ محتوى الاتصالات أبدًا. والموقع الذي لا يُعرف اسمه يظهر عنوانه فقط. والدولة تقدير لمكان الخادم، لا لصاحب الموقع."],
+   ["It is always on. With {Pause updates} the list stands still so that you can read it.", "تعمل دائمًا. وباستخدام {Pause updates} تثبت القائمة لتقرأها."],
+   ["You cannot switch off watching, but you can switch off the history in {Settings}.", "لا يمكن إيقاف المراقبة نفسها، لكن يمكن إيقاف السجل من {Settings}."],
+   ["Open a website and search for its name here.", "افتح موقعًا وابحث عن اسمه هنا."],
+   ["Site names are missing: they appear only for sites that were asked for after NEXUS started. Restart the browser. A browser with its own encrypted DNS hides the names.", "أسماء المواقع ناقصة؟ لا تظهر إلا للمواقع التي طُلبت بعد تشغيل NEXUS. أعد تشغيل المتصفح. والمتصفح الذي يستخدم DNS مشفّرًا خاصًا به يخفي الأسماء."]
+  ],
+  "Apps": [
+   ["All programs that use the network, with what they use and whether they may.", "كل البرامج التي تستخدم الشبكة، وكم تستهلك، وهل يُسمح لها بذلك."],
+   ["It adds up the connections of each program and shows its speed and its data since NEXUS started. You can allow, block or pause a program, or give it a speed limit.", "تجمع اتصالات كل برنامج وتعرض سرعته وبياناته منذ تشغيل NEXUS. يمكنك السماح لبرنامج أو حظره أو إيقافه مؤقتًا أو تحديد سرعته."],
+   ["Blocking uses the filter engine that is built into Windows. It works for one program file, in both directions.", "يستخدم الحظر محرك التصفية المدمج في Windows، ويعمل على ملف برنامج واحد في الاتجاهين."],
+   ["Only the selected program. Rules of the Windows Firewall are not changed.", "البرنامج المحدد فقط. ولا تتغير قواعد جدار حماية Windows."],
+   ["A program with a known file. Parts of Windows itself have none and cannot be blocked here. A speed limit also needs {Traffic Management}.", "برنامج ملفه معروف. بعض أجزاء Windows لا ملف لها ولا يمكن حظرها هنا. وحد السرعة يحتاج أيضًا إلى {Traffic Management}."],
+   ["A blocked program may show strange errors or stop updating itself. A program that moves its file with an update must be blocked again.", "قد يعرض البرنامج المحظور أخطاء غريبة أو يتوقف عن تحديث نفسه. وإذا انتقل ملفه مع تحديث فيجب حظره من جديد."],
+   ["Select a program, then choose {Block} or {Pause 15 min}.", "حدد برنامجًا، ثم اختر {Block} أو {Pause 15 min}."],
+   ["Select it and choose {Allow}. A pause ends by itself.", "حدده واختر {Allow}. الإيقاف المؤقت ينتهي وحده."],
+   ["The column {Access} shows the state. Refused attempts are listed under {Firewall} → {Recently blocked}.", "عمود {Access} يوضح الحالة. والمحاولات المرفوضة في {Firewall} ← {Recently blocked}."],
+   ["A program still connects: another program may do its network work, for example an updater. Look for it under {Network Monitor}.", "البرنامج ما زال يتصل؟ ربما يتصل برنامج آخر بدلًا منه، مثل برنامج التحديث. ابحث عنه في {Network Monitor}."]
+  ],
+  "Sites": [
+   ["Websites that NEXUS checks for you at a fixed interval.", "مواقع يفحصها NEXUS من أجلك على فترات ثابتة."],
+   ["It opens each site, measures how long every step takes, keeps the history and tells you when a site fails or comes back.", "تفتح كل موقع، وتقيس زمن كل خطوة، وتحفظ السجل، وتخبرك عندما يتعطل موقع أو يعود."],
+   ["One request goes to the start page of the site. DNS, connection, encryption and answer are measured separately, so the slow or broken step has a name.", "يذهب طلب واحد إلى الصفحة الرئيسية للموقع. ويُقاس كل من DNS والاتصال والتشفير والرد وحده، فتعرف الخطوة البطيئة أو المعطلة."],
+   ["Only the sites that you add. Each check is a visit that the site can see.", "المواقع التي تضيفها فقط. وكل فحص زيارة يراها الموقع."],
+   ["Nothing apart from the internet.", "لا شيء غير الإنترنت."],
+   ["A site can refuse automatic visits and still work in your browser. Very short intervals bring nothing and look like an attack to some sites.", "قد يرفض موقع الزيارات الآلية وهو يعمل في متصفحك. والفترات القصيرة جدًا بلا فائدة، وتبدو لبعض المواقع كأنها هجوم."],
+   ["Enter an address, choose the interval and press {Add}.", "أدخل العنوان، واختر الفترة، واضغط {Add}."],
+   ["Select the site and choose {Remove}.", "حدد الموقع واختر {Remove}."],
+   ["Press {Check now}. The status and the response time appear.", "اضغط {Check now}. تظهر الحالة وزمن الاستجابة."],
+   ["A site is shown as failed: select it to see the reason, then press {Fix Connection}.", "موقع يظهر أنه معطل؟ حدده لترى السبب، ثم اضغط {Fix Connection}."]
+  ],
+  "Smart": [
+   ["Finds out why one website does not open, and tries to fix it.", "تعرف لماذا لا يفتح موقع معين، وتحاول إصلاحه."],
+   ["It tests the steps of a connection one by one, names the cause, tries the smallest useful change, and tests again.", "تختبر خطوات الاتصال واحدة بعد أخرى، وتذكر السبب، وتجرب أصغر تغيير مفيد، ثم تختبر من جديد."],
+   ["Possible changes are another DNS answer for this one site, or your own tunnel for this one site. A change that does not help is undone at once.", "التغييرات الممكنة: إجابة DNS أخرى لهذا الموقع وحده، أو نفقك أنت لهذا الموقع وحده. والتغيير الذي لا ينفع يُلغى فورًا."],
+   ["Only the website you enter. If you allow DNS changes, Private DNS for the whole PC may be turned on.", "الموقع الذي تكتبه فقط. وإذا سمحت بتغييرات DNS فقد يُفعَّل {Private DNS} للجهاز كله."],
+   ["For route changes: a tunnel or proxy profile of your own.", "لتغيير المسار: ملف نفق أو بروكسي خاص بك."],
+   ["It cannot repair a fault of the website itself. It does not work around a block of an address without a real server outside your network.", "لا يمكنها إصلاح عطل في الموقع نفسه. ولا تتجاوز حظر عنوان بدون خادم حقيقي خارج شبكتك."],
+   ["Enter the address, decide what NEXUS may change, and press {Fix Connection}.", "أدخل العنوان، وحدد ما يجوز لـ NEXUS تغييره، واضغط {Fix Connection}."],
+   ["Press {Restore original} next to the site under {Active website changes}.", "اضغط {Restore original} بجانب الموقع تحت {Active website changes}."],
+   ["The last step in the report is a second test. Then open the site in your browser.", "آخر خطوة في التقرير اختبار ثانٍ. ثم افتح الموقع في متصفحك."],
+   ["{Compare DNS providers} shows whether your network gives another answer than the others. If all fail in the same way, the fault is at the website.", "{Compare DNS providers} توضح هل تعطي شبكتك إجابة مختلفة عن غيرها. وإذا فشل الجميع بالطريقة نفسها فالعطل في الموقع."]
+  ],
+  "Vpn": [
+   ["Chooses how the traffic of this PC leaves, and who can see it.", "تختار كيف تخرج بيانات هذا الجهاز، ومن يستطيع رؤيتها."],
+   ["Four modes from “only watch” to “everything through my own server”. The table at the end shows who sees what in each mode.", "أربعة أوضاع من «مراقبة فقط» إلى «كل شيء عبر خادمي». والجدول في النهاية يوضح من يرى ماذا في كل وضع."],
+   ["Private DNS encrypts only the question for site names. A tunnel encrypts everything up to your server with WireGuard, or sends it through your proxy. NEXUS has no servers of its own.", "{Private DNS} يشفر سؤال أسماء المواقع فقط. والنفق يشفر كل شيء حتى خادمك بواسطة WireGuard، أو يرسله عبر البروكسي الخاص بك. ولا يملك NEXUS خوادم."],
+   ["All programs on this PC. Other devices at home are not affected.", "كل البرامج على هذا الجهاز. ولا تتأثر الأجهزة الأخرى في البيت."],
+   ["Private DNS: nothing. The two tunnel modes: a WireGuard file or a proxy, and the signed network driver of WireGuard, which NEXUS asks about once.", "{Private DNS}: لا شيء. وضعا النفق: ملف WireGuard أو بروكسي، وتعريف الشبكة الموقّع من WireGuard الذي يسألك NEXUS عنه مرة واحدة."],
+   ["No mode makes you anonymous. A tunnel moves trust from your provider to the operator of the server. A server on the same line as this PC hides nothing. The way becomes longer, so the delay usually grows.", "لا يجعلك أي وضع مجهولًا. النفق ينقل الثقة من مزوّد الإنترنت إلى مشغّل الخادم. والخادم الموجود على خط الإنترنت نفسه لا يخفي شيئًا. ويطول الطريق، فيزيد التأخير غالبًا."],
+   ["Press {Use this mode}. For a tunnel, import or add a profile first, and test it.", "اضغط {Use this mode}. وللنفق: استورد ملف تعريف أو أضفه أولًا، ثم اختبره."],
+   ["Choose {Standard}. Windows gets its own settings back.", "اختر {Standard}، فيستعيد Windows إعداداته."],
+   ["The card {Status} shows the tunnel as running and the last contact. {Test for leaks} under {DNS Protection} checks names and routes.", "بطاقة {Status} توضح أن النفق يعمل وآخر تواصل. و{Test for leaks} تحت {DNS Protection} يفحص الأسماء والمسارات."],
+   ["The tunnel does not start: test the profile, check the address and port of the server, and whether another VPN is running. {Standard} always brings the normal connection back.", "النفق لا يعمل؟ اختبر ملف التعريف، وراجع عنوان الخادم ومنفذه، وتأكد من عدم تشغيل VPN آخر. و{Standard} يعيد الاتصال الطبيعي دائمًا."]
+  ],
+  "Dns": [
+   ["Encrypts the question “which address has this site?” for the whole PC.", "تشفر السؤال «ما عنوان هذا الموقع؟» للجهاز كله."],
+   ["Without it, your router and provider can read every site name you ask for and can change the answers. With it, only the DNS provider that you choose can.", "بدونها يستطيع الراوتر ومزوّد الإنترنت قراءة اسم كل موقع تطلبه وتغيير الإجابة. ومعها لا يستطيع ذلك إلا مزوّد DNS الذي تختاره."],
+   ["Windows asks NEXUS on this PC, and NEXUS asks the provider over an encrypted connection. Answers are kept for a while, so repeated questions are instant.", "يسأل Windows NEXUS على هذا الجهاز، ويسأل NEXUS المزوّد باتصال مشفّر. وتُحفظ الإجابات مدة، فيُجاب السؤال المكرر فورًا."],
+   ["The DNS setting of Windows on every network adapter. Your address and your route do not change. This is not a VPN.", "إعداد DNS في Windows على كل كروت الشبكة. لا يتغير عنوانك ولا مسارك. هذا ليس VPN."],
+   ["No other program may use port 53 on this PC.", "ألا يستخدم برنامج آخر المنفذ 53 على هذا الجهاز."],
+   ["Your provider still sees the addresses you connect to. On some lines a few large sites do not open with public DNS providers. A browser with its own secure DNS ignores this setting.", "ما زال مزوّد الإنترنت يرى العناوين التي تتصل بها. وعلى بعض الخطوط لا تفتح مواقع كبيرة قليلة مع مزوّدي DNS العامين. والمتصفح الذي يستخدم DNS آمنًا خاصًا به يتجاهل هذا الإعداد."],
+   ["Press {Turn on Private DNS}.", "اضغط {Turn on Private DNS}."],
+   ["Press {Turn off Private DNS}. The former setting of Windows comes back, also after a crash.", "اضغط {Turn off Private DNS}. يعود إعداد Windows السابق، حتى بعد عطل مفاجئ."],
+   ["The number of queries grows while you open sites. {Test for leaks} checks that Windows asks nobody else.", "يزيد عدد الاستعلامات عندما تفتح مواقع. و{Test for leaks} يتأكد أن Windows لا يسأل أحدًا آخر."],
+   ["Sites stop opening: choose another provider with {Use first}, or turn Private DNS off. If port 53 is in use, the message names it.", "توقفت مواقع عن الفتح؟ اختر مزودًا آخر بواسطة {Use first}، أو أوقف DNS الخاص. وإذا كان المنفذ 53 مشغولًا فالرسالة تذكر ذلك."]
+  ],
+  "Firewall": [
+   ["Your own rules for which program, address or site may connect.", "قواعدك أنت: أي برنامج أو عنوان أو موقع يُسمح له بالاتصال."],
+   ["A rule blocks or allows by program, address, port, protocol, direction, time of day, or for some minutes. The policy decides about everything without a rule.", "تحظر القاعدة أو تسمح حسب البرنامج أو العنوان أو المنفذ أو البروتوكول أو الاتجاه أو وقت اليوم، أو لعدد من الدقائق. والسياسة تقرر كل ما ليست له قاعدة."],
+   ["The rules run in the filter engine of Windows, beside the Windows Firewall. If either of the two blocks, the connection is blocked.", "تعمل القواعد في محرك التصفية الخاص بWindows، بجانب جدار حماية Windows. وإذا حظر أحدهما الاتصال فهو محظور."],
+   ["What the rule names. At {Allowlist only}: every program that is not on the list.", "ما تحدده القاعدة. وفي وضع {Allowlist only}: كل برنامج ليس في القائمة."],
+   ["Rules for site names need Private DNS or a tunnel mode, because NEXUS must see the question for the name.", "قواعد أسماء المواقع تحتاج إلى {Private DNS} أو وضع نفق، لأن NEXUS يجب أن يرى سؤال الاسم."],
+   ["Rules work only while NEXUS runs. A rule that is too wide can cut off programs you need. Rules of the Windows Firewall are never changed.", "تعمل القواعد ما دام NEXUS يعمل فقط. والقاعدة الواسعة جدًا قد تقطع برامج تحتاج إليها. ولا تتغير قواعد جدار حماية Windows أبدًا."],
+   ["Fill in {New rule} and press {Add rule}.", "املأ {New rule} واضغط {Add rule}."],
+   ["Select a rule, then choose {Turn on or off} or {Delete}. {Switch policy} leaves the allowlist mode.", "حدد قاعدة، ثم اختر {Turn on or off} أو {Delete}. و{Switch policy} يخرج من وضع قائمة السماح."],
+   ["{Recently blocked} lists each refused attempt with the rule that caused it.", "{Recently blocked} يعرض كل محاولة رُفضت والقاعدة التي رفضتها."],
+   ["Something stopped working: look at {Recently blocked}, find the rule and turn it off.", "توقف شيء عن العمل؟ انظر في {Recently blocked}، واعرف القاعدة، ثم أوقفها."]
+  ],
+  "Lan": [
+   ["The devices in your home or office network.", "الأجهزة الموجودة في شبكة بيتك أو مكتبك."],
+   ["It finds phones, printers, routers and other PCs, with their address, name and maker.", "تجد الهواتف والطابعات والراوترات والأجهزة الأخرى، مع العنوان والاسم والشركة المصنعة."],
+   ["NEXUS asks every address of your network whether somebody is there. The maker comes from a table inside NEXUS.", "يسأل NEXUS كل عنوان في شبكتك هل يوجد جهاز هناك. والشركة المصنعة من جدول داخل NEXUS."],
+   ["Nothing is changed on any device. The search sends short messages to the whole network.", "لا يتغير شيء على أي جهاز. والبحث يرسل رسائل قصيرة إلى الشبكة كلها."],
+   ["A network that is yours, or that you may manage.", "شبكة تملكها، أو يُسمح لك بإدارتها."],
+   ["You see only the traffic between this PC and each device. What other devices do on the internet does not pass through this PC. Sleeping devices may be missing.", "ترى البيانات المتبادلة بين هذا الجهاز وكل جهاز فقط. واستخدام الأجهزة الأخرى للإنترنت لا يمر بهذا الجهاز. وقد لا تظهر الأجهزة النائمة."],
+   ["Choose the network and press {Scan this network}.", "اختر الشبكة واضغط {Scan this network}."],
+   ["The search ends by itself. NEXUS does not search on its own.", "ينتهي البحث وحده. ولا يبحث NEXUS من تلقاء نفسه."],
+   ["Your router must be in the list.", "يجب أن يظهر الراوتر في القائمة."],
+   ["Few devices are found: many Wi-Fi networks for guests separate devices from each other.", "عدد الأجهزة قليل؟ كثير من شبكات الواي فاي للضيوف يعزل الأجهزة بعضها عن بعض."]
+  ],
+  "History": [
+   ["What happened earlier: connections, site names, blocks, data usage and changes.", "ما حدث سابقًا: الاتصالات وأسماء المواقع والحظر والاستهلاك والتغييرات."],
+   ["It searches the stored records and writes them to a file for spreadsheets.", "تبحث في السجلات المحفوظة وتكتبها في ملف لبرامج الجداول."],
+   ["The records are in a small database on this PC. Entries older than the limit in Settings are deleted.", "السجلات في قاعدة بيانات صغيرة على هذا الجهاز. وما هو أقدم من الحد المحدد في الإعدادات يُحذف."],
+   ["Nothing. This page only reads.", "لا شيء. هذه الصفحة تقرأ فقط."],
+   ["The history must be on in Settings.", "أن يكون السجل مفعّلًا في الإعدادات."],
+   ["The list of sites is private. On this PC only administrators can read the database, but an exported file can be read by everybody who gets it.", "قائمة المواقع أمر خاص. لا يقرأ قاعدة البيانات على هذا الجهاز إلا المسؤولون، لكن الملف المُصدَّر يقرؤه كل من يحصل عليه."],
+   ["{Settings} → {History and data}.", "{Settings} ← {History and data}."],
+   ["Turn off {Keep connection history} and {Record DNS queries} there.", "أوقف هناك {Keep connection history} و{Record DNS queries}."],
+   ["Open a website, wait a minute and search for its name.", "افتح موقعًا، وانتظر دقيقة، ثم ابحث عن اسمه."],
+   ["The list is empty: check the search text and whether the history is on.", "القائمة فارغة؟ راجع نص البحث، وتأكد أن السجل مفعّل."]
+  ],
+  "Settings": [
+   ["Everything you can set, with its meaning, its effect and its standard value.", "كل ما يمكنك ضبطه، مع معناه وأثره وقيمته الأصلية."],
+   ["You can search in both languages, set single values back, and jump to settings that belong to another page.", "يمكنك البحث بالعربية أو الإنجليزية، وإعادة أي قيمة إلى أصلها، والانتقال إلى إعدادات تخص صفحة أخرى."],
+   ["A change is saved at once. The part with administrator rights checks each value and refuses what makes no sense.", "يُحفظ التغيير فورًا. والجزء الذي يملك صلاحيات المسؤول يراجع كل قيمة ويرفض ما لا معنى له."],
+   ["Each setting says what it affects. Language and colours affect only this window.", "يذكر كل إعداد ما يؤثر فيه. واللغة والألوان تخص هذه النافذة فقط."],
+   ["Nothing.", "لا شيء."],
+   ["Settings that can cut connections show a preview first.", "الإعدادات التي قد تقطع الاتصالات تعرض أثرها أولًا."],
+   ["Change a value. Choose {Expert} to see every setting.", "غيّر أي قيمة. واختر {Expert} لترى كل الإعدادات."],
+   ["{Set back} under a setting restores its standard value.", "{Set back} تحت أي إعداد يعيد قيمته الأصلية."],
+   ["The message {Saved.} appears.", "تظهر الرسالة {Saved.}"],
+   ["The network behaves strangely: {Restore original network settings} in the last group turns off everything of NEXUS that touches the connection.", "الشبكة تتصرف بغرابة؟ {Restore original network settings} في المجموعة الأخيرة يوقف كل ما يلمس الاتصال من NEXUS."]
+  ],
+  "Usage": [
+   ["How much internet data this PC and each program used.", "كم استهلك هذا الجهاز وكل برنامج من الإنترنت."],
+   ["It shows days, weeks and months, and warns you or steps in when an allowance is used up.", "تعرض الأيام والأسابيع والشهور، وتنبهك أو تتدخل عند بلوغ الحد الذي حددته."],
+   ["Windows counts the bytes of every program. NEXUS adds them up per hour and leaves out the local network.", "يعدّ Windows بايتات كل برنامج، ويجمعها NEXUS لكل ساعة ويستبعد الشبكة المحلية."],
+   ["Looking changes nothing. An allowance can slow down or block a program or the whole PC when it is used up.", "المشاهدة لا تغيّر شيئًا. وعند بلوغ الحد يمكن أن يُبطَّأ برنامج أو الجهاز كله أو يُحظر."],
+   ["{Slow down} needs {Traffic Management}.", "{Slow down} يحتاج إلى {Traffic Management}."],
+   ["Only the time while NEXUS runs is counted. Other devices at home are not included, so your provider’s figure is higher. An administrator can change an allowance.", "يُحسب وقت تشغيل NEXUS فقط. ولا تُحسب الأجهزة الأخرى في البيت، فرقم مزوّد الإنترنت أعلى. ويستطيع أي مسؤول على الجهاز تغيير الحد."],
+   ["Fill in {New allowance} and press {Add allowance}.", "املأ {New allowance} واضغط {Add allowance}."],
+   ["Select the allowance, then {Turn on or off} or {Delete}. {Allow 1 more hour} opens a used-up allowance for a while.", "حدد الحد، ثم اختر {Turn on or off} أو {Delete}. و{Allow 1 more hour} يفتح حدًا انتهى لفترة."],
+   ["The bar next to the allowance moves with your use.", "الشريط بجانب الحد يتحرك مع استخدامك."],
+   ["{Limit not applied} means that {Traffic Management} is off, so nothing can be slowed down.", "{Limit not applied} يعني أن {Traffic Management} متوقفة، فلا يمكن إبطاء شيء."]
+  ],
+  "Traffic": [
+   ["Speed limits and priorities for programs on this PC.", "حدود سرعة وأولويات للبرامج على هذا الجهاز."],
+   ["You can keep a download from filling the line, or let one program go first. Limits can apply always or only at some hours.", "يمكنك منع تنزيل من ملء الخط، أو تقديم برنامج على غيره. وتعمل الحدود دائمًا أو في ساعات محددة."],
+   ["Windows cannot limit downloads per program. NEXUS therefore leads the traffic through its own packet engine on this PC and lets packets of limited programs wait.", "لا يستطيع Windows تحديد سرعة تنزيل برنامج. لذلك يمرر NEXUS البيانات عبر محرك الحزم الخاص به على هذا الجهاز، ويجعل حزم البرامج المحددة تنتظر."],
+   ["All traffic of this PC passes through the engine. Only the programs with a rule become slower. Other devices at home are not affected.", "تمر كل بيانات هذا الجهاز عبر المحرك. ولا تبطؤ إلا البرامج التي لها قاعدة. ولا تتأثر الأجهزة الأخرى في البيت."],
+   ["The signed network driver of WireGuard, which NEXUS asks about once. Priorities also need the real speed of your line.", "تعريف الشبكة الموقّع من WireGuard الذي يسألك NEXUS عنه مرة واحدة. والأولويات تحتاج أيضًا إلى السرعة الحقيقية لخطك."],
+   ["Turning it on or off cuts open connections once. The engine adds less than one millisecond and reached 529 to 1,241 Mbit/s in tests on one PC. Limited programs use IPv4 only. A second limiter such as NetLimiter can halve the speed.", "التشغيل أو الإيقاف يقطع الاتصالات المفتوحة مرة واحدة. يضيف المحرك أقل من ميللي ثانية، ووصل في الاختبار على جهاز واحد إلى 529 حتى 1241 ميجابت في الثانية. والبرامج المحددة تستخدم IPv4 فقط. ووجود محدد سرعة آخر مثل NetLimiter قد يقسم السرعة إلى النصف."],
+   ["Press {Turn on} at the top. Then fill in {New rule} and press {Save rule}.", "اضغط {Turn on} في الأعلى. ثم املأ {New rule} واضغط {Save rule}."],
+   ["Press {Turn off}. Your rules stay stored.", "اضغط {Turn off}. تبقى قواعدك محفوظة."],
+   ["Start a download with the limited program. The speed next to its rule stays below the limit.", "ابدأ تنزيلًا بالبرنامج المحدد. تبقى السرعة بجانب قاعدته تحت الحد."],
+   ["A rule has no effect: check that the engine is on and that the rule names the right file. Choose the folder for programs that move with each update.", "القاعدة بلا أثر؟ تأكد أن المحرك يعمل وأن القاعدة تشير إلى الملف الصحيح. واختر المجلد للبرامج التي ينتقل ملفها مع كل تحديث."]
+  ],
+  "VpnOnly": [
+   ["Programs that may use the internet only through your tunnel.", "برامج لا يُسمح لها بالإنترنت إلا عبر نفقك."],
+   ["If the tunnel is down, these programs are offline. Everything else works as usual.", "إذا توقف النفق ينقطع الاتصال عن هذه البرامج. ويعمل كل ما عداها كالمعتاد."],
+   ["Filters in Windows block the program on every way except the tunnel. They stay in place while the tunnel reconnects.", "مرشحات في Windows تحظر البرنامج على كل طريق غير النفق. وتبقى أثناء إعادة اتصال النفق."],
+   ["Only the programs in the list.", "البرامج الموجودة في القائمة فقط."],
+   ["A tunnel profile under {Local VPN}. Without one, the programs stay offline.", "ملف تعريف نفق تحت {Local VPN}. وبدونه تبقى البرامج بلا اتصال."],
+   ["It works only while NEXUS runs. A program that uses another program for its downloads is not covered.", "تعمل ما دام NEXUS يعمل فقط. ولا تشمل برنامجًا ينزّل بواسطة برنامج آخر."],
+   ["Add a program to the list.", "أضف برنامجًا إلى القائمة."],
+   ["Press {Remove} next to it.", "اضغط {Remove} بجانبه."],
+   ["The list shows whether each program can connect now.", "توضح القائمة هل يستطيع كل برنامج الاتصال الآن."],
+   ["The program is offline: start a tunnel mode under {Local VPN}, or remove it from the list.", "البرنامج بلا اتصال؟ شغّل أحد أوضاع النفق تحت {Local VPN}، أو احذفه من القائمة."]
+  ],
+  "Browser": [
+   ["Every request that your Chrome makes, with its kind, country and server.", "كل طلب يرسله Chrome، مع نوعه ودولته وخادمه."],
+   ["You see which other sites a page loads, for example ads and trackers, and where their servers are.", "ترى المواقع الأخرى التي تحمّلها الصفحة، مثل الإعلانات وأدوات التتبع، وأماكن خوادمها."],
+   ["A small extension of NEXUS inside Chrome reports the addresses to this window. HTTPS is not decrypted.", "إضافة صغيرة من NEXUS داخل Chrome تبلّغ هذه النافذة بالعناوين. ولا يُفك تشفير HTTPS."],
+   ["Only what you see here. Requests are not changed or blocked.", "ما تراه هنا فقط. لا تُغيَّر الطلبات ولا تُحظر."],
+   ["Chrome, and the extension that you add once.", "متصفح Chrome، والإضافة التي تركبها مرة واحدة."],
+   ["The list stays in the memory of this window and is forgotten when NEXUS closes. Everything after “?” in an address, passwords, cookies and page content are never read. Incognito windows are left out.", "تبقى القائمة في ذاكرة هذه النافذة وتُنسى عند إغلاق NEXUS. ولا يُقرأ أبدًا ما بعد «?» في العنوان ولا كلمات المرور ولا ملفات تعريف الارتباط ولا محتوى الصفحات. والنوافذ المتخفية مستثناة."],
+   ["Press {Turn on} and follow the steps for the extension.", "اضغط {Turn on} واتبع خطوات الإضافة."],
+   ["Press {Turn off}. You can then remove the extension in Chrome.", "اضغط {Turn off}. ويمكنك بعدها حذف الإضافة من Chrome."],
+   ["Reload any page in Chrome. Its requests appear here.", "أعد تحميل أي صفحة في Chrome. تظهر طلباتها هنا."],
+   ["Nothing appears: check in chrome://extensions that the extension is on, then reload the page.", "لا يظهر شيء؟ تأكد في chrome://extensions أن الإضافة مفعّلة، ثم أعد تحميل الصفحة."]
+  ],
+  "Gaming": [
+   ["Watches the connection of your game and keeps other programs from disturbing it.", "تراقب اتصال لعبتك وتمنع البرامج الأخرى من إزعاجها."],
+   ["It notices a running game, measures the latency to its server and to your router, and holds other programs back while you play.", "تلاحظ اللعبة العاملة، وتقيس زمن الاستجابة إلى خادمها وإلى الراوتر، وتقيّد البرامج الأخرى أثناء اللعب."],
+   ["Games are found in the libraries of Steam and Epic Games and in a list of known games. NEXUS never touches the game itself, its memory or its files.", "تُعرف الألعاب من مكتبات Steam وEpic Games ومن قائمة ألعاب معروفة. ولا يلمس NEXUS اللعبة نفسها ولا ذاكرتها ولا ملفاتها."],
+   ["The speed of other programs while a game runs. The route of the game is not changed.", "سرعة البرامج الأخرى أثناء تشغيل اللعبة. ولا يتغير مسار اللعبة."],
+   ["To hold other programs back: {Traffic Management} must be on, with the speed of your line, before the game starts.", "لتقييد البرامج الأخرى: يجب تشغيل {Traffic Management} وإدخال سرعة خطك قبل بدء اللعبة."],
+   ["Nobody can promise a lower ping. This helps when your own downloads raise it, not when the way to the server is long. An estimate is a ping to the same server and can differ from the figure in the game.", "لا يستطيع أحد أن يعدك بزمن استجابة أقل. تفيد هذه الميزة عندما ترفعه تنزيلاتك أنت، لا عندما يكون الطريق إلى الخادم طويلًا. والتقدير هو قياس إلى الخادم نفسه وقد يختلف عن الرقم داخل اللعبة."],
+   ["It is on. Choose a profile, or add a game that is missing.", "هي مفعّلة. اختر ملف تعريف، أو أضف لعبة غير موجودة."],
+   ["Untick the options you do not want.", "أزل علامة الخيارات التي لا تريدها."],
+   ["Start a game that goes online. Its name and the measurement appear here.", "شغّل لعبة تتصل بالإنترنت. يظهر اسمها والقياس هنا."],
+   ["Only the router figure is high: the problem is your Wi-Fi or cable. A game is missing: add it with {Add a program…}.", "رقم الراوتر وحده مرتفع؟ المشكلة في الواي فاي أو الكابل. لعبة غير موجودة؟ أضفها بواسطة {Add a program…}."]
+  ],
+  "RouteLab": [
+   ["Compares ways to a game server with real measurements.", "يقارن الطرق إلى خادم اللعبة بقياسات حقيقية."],
+   ["It measures the direct connection and your own VPN, each with and without holding other programs back, on a quiet line and during a download.", "يقيس الاتصال المباشر وVPN الخاص بك، كلًّا منهما مع تقييد البرامج الأخرى وبدونه، على خط هادئ وأثناء تنزيل."],
+   ["It sends small pings over connections of its own and compares median, spread and loss.", "يرسل نبضات صغيرة عبر اتصالات خاصة به، ويقارن الوسيط والتذبذب والفقد."],
+   ["Nothing on your PC. It does not start, stop or change a tunnel. The test with a download fills your line for some seconds.", "لا شيء على جهازك. لا يشغّل نفقًا ولا يوقفه ولا يغيره. والاختبار مع التنزيل يملأ خطك بضع ثوانٍ."],
+   ["For the VPN cases: a WireGuard profile.", "لحالات VPN: ملف تعريف WireGuard."],
+   ["The result holds for this moment. The download counts against your data. Without a game server, a test point is used, and the page says so.", "النتيجة صحيحة لهذه اللحظة. والتنزيل يُحسب من بياناتك. وبدون خادم لعبة تُستخدم نقطة اختبار، وتذكر الصفحة ذلك."],
+   ["Choose the size of the download and press {Compare now}.", "اختر حجم التنزيل واضغط {Compare now}."],
+   ["The test ends by itself after at most three minutes.", "ينتهي الاختبار وحده خلال ثلاث دقائق على الأكثر."],
+   ["The table shows figures for each way, and one sentence says which is best or that the difference is too small.", "يعرض الجدول أرقام كل طريق، وتقول جملة واحدة أيها أفضل أو أن الفرق صغير جدًا."],
+   ["No figures: many servers do not answer pings. Enter another address or use the test point.", "لا أرقام؟ كثير من الخوادم لا يجيب عن النبضات. أدخل عنوانًا آخر أو استخدم نقطة الاختبار."]
+  ],
+  "Privacy": [
+   ["Who can see what about you at this moment.", "من يستطيع رؤية ماذا عنك في هذه اللحظة."],
+   ["For your provider, your DNS provider, the operator of your tunnel, websites and the local network, it lists what each one sees.", "تعرض ما يراه كل من مزوّد الإنترنت، ومزوّد DNS، ومشغّل النفق، والمواقع، والشبكة المحلية."],
+   ["The list is built from what is really on now, not from your settings.", "تُبنى القائمة مما يعمل فعلًا الآن، لا من إعداداتك."],
+   ["Nothing. It is a report.", "لا شيء. هي تقرير فقط."],
+   ["Nothing. {Test your browser} opens a page in your browser.", "لا شيء. و{Test your browser} يفتح صفحة في متصفحك."],
+   ["Websites also recognise you by sign-in, cookies and browser traits. No network setting hides these.", "تتعرف المواقع عليك أيضًا بتسجيل الدخول وملفات تعريف الارتباط وصفات المتصفح. ولا يخفيها أي إعداد شبكة."],
+   ["The report is always up to date. Change the mode under {Local VPN} to change it.", "التقرير محدّث دائمًا. غيّر الوضع تحت {Local VPN} ليتغير."],
+   ["There is nothing to turn off.", "لا يوجد ما يُوقَف."],
+   ["Turn on {Private DNS}: the line about site names changes for your provider.", "فعّل {Private DNS}: يتغير السطر الخاص بأسماء المواقع لدى مزوّد الإنترنت."],
+   ["A line surprises you: point at it to read the reason.", "سطر أدهشك؟ ضع المؤشر عليه لتقرأ السبب."]
+  ],
+  "Security": [
+   ["Checks of this PC and alerts about unusual programs.", "فحوص لهذا الجهاز وتنبيهات عن البرامج غير المعتادة."],
+   ["It lists problems first, then tips. Each entry says what was found and leads to the page that can change it.", "تعرض المشاكل أولًا ثم النصائح. ويذكر كل بند ما وُجد، ويقود إلى الصفحة التي تغيّره."],
+   ["NEXUS reads settings of Windows and looks at the programs that go online: their place, their signature and whom they contact.", "يقرأ NEXUS إعدادات Windows، وينظر في البرامج التي تتصل: مكانها وتوقيعها ومن تتواصل معه."],
+   ["Nothing. A program is blocked only if you press the button.", "لا شيء. ولا يُحظر برنامج إلا إذا ضغطت الزر."],
+   ["Administrator rights at the start of NEXUS.", "صلاحيات المسؤول عند تشغيل NEXUS."],
+   ["This is not a virus scanner. An alert is a hint, not a proof, and no alert does not prove that a PC is clean.", "هذا ليس مضاد فيروسات. التنبيه إشارة وليس دليلًا، وعدم وجود تنبيه لا يثبت أن الجهاز سليم."],
+   ["It runs by itself. {Check again} looks at once.", "تعمل وحدها. و{Check again} يفحص فورًا."],
+   ["Select an alert and choose {I know this}, and it is not shown again.", "حدد تنبيهًا واختر {I know this}، فلا يظهر مرة أخرى."],
+   ["The line at the top names the number of checks and the time of the last look.", "يذكر السطر الأعلى عدد الفحوص ووقت آخر فحص."],
+   ["You do not know a program: press {Show the file}, look at its folder and maker, and check it with your virus scanner before you block it.", "برنامج لا تعرفه؟ اضغط {Show the file}، وانظر في مكانه وصانعه، وافحصه بمضاد الفيروسات قبل حظره."]
+  ],
+  "Exposure": [
+   ["What this PC offers to other devices in the network.", "ما يعرضه هذا الجهاز للأجهزة الأخرى في الشبكة."],
+   ["It lists programs that wait for connections from outside, risky settings of Windows, and tests the size of packets that gets through.", "تعرض البرامج التي تنتظر اتصالات من الخارج، والإعدادات الخطرة في Windows، وتختبر حجم الحزم التي تصل."],
+   ["The list of open ports comes from Windows. The packet test sends pings of different sizes to 1.1.1.1.", "قائمة المنافذ المفتوحة من Windows. واختبار الحزم يرسل نبضات بأحجام مختلفة إلى 1.1.1.1."],
+   ["Nothing is changed. NEXUS only reports.", "لا يتغير شيء. NEXUS يعرض فقط."],
+   ["Administrator rights at the start of NEXUS.", "صلاحيات المسؤول عند تشغيل NEXUS."],
+   ["An open port here does not mean that somebody gets in: the Windows Firewall and your router may block it. It cannot be seen from here.", "المنفذ المفتوح هنا لا يعني أن أحدًا يستطيع الدخول، فقد يمنعه جدار حماية Windows أو الراوتر. ولا يمكن معرفة ذلك من هنا."],
+   ["The list is always up to date. Press {Test now} for the packet size.", "القائمة محدّثة دائمًا. واضغط {Test now} لاختبار حجم الحزم."],
+   ["Close a port by ending or removing its program, or in the Windows settings.", "أغلق المنفذ بإنهاء برنامجه أو حذفه، أو من إعدادات Windows."],
+   ["End a program from the list. Its line disappears.", "أنهِ برنامجًا من القائمة. يختفي سطره."],
+   ["Some sites hang while others work: run the packet test. A small value points at the router or a VPN.", "بعض المواقع يتوقف وغيرها يعمل؟ شغّل اختبار الحزم. القيمة الصغيرة تشير إلى الراوتر أو VPN."]
+  ],
+  "Blocklist": [
+   ["Public lists of dangerous sites and of ads that NEXUS can block.", "قوائم عامة لمواقع خطرة وللإعلانات يمكن لـ NEXUS حظرها."],
+   ["A site on an active list gets no address, so it does not open in any program that uses the DNS of Windows.", "الموقع الموجود في قائمة مفعّلة لا يحصل على عنوان، فلا يفتح في أي برنامج يستخدم DNS الخاص بWindows."],
+   ["The list is downloaded from GitHub once a day. Names are compared on this PC only.", "تُنزَّل القائمة من GitHub مرة كل يوم. وتُقارن الأسماء على هذا الجهاز فقط."],
+   ["All programs on this PC that use the DNS of Windows.", "كل البرامج على هذا الجهاز التي تستخدم DNS الخاص بWindows."],
+   ["{Private DNS} or a tunnel mode.", "{Private DNS} أو وضع نفق."],
+   ["No list is complete, and a list can block a site that you need. A browser with its own secure DNS goes past the lists. Ads that come from the site itself stay.", "لا توجد قائمة كاملة، وقد تحظر قائمة موقعًا تحتاج إليه. والمتصفح الذي يستخدم DNS آمنًا خاصًا به يتجاوز القوائم. والإعلانات القادمة من الموقع نفسه تبقى."],
+   ["Tick a list.", "ضع علامة على قائمة."],
+   ["Remove the tick. The sites work again at once.", "أزل العلامة. تعمل المواقع من جديد فورًا."],
+   ["The number of blocked names grows while you surf.", "يزيد عدد الأسماء المحظورة أثناء التصفح."],
+   ["A site you need is blocked: add it under {Always reachable}.", "حُظر موقع تحتاج إليه؟ أضفه تحت {Always reachable}."]
+  ],
+  "Intelligence": [
+   ["Says whether your line is free, busy or congested, and what would help.", "يوضح هل خطك حر أم مشغول أم مزدحم، وما الذي يفيد."],
+   ["It compares the present delay with the usual one, finds the cause and recommends a step with its reason and expected effect.", "يقارن التأخير الحالي بالمعتاد، ويجد السبب، ويوصي بخطوة مع سببها وأثرها المتوقع."],
+   ["Fixed rules look at measurements of this PC. No data leaves it, and no outside service decides.", "قواعد ثابتة تنظر في قياسات هذا الجهاز. لا تخرج منه بيانات، ولا تقرر خدمة خارجية."],
+   ["Nothing by itself at the levels {Manual} and {Recommended}. At {Automatic} it may hold back one program for at most 30 minutes.", "لا شيء من تلقاء نفسه في مستويي {Manual} و{Recommended}. وفي {Automatic} قد يقيّد برنامجًا واحدًا 30 دقيقة على الأكثر."],
+   ["For limits: {Traffic Management}.", "للحدود: {Traffic Management}."],
+   ["It sees only this PC. If a phone or a TV fills the line, it notices the delay but cannot name the device.", "يرى هذا الجهاز فقط. وإذا ملأ هاتف أو تلفاز الخط فإنه يلاحظ التأخير ولا يستطيع تحديد الجهاز."],
+   ["Choose how much it may do. Press {Apply} next to a recommendation.", "اختر ما يجوز له فعله. واضغط {Apply} بجانب التوصية."],
+   ["Choose {Manual}. {Undo} takes back a single action.", "اختر {Manual}. و{Undo} يلغي إجراءً واحدًا."],
+   ["{What NEXUS did} shows the delay before and after each action. A limit that did not help is removed.", "{What NEXUS did} يعرض التأخير قبل كل إجراء وبعده. والحد الذي لم ينفع يُزال."],
+   ["Not enough data: turn on the ping, or use the internet for some minutes.", "لا توجد بيانات كافية؟ فعّل القياس بالنبضات، أو استخدم الإنترنت بضع دقائق."]
+  ],
+  "Gateway": [
+   ["Connects this PC to a NEXUS server that you or your company runs.", "تربط هذا الجهاز بخادم NEXUS تشغّله أنت أو شركتك."],
+   ["After somebody approves this PC in the panel, it gets a WireGuard tunnel through that server, with its speed limits and allowance.", "بعد أن يوافق أحد على هذا الجهاز في اللوحة يحصل على نفق WireGuard عبر ذلك الخادم، مع حدود السرعة والاستهلاك الخاصة به."],
+   ["Two keys are made on this PC and never leave it. The panel gets only their public halves.", "يُنشأ مفتاحان على هذا الجهاز ولا يغادرانه أبدًا. وتحصل اللوحة على الجزء العام منهما فقط."],
+   ["Nothing until you choose the tunnel mode with this profile.", "لا شيء حتى تختار وضع النفق مع هذا الملف."],
+   ["A NEXUS control panel, its address, and a code for this PC. You do not need any of this to use NEXUS at home.", "لوحة تحكم NEXUS وعنوانها ورمز لهذا الجهاز. ولا تحتاج إلى شيء من هذا لاستخدام NEXUS في البيت."],
+   ["The operator of the server can see where your traffic goes. The panel learns the name of this PC and its data volume, never sites or programs. A server on your own line hides nothing.", "يستطيع مشغّل الخادم أن يرى وجهة بياناتك. وتعرف اللوحة اسم هذا الجهاز وحجم بياناته، ولا تعرف المواقع ولا البرامج أبدًا. والخادم الموجود على خطك نفسه لا يخفي شيئًا."],
+   ["Enter the address and the code, and press {Register}.", "أدخل العنوان والرمز واضغط {Register}."],
+   ["Choose {Standard} under {Local VPN}. {Leave the panel} removes this PC there and its keys here.", "اختر {Standard} تحت {Local VPN}. و{Leave the panel} يحذف هذا الجهاز هناك ومفاتيحه هنا."],
+   ["The state changes to connected, and your public address becomes that of the server.", "تتغير الحالة إلى متصل، ويصبح عنوانك العام هو عنوان الخادم."],
+   ["The state says what is missing, for example an approval. If the panel cannot be reached, a running tunnel goes on.", "تذكر الحالة ما ينقص، مثل الموافقة. وإذا تعذر الوصول إلى اللوحة يستمر النفق العامل."]
+  ],
+  "VpnDevices": [
+   ["The devices of all users of your control panel, for the person who manages it.", "أجهزة كل مستخدمي لوحة التحكم، لمن يديرها."],
+   ["You see each device with its owner, state and data, and can approve, suspend or revoke it.", "ترى كل جهاز مع صاحبه وحالته وبياناته، ويمكنك الموافقة عليه أو تعليقه أو إلغاؤه."],
+   ["This PC asks the panel over HTTPS with an access token, which is stored encrypted.", "يسأل هذا الجهاز اللوحة عبر HTTPS برمز وصول محفوظ مشفّرًا."],
+   ["The devices of the panel. This PC itself is on the page {Gateway Management}.", "أجهزة اللوحة. أما هذا الجهاز نفسه ففي صفحة {Gateway Management}."],
+   ["An access token from the panel, under “App tokens”. Its role decides whether you may change something.", "رمز وصول من اللوحة، تحت “App tokens”. ودوره يحدد هل يجوز لك التغيير."],
+   ["A revoked device can come back only with a new code. Whoever has the token can do what you can do, so remove it from a PC that you give away.", "الجهاز الملغى لا يعود إلا برمز جديد. ومن يملك رمز الوصول يستطيع فعل ما تستطيعه، فاحذفه من أي جهاز تعطيه لغيرك."],
+   ["Enter the address of the panel and the token.", "أدخل عنوان اللوحة ورمز الوصول."],
+   ["Press {Remove token}. Then delete the token in the panel too.", "اضغط {Remove token}. ثم احذف الرمز في اللوحة أيضًا."],
+   ["The list of devices appears.", "تظهر قائمة الأجهزة."],
+   ["The panel refuses the token: it may have expired or been deleted. Create a new one there.", "اللوحة ترفض الرمز؟ ربما انتهت مدته أو حُذف. أنشئ رمزًا جديدًا هناك."]
+  ]
+ },
+ "impacts": {
+  "mode.dns": [
+   ["Turn on Private DNS?", "تفعيل DNS الخاص؟"],
+   ["Windows asks NEXUS for site names, and NEXUS asks your DNS provider encrypted. Your address and your route stay the same.", "يسأل Windows NEXUS عن أسماء المواقع، ويسأل NEXUS مزوّد DNS الخاص بك باتصال مشفّر. ولا يتغير عنوانك ولا مسارك."],
+   ["Your router and internet provider can no longer read or change these questions.", "لا يستطيع الراوتر ومزوّد الإنترنت بعدها قراءة هذه الأسئلة أو تغييرها."],
+   ["All programs on this PC.", "كل البرامج على هذا الجهاز."],
+   ["They stay open.", "تبقى مفتوحة."],
+   ["The first visit to a site can take some milliseconds longer. Downloads are not slower. On some lines a few large sites do not open with public DNS providers.", "قد تستغرق الزيارة الأولى لموقع بضع ميللي ثوانٍ إضافية. ولا يبطؤ التنزيل. وعلى بعض الخطوط لا تفتح مواقع كبيرة قليلة مع مزوّدي DNS العامين."],
+   ["The DNS provider sees the site names instead. Your internet provider still sees the addresses you connect to. This is not a VPN.", "يرى مزوّد DNS أسماء المواقع بدلًا منهم. وما زال مزوّد الإنترنت يرى العناوين التي تتصل بها. هذا ليس VPN."],
+   ["Press {Turn off Private DNS}, or exit NEXUS. The former setting of Windows comes back.", "اضغط {Turn off Private DNS}، أو أغلق NEXUS بواسطة {Exit}. يعود إعداد Windows السابق."],
+   ["Turn on", "تفعيل"]
+  ],
+  "mode.standard": [
+   ["Go back to Standard?", "العودة إلى الوضع العادي؟"],
+   ["NEXUS only watches. Windows gets its own DNS setting and its normal route back.", "يراقب NEXUS فقط. ويستعيد Windows إعداد DNS الخاص به ومساره الطبيعي."],
+   ["Everything works as it would without NEXUS.", "يعمل كل شيء كما لو لم يكن NEXUS موجودًا."],
+   ["All programs on this PC. Programs that may only use a tunnel go offline.", "كل البرامج على هذا الجهاز. والبرامج المسموح لها بالنفق فقط ينقطع اتصالها."],
+   ["If a tunnel is on, they are cut once and connect again without it.", "إذا كان نفق يعمل فإنها تنقطع مرة واحدة وتتصل من جديد بدونه."],
+   ["The normal speed of your line.", "السرعة العادية لخطك."],
+   ["Your network and provider can see again which sites you open. Domain rules and blocklists pause.", "تستطيع شبكتك ومزوّد الإنترنت من جديد رؤية المواقع التي تفتحها. وتتوقف قواعد أسماء المواقع وقوائم الحظر مؤقتًا."],
+   ["Choose the other mode again under {Local VPN}.", "اختر الوضع الآخر من جديد تحت {Local VPN}."],
+   ["Go back", "العودة"]
+  ],
+  "mode.tunnel": [
+   ["Send everything through your tunnel?", "إرسال كل شيء عبر نفقك؟"],
+   ["All traffic of this PC goes through the selected server. DNS is encrypted too.", "تمر كل بيانات هذا الجهاز عبر الخادم المحدد. ويُشفَّر DNS أيضًا."],
+   ["Your local network and your provider see only the server and the amount of data.", "ترى شبكتك المحلية ومزوّد الإنترنت الخادم وكمية البيانات فقط."],
+   ["All programs. Some sites ask you to sign in again or show another country, because they see the address of the server.", "كل البرامج. وقد تطلب بعض المواقع تسجيل الدخول من جديد أو تعرض دولة أخرى، لأنها ترى عنوان الخادم."],
+   ["They are cut once.", "تنقطع مرة واحدة."],
+   ["As fast as the server and its line. The way is longer, so the delay usually grows. Not good for games.", "بسرعة الخادم وخطه. والطريق أطول، فيزيد التأخير غالبًا. ولا يناسب الألعاب."],
+   ["The operator of the server can see what your provider saw before. Without the kill switch, traffic can leave normally while the tunnel is down.", "يستطيع مشغّل الخادم رؤية ما كان يراه مزوّد الإنترنت. وبدون مفتاح القطع قد تخرج البيانات من الخط العادي أثناء توقف النفق."],
+   ["Choose {Standard}. It always works, even if the server cannot be reached.", "اختر {Standard}. يعمل دائمًا، حتى إذا تعذر الوصول إلى الخادم."],
+   ["Use the tunnel", "استخدام النفق"]
+  ],
+  "mode.max": [
+   ["Turn on Maximum Privacy?", "تفعيل أقصى خصوصية؟"],
+   ["All traffic goes through the selected server. Whatever tries to leave past it is blocked, and so is unencrypted DNS.", "تمر كل البيانات عبر الخادم المحدد. وكل ما يحاول الخروج من طريق آخر يُحظر، وكذلك DNS غير المشفّر."],
+   ["Nothing leaves by accident while the tunnel reconnects.", "لا يخرج شيء بالخطأ أثناء إعادة اتصال النفق."],
+   ["All programs. If the server fails, this PC has no internet until it answers or you change the mode.", "كل البرامج. وإذا تعطل الخادم يبقى هذا الجهاز بلا إنترنت حتى يعود أو تغيّر الوضع."],
+   ["They are cut once.", "تنقطع مرة واحدة."],
+   ["As fast as the server and its line. The delay usually grows.", "بسرعة الخادم وخطه. ويزيد التأخير غالبًا."],
+   ["The operator of the server can see where your traffic goes. This does not make you anonymous. If NEXUS itself stops, Windows removes the block.", "يستطيع مشغّل الخادم رؤية وجهة بياناتك. وهذا لا يجعلك مجهولًا. وإذا توقف NEXUS نفسه يزيل Windows الحظر."],
+   ["Choose {Standard}. The internet works again at once.", "اختر {Standard}. يعمل الإنترنت من جديد فورًا."],
+   ["Turn on", "تفعيل"]
+  ],
+  "killswitch": [
+   ["Use the kill switch?", "استخدام مفتاح القطع؟"],
+   ["In the tunnel mode, everything that tries to leave past the tunnel is blocked, also while it reconnects.", "في وضع النفق يُحظر كل ما يحاول الخروج من طريق آخر، حتى أثناء إعادة الاتصال."],
+   ["No traffic leaves over the normal line by accident.", "لا تخرج بيانات عبر الخط العادي بالخطأ."],
+   ["All programs, but only in the tunnel mode. In other modes it does nothing.", "كل البرامج، لكن في وضع النفق فقط. ولا يفعل شيئًا في الأوضاع الأخرى."],
+   ["If a tunnel is on, connections past it are cut.", "إذا كان نفق يعمل تنقطع الاتصالات التي لا تمر به."],
+   ["No difference while the tunnel works. No internet while it does not.", "لا فرق أثناء عمل النفق. ولا إنترنت أثناء توقفه."],
+   ["If the NEXUS service stops, Windows removes the block within seconds, so that you are not locked out.", "إذا توقفت خدمة NEXUS يزيل Windows الحظر خلال ثوانٍ، حتى لا تبقى بلا اتصال."],
+   ["Remove the tick, or choose {Standard}.", "أزل العلامة، أو اختر {Standard}."],
+   ["Use it", "استخدامه"]
+  ],
+  "plaindns.on": [
+   ["Allow unencrypted DNS as a last resort?", "السماح بـ DNS غير مشفّر كحل أخير؟"],
+   ["If all encrypted providers fail, NEXUS asks the DNS server of your network without encryption.", "إذا فشل كل المزوّدين المشفّرين يسأل NEXUS خادم DNS في شبكتك بدون تشفير."],
+   ["Sites keep opening on lines that block encrypted DNS.", "تستمر المواقع في الفتح على الخطوط التي تمنع DNS المشفّر."],
+   ["All programs, but only while the providers fail.", "كل البرامج، لكن أثناء فشل المزوّدين فقط."],
+   ["They stay open.", "تبقى مفتوحة."],
+   ["No difference.", "لا فرق."],
+   ["During that time your network can read the site names. The window then shows that the protection does not work.", "أثناء ذلك تستطيع شبكتك قراءة أسماء المواقع. وتوضح النافذة حينها أن الحماية لا تعمل."],
+   ["Remove the tick again.", "أزل العلامة من جديد."],
+   ["Allow it", "السماح"]
+  ],
+  "plaindns.off": [
+   ["Never use unencrypted DNS?", "عدم استخدام DNS غير مشفّر أبدًا؟"],
+   ["If all encrypted providers fail, no site names are resolved.", "إذا فشل كل المزوّدين المشفّرين لا تُترجم أسماء المواقع."],
+   ["No site name leaves without encryption while Private DNS is on.", "لا يخرج أي اسم موقع بدون تشفير أثناء تفعيل DNS الخاص."],
+   ["All programs, but only while the providers fail. Then sites do not open.", "كل البرامج، لكن أثناء فشل المزوّدين فقط. وحينها لا تفتح المواقع."],
+   ["They stay open.", "تبقى مفتوحة."],
+   ["No difference while a provider answers.", "لا فرق ما دام مزوّد يجيب."],
+   ["Better privacy, but a line that blocks encrypted DNS looks as if the internet were down.", "خصوصية أفضل، لكن الخط الذي يمنع DNS المشفّر يبدو كأن الإنترنت مقطوع."],
+   ["Set the tick again, or turn Private DNS off.", "ضع العلامة من جديد، أو أوقف DNS الخاص."],
+   ["Never use it", "عدم استخدامه"]
+  ],
+  "traffic.on": [
+   ["Turn on Traffic Management?", "تشغيل إدارة السرعة؟"],
+   ["The traffic of this PC passes through the packet engine of NEXUS, so that your limits and priorities work.", "تمر بيانات هذا الجهاز عبر محرك الحزم في NEXUS، فتعمل حدودك وأولوياتك."],
+   ["Windows itself cannot limit the download of a program.", "لا يستطيع Windows وحده تحديد سرعة تنزيل برنامج."],
+   ["All programs on this PC. Only programs with a rule become slower.", "كل البرامج على هذا الجهاز. ولا تبطؤ إلا البرامج التي لها قاعدة."],
+   ["They are cut once. Downloads, calls and games must connect again.", "تنقطع مرة واحدة. ويجب أن تتصل التنزيلات والمكالمات والألعاب من جديد."],
+   ["Less than one millisecond more delay in tests. Some more work for the processor at high speed. Another limiter such as NetLimiter can halve the speed.", "أقل من ميللي ثانية تأخير إضافي في الاختبارات. وعمل أكثر للمعالج عند السرعات العالية. ومحدد سرعة آخر مثل NetLimiter قد يقسم السرعة إلى النصف."],
+   ["No other server is involved, and nobody else sees more or less than before. Programs with a limit use IPv4 only.", "لا يشترك خادم آخر، ولا يرى أحد أكثر أو أقل من قبل. والبرامج التي لها حد تستخدم IPv4 فقط."],
+   ["Press {Turn off}, or exit NEXUS. Connections are cut once more.", "اضغط {Turn off}، أو أغلق NEXUS بواسطة {Exit}. تنقطع الاتصالات مرة أخرى."],
+   ["Turn on", "تشغيل"]
+  ],
+  "traffic.off": [
+   ["Turn off Traffic Management?", "إيقاف إدارة السرعة؟"],
+   ["Traffic takes its normal way again. Speed limits and priorities do nothing until you turn it on. Your rules stay stored.", "تعود البيانات إلى طريقها الطبيعي. ولا تعمل حدود السرعة والأولويات حتى تشغّلها. وتبقى قواعدك محفوظة."],
+   ["For example when another program such as a VPN needs the way for itself.", "مثلًا عندما يحتاج برنامج آخر، مثل VPN، إلى الطريق لنفسه."],
+   ["All programs on this PC. Gaming cannot hold other programs back, and allowances cannot slow anything down.", "كل البرامج على هذا الجهاز. ولا يستطيع تسريع الألعاب تقييد البرامج الأخرى، ولا تستطيع حدود الاستهلاك إبطاء شيء."],
+   ["They are cut once.", "تنقطع مرة واحدة."],
+   ["The normal speed of your line.", "السرعة العادية لخطك."],
+   ["No change.", "لا تغيير."],
+   ["Press {Turn on}.", "اضغط {Turn on}."],
+   ["Turn off", "إيقاف"]
+  ],
+  "allowlist": [
+   ["Let only listed programs connect?", "السماح للبرامج المدرجة فقط بالاتصال؟"],
+   ["Every program that is not in the allowlist is blocked. Programs that are online now are added first.", "يُحظر كل برنامج ليس في قائمة السماح. وتُضاف أولًا البرامج المتصلة الآن."],
+   ["Unknown programs cannot reach the internet unnoticed.", "لا تستطيع البرامج المجهولة الوصول إلى الإنترنت دون علمك."],
+   ["Every new program, updates of programs and games. Each must be added by you.", "كل برنامج جديد، وتحديثات البرامج والألعاب. ويجب أن تضيف كلًّا منها بنفسك."],
+   ["Connections of listed programs stay open.", "تبقى اتصالات البرامج المدرجة مفتوحة."],
+   ["No difference.", "لا فرق."],
+   ["The list holds files, not their content. Check it: it also contains programs that you may not want.", "القائمة تحفظ أماكن الملفات لا محتواها. راجعها، فقد تحتوي على برامج لا تريدها."],
+   ["Press {Switch policy} again. Everything may connect at once.", "اضغط {Switch policy} من جديد. يُسمح للجميع بالاتصال فورًا."],
+   ["Only listed programs", "المدرجة فقط"]
+  ],
+  "app.block": [
+   ["Block this program?", "حظر هذا البرنامج؟"],
+   ["The program can neither reach the internet nor the local network.", "لا يستطيع البرنامج الوصول إلى الإنترنت ولا إلى الشبكة المحلية."],
+   ["To stop a program that you do not trust, or that uses too much data.", "لإيقاف برنامج لا تثق به، أو يستهلك بيانات كثيرة."],
+   ["This program, and others that need it. It may show errors and no longer update itself.", "هذا البرنامج، والبرامج التي تعتمد عليه. وقد يعرض أخطاء ولا يحدّث نفسه."],
+   ["Its connections are cut.", "تنقطع اتصالاته."],
+   ["Other programs are not affected.", "لا تتأثر البرامج الأخرى."],
+   ["The block works while NEXUS runs. It does not remove the program. If you suspect malware, use your virus scanner too.", "يعمل الحظر ما دام NEXUS يعمل. ولا يحذف البرنامج. وإذا شككت في برنامج ضار فاستخدم مضاد الفيروسات أيضًا."],
+   ["Select it under {Applications} and press {Allow}.", "حدده تحت {Applications} واضغط {Allow}."],
+   ["Block it", "حظره"]
+  ],
+  "quota.device": [
+   ["Block the internet at this limit?", "حظر الإنترنت عند هذا الحد؟"],
+   ["When the allowance is used up, NEXUS blocks the internet for this whole PC until the period ends.", "عند انتهاء الحد يحظر NEXUS الإنترنت عن هذا الجهاز كله حتى تنتهي الفترة."],
+   ["Your line has a data limit that must not be exceeded.", "لخطك حد بيانات لا يجوز تجاوزه."],
+   ["All programs on this PC. The local network keeps working. Other devices at home are not limited.", "كل البرامج على هذا الجهاز. وتستمر الشبكة المحلية في العمل. ولا تُقيَّد الأجهزة الأخرى في البيت."],
+   ["They stay open now. They are cut when the limit is reached.", "تبقى مفتوحة الآن. وتنقطع عند بلوغ الحد."],
+   ["No difference before the limit.", "لا فرق قبل الحد."],
+   ["Security updates cannot be downloaded either while the block is on. NEXUS warns you at 50, 80 and 90 percent.", "لا يمكن تنزيل تحديثات الأمان أيضًا أثناء الحظر. وينبهك NEXUS عند 50 و80 و90 بالمئة."],
+   ["Press {Allow 1 more hour}, or delete the allowance.", "اضغط {Allow 1 more hour}، أو احذف الحد."],
+   ["Add it", "إضافته"]
+  ],
+  "quota.program": [
+   ["Block this program at its limit?", "حظر هذا البرنامج عند حده؟"],
+   ["When the allowance is used up, the program is blocked until the period ends.", "عند انتهاء الحد يُحظر البرنامج حتى تنتهي الفترة."],
+   ["One program must not use up the data of all others.", "حتى لا يستهلك برنامج واحد بيانات البقية."],
+   ["Only this program or the programs in this folder.", "هذا البرنامج فقط، أو البرامج في هذا المجلد."],
+   ["They stay open now. They are cut when the limit is reached.", "تبقى مفتوحة الآن. وتنقطع عند بلوغ الحد."],
+   ["No difference before the limit.", "لا فرق قبل الحد."],
+   ["The program cannot update itself while it is blocked.", "لا يستطيع البرنامج تحديث نفسه أثناء الحظر."],
+   ["Press {Allow 1 more hour}, or delete the allowance.", "اضغط {Allow 1 more hour}، أو احذف الحد."],
+   ["Add it", "إضافته"]
+  ],
+  "vpnonly": [
+   ["Allow this program only through a tunnel?", "السماح لهذا البرنامج عبر النفق فقط؟"],
+   ["The program may use the internet only while your tunnel is up.", "يستخدم البرنامج الإنترنت أثناء عمل نفقك فقط."],
+   ["It never shows your own address, not even by accident.", "لا يُظهر عنوانك الحقيقي أبدًا، ولا حتى بالخطأ."],
+   ["Only this program.", "هذا البرنامج فقط."],
+   ["Its connections outside a tunnel are cut now.", "تنقطع الآن اتصالاته خارج النفق."],
+   ["As fast as your tunnel.", "بسرعة نفقك."],
+   ["Without a tunnel the program is offline. Programs that it starts are not included.", "بدون نفق يبقى البرنامج بلا اتصال. ولا يشمل ذلك البرامج التي يشغّلها."],
+   ["Press {Remove} next to it.", "اضغط {Remove} بجانبه."],
+   ["Only through a tunnel", "عبر النفق فقط"]
+  ],
+  "blocklist": [
+   ["Turn on this list?", "تفعيل هذه القائمة؟"],
+   ["NEXUS downloads the list from GitHub now and once a day. Sites on it get no address.", "ينزّل NEXUS القائمة من GitHub الآن ومرة كل يوم. والمواقع الموجودة فيها لا تحصل على عنوان."],
+   ["Known dangerous sites or ads do not load.", "لا تُحمَّل المواقع الخطرة المعروفة أو الإعلانات."],
+   ["All programs that use the DNS of Windows, while Private DNS or a tunnel mode is on.", "كل البرامج التي تستخدم DNS الخاص بWindows، أثناء تفعيل DNS الخاص أو وضع نفق."],
+   ["They stay open.", "تبقى مفتوحة."],
+   ["Pages with many ads can load faster.", "قد تُحمَّل الصفحات كثيرة الإعلانات أسرع."],
+   ["GitHub sees your address, but not which sites you open: those are compared on this PC only. A list can also block a site that you need.", "يرى GitHub عنوانك، لكنه لا يرى المواقع التي تفتحها: تُقارن على هذا الجهاز فقط. وقد تحظر القائمة موقعًا تحتاج إليه."],
+   ["Remove the tick, or add a single site under {Always reachable}.", "أزل العلامة، أو أضف موقعًا واحدًا تحت {Always reachable}."],
+   ["Turn on", "تفعيل"]
+  ],
+  "gateway.use": [
+   ["Change the gateway?", "تغيير البوابة؟"],
+   ["The tunnel is built again through the other server.", "يُبنى النفق من جديد عبر الخادم الآخر."],
+   ["It is nearer, less busy, or in another place.", "لأنه أقرب أو أقل ازدحامًا أو في مكان آخر."],
+   ["All programs. Sites see the address of the other server.", "كل البرامج. وترى المواقع عنوان الخادم الآخر."],
+   ["They are cut once.", "تنقطع مرة واحدة."],
+   ["Depends on the other server. The list shows its measured delay.", "حسب الخادم الآخر. وتعرض القائمة تأخيره المقاس."],
+   ["The kill switch, if it is on, stays in force meanwhile.", "مفتاح القطع، إذا كان مفعّلًا، يبقى ساريًا أثناء ذلك."],
+   ["Choose the former gateway again.", "اختر البوابة السابقة من جديد."],
+   ["Change it", "تغييرها"]
+  ],
+  "gateway.rotate": [
+   ["Make a new key for this PC?", "إنشاء مفتاح جديد لهذا الجهاز؟"],
+   ["This PC makes a new key. The old one ends within a minute.", "ينشئ هذا الجهاز مفتاحًا جديدًا. وينتهي القديم خلال دقيقة."],
+   ["Somebody could have copied the old key.", "ربما نسخ أحد المفتاح القديم."],
+   ["Only this PC.", "هذا الجهاز فقط."],
+   ["If its tunnel is on, they are cut once.", "إذا كان نفقه يعمل فإنها تنقطع مرة واحدة."],
+   ["No difference.", "لا فرق."],
+   ["The new key never leaves this PC. The panel gets only its public half.", "لا يغادر المفتاح الجديد هذا الجهاز أبدًا. وتحصل اللوحة على الجزء العام فقط."],
+   ["The old key does not come back. You can make another new one.", "لا يعود المفتاح القديم. ويمكنك إنشاء مفتاح جديد آخر."],
+   ["Make a new key", "إنشاء مفتاح جديد"]
+  ],
+  "gateway.leave": [
+   ["Remove this PC from the panel?", "حذف هذا الجهاز من اللوحة؟"],
+   ["The panel forgets this PC, and its keys here are deleted.", "تنسى اللوحة هذا الجهاز، وتُحذف مفاتيحه هنا."],
+   ["You do not use this gateway any more, or you give the PC away.", "لم تعد تستخدم هذه البوابة، أو ستعطي الجهاز لغيرك."],
+   ["Only this PC.", "هذا الجهاز فقط."],
+   ["The tunnel must be off before.", "يجب إيقاف النفق أولًا."],
+   ["No difference without the tunnel.", "لا فرق بدون النفق."],
+   ["Without its keys, nobody can use the access of this PC.", "بدون مفاتيحه لا يستطيع أحد استخدام وصول هذا الجهاز."],
+   ["Not possible. To come back you need a new code.", "غير ممكن. وتحتاج إلى رمز جديد للعودة."],
+   ["Remove it", "حذفه"]
+  ],
+  "device.revoke": [
+   ["Revoke this device?", "إلغاء هذا الجهاز؟"],
+   ["The device loses its access for ever.", "يفقد الجهاز وصوله نهائيًا."],
+   ["It was lost, or its user left.", "فُقد الجهاز، أو غادر صاحبه."],
+   ["The user of this device.", "مستخدم هذا الجهاز."],
+   ["Its tunnel ends within a minute.", "ينتهي نفقه خلال دقيقة."],
+   ["No difference for others.", "لا فرق للآخرين."],
+   ["Nobody can use its key any more.", "لا يستطيع أحد استخدام مفتاحه بعدها."],
+   ["Not possible. It can only come back with a new code. To stop it for a while, choose {Suspend}.", "غير ممكن. ولا يعود إلا برمز جديد. ولإيقافه مؤقتًا اختر {Suspend}."],
+   ["Revoke it", "إلغاؤه"]
+  ],
+  "restore": [
+   ["Restore the original network settings?", "استعادة إعدادات الشبكة الأصلية؟"],
+   ["Tunnels, private DNS, speed limits, programs that may only use a tunnel, and routing rules are turned off. The DNS setting of Windows from before comes back.", "تتوقف الأنفاق وDNS الخاص وحدود السرعة والبرامج المسموح لها بالنفق فقط وقواعد التوجيه. ويعود إعداد DNS السابق في Windows."],
+   ["The network behaves strangely and you want to rule NEXUS out.", "تتصرف الشبكة بغرابة وتريد استبعاد NEXUS كسبب."],
+   ["All programs on this PC.", "كل البرامج على هذا الجهاز."],
+   ["If a tunnel or Traffic Management is on, they are cut once.", "إذا كان نفق أو إدارة السرعة يعمل فإنها تنقطع مرة واحدة."],
+   ["The normal speed of your line.", "السرعة العادية لخطك."],
+   ["Your network and provider can see again which sites you open. Firewall rules of NEXUS stay on.", "تستطيع شبكتك ومزوّد الإنترنت من جديد رؤية المواقع التي تفتحها. وتبقى قواعد الجدار الناري في NEXUS مفعّلة."],
+   ["Turn the single features on again. Profiles and speed rules stay stored.", "فعّل الميزات من جديد واحدة واحدة. وتبقى ملفات التعريف وقواعد السرعة محفوظة."],
+   ["Restore", "استعادة"]
+  ],
+  "lock": [
+   ["Ask for administrator rights at every change?", "طلب صلاحيات المسؤول عند كل تغيير؟"],
+   ["NEXUS refuses every change until its window is started as administrator.", "يرفض NEXUS كل تغيير حتى تُشغَّل نافذته كمسؤول."],
+   ["Programs or people who use your account cannot turn the protection off.", "لا تستطيع البرامج أو الأشخاص الذين يستخدمون حسابك إيقاف الحماية."],
+   ["Everybody who uses NEXUS on this PC.", "كل من يستخدم NEXUS على هذا الجهاز."],
+   ["They stay open.", "تبقى مفتوحة."],
+   ["No difference.", "لا فرق."],
+   ["Better protection against changes. Watching works as before.", "حماية أفضل من التغيير. وتعمل المراقبة كما كانت."],
+   ["Exit NEXUS, start it with “Run as administrator”, and turn this off.", "أغلق NEXUS بواسطة {Exit}، وشغّله بواسطة «تشغيل كمسؤول»، ثم أوقف هذا الخيار."],
+   ["Lock changes", "قفل التغييرات"]
+  ]
+ },
+ "settings": {
+  "language": [
+   ["Language", "اللغة"],
+   ["The language of this window. Arabic also turns the layout around.", "لغة هذه النافذة. والعربية تعكس اتجاه الواجهة أيضًا."],
+   ["", ""]
+  ],
+  "theme": [
+   ["Colours", "الألوان"],
+   ["Dark, light, or whatever Windows uses. Contrast themes of Windows always win.", "داكنة أو فاتحة أو كما في Windows. وسمات التباين في Windows لها الأولوية دائمًا."],
+   ["", ""]
+  ],
+  "menu": [
+   ["Narrow menu", "قائمة ضيقة"],
+   ["The menu shows only symbols and leaves more room for the page. Ctrl+B does the same.", "تعرض القائمة الرموز فقط وتترك مساحة أكبر للصفحة. وCtrl+B يفعل الشيء نفسه."],
+   ["", ""]
+  ],
+  "startup": [
+   ["Start with Windows", "البدء مع Windows"],
+   ["The window starts next to the clock when you sign in, so that alerts arrive. The service starts with Windows in any case.", "تبدأ النافذة بجانب الساعة عند تسجيل الدخول لتصلك التنبيهات. والخدمة تبدأ مع Windows في كل الأحوال."],
+   ["About 200 MB of memory.", "نحو 200 ميجابايت من الذاكرة."]
+  ],
+  "interval": [
+   ["Update interval", "فترة التحديث"],
+   ["How often NEXUS reads the counters of Windows.", "كل كم من الوقت يقرأ NEXUS عدّادات Windows."],
+   ["A shorter interval needs more of the processor. Your internet is not affected.", "الفترة الأقصر تحتاج إلى المعالج أكثر. ولا يتأثر الإنترنت."]
+  ],
+  "publicip": [
+   ["Show my public address", "إظهار عنواني العام"],
+   ["NEXUS asks 1.1.1.1 (Cloudflare) for the address that websites see.", "يسأل NEXUS الخادم 1.1.1.1 (Cloudflare) عن العنوان الذي تراه المواقع."],
+   ["Cloudflare sees a request from your address, as every website does. Nothing else is sent.", "ترى Cloudflare طلبًا من عنوانك، كما يراه أي موقع. ولا يُرسل شيء آخر."]
+  ],
+  "newapps": [
+   ["Tell me about new programs", "أخبرني بالبرامج الجديدة"],
+   ["A message appears when a program goes online for the first time.", "تظهر رسالة عندما يتصل برنامج لأول مرة."],
+   ["", ""]
+  ],
+  "notifysites": [
+   ["Tell me about websites", "أخبرني بحالة المواقع"],
+   ["A message appears when one of your websites fails or comes back.", "تظهر رسالة عندما يتعطل أحد مواقعك أو يعود."],
+   ["", ""]
+  ],
+  "slowsite": [
+   ["Slow from", "بطيء ابتداءً من"],
+   ["A website that takes longer than this is shown as slow.", "الموقع الذي يستغرق أكثر من هذا يظهر بطيئًا."],
+   ["", ""]
+  ],
+  "autofix": [
+   ["Repair websites by itself", "إصلاح المواقع تلقائيًا"],
+   ["When one of your websites fails, NEXUS runs {Fix Connection} for it.", "عندما يتعطل أحد مواقعك يشغّل NEXUS {Fix Connection} له."],
+   ["May change the DNS answer or the route of that site, but only with features that you already use. Each change is listed under {Smart Connectivity}.", "قد يغيّر إجابة DNS أو مسار هذا الموقع، لكن بالميزات التي تستخدمها بالفعل فقط. ويظهر كل تغيير تحت {Smart Connectivity}."]
+  ],
+  "autorestore": [
+   ["Return websites to the normal route", "إعادة المواقع إلى المسار العادي"],
+   ["When the direct connection works again, the change for that site is removed.", "عندما يعمل الاتصال المباشر من جديد يُزال التغيير الخاص بهذا الموقع."],
+   ["", ""]
+  ],
+  "sites": [
+   ["Websites to watch", "المواقع المراقَبة"],
+   ["Which websites NEXUS checks, and how often.", "أي المواقع يفحصها NEXUS وكل كم من الوقت."],
+   ["", ""]
+  ],
+  "history": [
+   ["Keep connection history", "حفظ سجل الاتصالات"],
+   ["Stores which program connected where, for {Reports & History}.", "يحفظ أي برنامج اتصل بأي مكان، لصفحة {Reports & History}."],
+   ["Only administrators of this PC can read it. It never leaves this PC.", "لا يقرؤه إلا مسؤولو هذا الجهاز. ولا يغادر الجهاز أبدًا."]
+  ],
+  "queries": [
+   ["Record DNS queries", "تسجيل استعلامات DNS"],
+   ["Stores the site names that this PC asked for.", "يحفظ أسماء المواقع التي طلبها هذا الجهاز."],
+   ["Without it, the history shows addresses instead of many names.", "بدونه يعرض السجل عناوين بدل كثير من الأسماء."]
+  ],
+  "days": [
+   ["Keep history for", "مدة حفظ السجل"],
+   ["Older entries are deleted by themselves. 1 to 365 days.", "تُحذف السجلات الأقدم وحدها. من 1 إلى 365 يومًا."],
+   ["A shorter time deletes the older entries for good.", "المدة الأقصر تحذف السجلات الأقدم نهائيًا."]
+  ],
+  "quotas": [
+   ["Data allowances", "حدود الاستهلاك"],
+   ["Warn, slow down or block when a limit is reached.", "تنبيه أو إبطاء أو حظر عند بلوغ الحد."],
+   ["", ""]
+  ],
+  "browser": [
+   ["Chrome requests", "طلبات Chrome"],
+   ["The list of everything that Chrome loads.", "قائمة بكل ما يحمّله Chrome."],
+   ["", ""]
+  ],
+  "mode": [
+   ["Protection", "الحماية"],
+   ["Standard, private DNS, tunnel or maximum privacy.", "عادي أو DNS الخاص أو النفق أو أقصى خصوصية."],
+   ["You see the effects before a mode is changed.", "ترى الأثر قبل تغيير الوضع."]
+  ],
+  "resolver": [
+   ["DNS provider", "مزوّد DNS"],
+   ["Who answers your encrypted DNS questions, and in which order providers are tried.", "من يجيب عن أسئلة DNS المشفّرة، وترتيب تجربة المزوّدين."],
+   ["Only used while Private DNS or a tunnel mode is on.", "يُستخدم أثناء تفعيل DNS الخاص أو وضع نفق فقط."]
+  ],
+  "plaindns": [
+   ["Unencrypted DNS as a last resort", "DNS غير مشفّر كحل أخير"],
+   ["If every encrypted provider fails, the DNS server of your network is asked without encryption.", "إذا فشل كل المزوّدين المشفّرين يُسأل خادم DNS في شبكتك بدون تشفير."],
+   ["On: sites keep opening. Off: better privacy. Never used in {Maximum Privacy}.", "مفعّل: تستمر المواقع في الفتح. متوقف: خصوصية أفضل. ولا يُستخدم أبدًا في {Maximum Privacy}."]
+  ],
+  "blocklists": [
+   ["Blocklists", "قوائم الحظر"],
+   ["Block known dangerous sites or ads.", "حظر المواقع الخطرة المعروفة أو الإعلانات."],
+   ["", ""]
+  ],
+  "profile": [
+   ["Tunnel profile", "ملف تعريف النفق"],
+   ["Your WireGuard server or proxy for the tunnel modes.", "خادم WireGuard أو البروكسي الخاص بك لأوضاع النفق."],
+   ["", ""]
+  ],
+  "killswitch": [
+   ["Kill switch", "مفتاح القطع"],
+   ["In the tunnel mode, nothing may leave past the tunnel. {Maximum Privacy} always uses it.", "في وضع النفق لا يخرج شيء من طريق آخر. و{Maximum Privacy} يستخدمه دائمًا."],
+   ["No internet while the tunnel is down.", "لا إنترنت أثناء توقف النفق."]
+  ],
+  "killswitchlan": [
+   ["Kill switch: keep the local network", "مفتاح القطع: إبقاء الشبكة المحلية"],
+   ["Printers and network drives stay reachable while the kill switch blocks.", "تبقى الطابعات وأقراص الشبكة متاحة أثناء عمل مفتاح القطع."],
+   ["Turn it off in networks that you do not trust.", "أوقفه في الشبكات التي لا تثق بها."]
+  ],
+  "split": [
+   ["Split tunneling", "تقسيم النفق"],
+   ["Rules that send one program or site through the tunnel or past it.", "قواعد ترسل برنامجًا أو موقعًا واحدًا عبر النفق أو خارجه."],
+   ["", ""]
+  ],
+  "gateway": [
+   ["Own gateway", "بوابة خاصة"],
+   ["For people who run a NEXUS server or were given a code for one.", "لمن يشغّل خادم NEXUS أو حصل على رمز له."],
+   ["Not needed at home.", "غير مطلوبة في البيت."]
+  ],
+  "engine": [
+   ["Speed limits and priorities", "حدود السرعة والأولويات"],
+   ["The master switch of {Traffic Management}.", "المفتاح الرئيسي لصفحة {Traffic Management}."],
+   ["Turning it on or off cuts open connections once.", "التشغيل أو الإيقاف يقطع الاتصالات المفتوحة مرة واحدة."]
+  ],
+  "line": [
+   ["Speed of the line", "سرعة الخط"],
+   ["The real speed of your internet line. Priorities and gaming need it.", "السرعة الحقيقية لخط الإنترنت. وتحتاج إليها الأولويات والألعاب."],
+   ["A value that is too high makes priorities useless.", "القيمة الأعلى من الحقيقة تجعل الأولويات بلا فائدة."]
+  ],
+  "gamedetect": [
+   ["Notice games", "ملاحظة الألعاب"],
+   ["NEXUS notices when a known game starts.", "يلاحظ NEXUS بدء لعبة معروفة."],
+   ["", ""]
+  ],
+  "gamereduce": [
+   ["Hold other programs back while playing", "تقييد البرامج الأخرى أثناء اللعب"],
+   ["Downloads leave room for the game.", "تترك التنزيلات مساحة للعبة."],
+   ["Works only while {Traffic Management} is on.", "يعمل فقط أثناء تشغيل {Traffic Management}."]
+  ],
+  "gamemeasure": [
+   ["Measure the latency while playing", "قياس زمن الاستجابة أثناء اللعب"],
+   ["Small pings go to the game server and your router.", "تُرسل نبضات صغيرة إلى خادم اللعبة والراوتر."],
+   ["A few bytes per second.", "بضعة بايتات في الثانية."]
+  ],
+  "automation": [
+   ["Recommendations", "التوصيات"],
+   ["What NEXUS may recommend or do by itself.", "ما يجوز لـ NEXUS أن يوصي به أو يفعله وحده."],
+   ["", ""]
+  ],
+  "policy": [
+   ["Firewall policy", "سياسة الجدار الناري"],
+   ["Whether every program may connect, or only listed ones.", "هل يُسمح لكل البرامج بالاتصال، أم للمدرجة فقط."],
+   ["", ""]
+  ],
+  "alerts": [
+   ["Security alerts", "تنبيهات الأمان"],
+   ["Checks of this PC and unusual programs.", "فحوص هذا الجهاز والبرامج غير المعتادة."],
+   ["", ""]
+  ],
+  "lock": [
+   ["Lock changes", "قفل التغييرات"],
+   ["Changes need a window that was started as administrator.", "تحتاج التغييرات إلى نافذة شُغِّلت كمسؤول."],
+   ["Protects against programs that use your account.", "يحمي من البرامج التي تستخدم حسابك."]
+  ],
+  "welcome": [
+   ["First steps", "الخطوات الأولى"],
+   ["Shows the introduction again. It changes nothing by itself.", "يعرض المقدمة من جديد. ولا يغيّر شيئًا وحده."],
+   ["", ""]
+  ],
+  "report": [
+   ["Report for support", "تقرير للدعم"],
+   ["Writes the states of NEXUS to a text file, without addresses, sites, programs or keys. Nothing is sent.", "يكتب حالات NEXUS في ملف نصي، بدون عناوين أو مواقع أو برامج أو مفاتيح. ولا يُرسل شيء."],
+   ["", ""]
+  ],
+  "restore": [
+   ["Restore original network settings", "استعادة إعدادات الشبكة الأصلية"],
+   ["Turns off everything of NEXUS that touches the connection.", "يوقف كل ما يلمس الاتصال من NEXUS."],
+   ["You see the effects first.", "ترى الأثر أولًا."]
+  ]
+ },
+ "welcome": {
+  "0": [
+   ["Welcome to NEXUS", "مرحبًا بك في NEXUS"],
+   ["NEXUS shows what your programs do on the internet, and gives you control over it. This introduction takes two minutes. It turns nothing on that changes your connection.", "يوضح NEXUS ما تفعله برامجك على الإنترنت، ويمنحك التحكم فيه. تستغرق هذه المقدمة دقيقتين، ولا تفعّل شيئًا يغيّر اتصالك."],
+   ["See: connections, data use and speed of every program.", "شاهد: اتصالات كل برنامج واستهلاكه وسرعته."],
+   ["Decide: block programs, limit their speed, set data limits.", "قرّر: احظر البرامج، وحدد سرعتها، وضع حدودًا للاستهلاك."],
+   ["Protect: encrypted DNS, and your own VPN server if you have one.", "احمِ نفسك: DNS مشفّر، وخادم VPN الخاص بك إن وُجد."]
+  ],
+  "1": [
+   ["This PC", "هذا الجهاز"],
+   ["NEXUS looked at what is available here.", "نظر NEXUS فيما هو متاح هنا."],
+   ["If a line shows a problem, the page it belongs to says what to do. Everything else works.", "إذا ظهرت مشكلة في سطر فصفحته توضح ما يجب فعله. ويعمل كل ما عداه."]
+  ],
+  "2": [
+   ["What NEXUS records", "ما يسجله NEXUS"],
+   ["Everything stays on this PC. There is no account and no telemetry. The content of connections is never read. Decide what the history may contain:", "يبقى كل شيء على هذا الجهاز. لا حساب ولا بيانات استخدام تُرسل. ولا يُقرأ محتوى الاتصالات أبدًا. قرّر ما يحتويه السجل:"],
+   ["You can change this at any time in {Settings}.", "يمكنك تغيير ذلك في أي وقت من {Settings}."]
+  ],
+  "3": [
+   ["Protection", "الحماية"],
+   ["At first NEXUS only watches. You can choose more at any time under {Privacy & VPN}.", "في البداية يراقب NEXUS فقط. ويمكنك اختيار حماية أكبر في أي وقت من {Privacy & VPN}."],
+   ["{Private DNS}: your provider cannot read the site names you ask for. Needs nothing. On some lines a few sites may not open.", "{Private DNS}: لا يقرأ مزوّد الإنترنت أسماء المواقع التي تطلبها. لا يحتاج إلى شيء. وعلى بعض الخطوط قد لا تفتح مواقع قليلة."],
+   ["{Tunnel}: everything goes through your own WireGuard server. NEXUS does not sell or provide one.", "{Tunnel}: يمر كل شيء عبر خادم WireGuard الخاص بك. ولا يبيع NEXUS خادمًا ولا يوفره."],
+   ["No mode makes you anonymous, and a tunnel does not make games faster.", "لا يجعلك أي وضع مجهولًا، ولا يسرّع النفق الألعاب."]
+  ],
+  "4": [
+   ["Security check", "فحص الأمان"],
+   ["NEXUS checks this PC by itself and changes nothing. The most important findings:", "يفحص NEXUS هذا الجهاز وحده ولا يغيّر شيئًا. أهم ما وُجد:"],
+   ["The full list is under {Security Center}. The first check can take a minute.", "القائمة الكاملة تحت {Security Center}. وقد يستغرق الفحص الأول دقيقة."]
+  ],
+  "5": [
+   ["Ready", "جاهز"],
+   ["NEXUS keeps running next to the clock when you close the window.", "يبقى NEXUS يعمل بجانب الساعة عندما تغلق النافذة."],
+   ["F1 explains the page that is open.", "F1 يشرح الصفحة المفتوحة."],
+   ["Ctrl+K finds every page and every setting.", "Ctrl+K يجد كل صفحة وكل إعداد."],
+   ["Changes that can cut your connection always show their effects first.", "التغييرات التي قد تقطع اتصالك تعرض أثرها أولًا دائمًا."],
+   ["{Settings} → {Help and repair} shows this introduction again.", "{Settings} ← {Help and repair} يعرض هذه المقدمة من جديد."]
+  ]
+ }
+}

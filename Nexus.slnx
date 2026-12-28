@@ -25,6 +25,9 @@
     <Project Path="tests/Nexus.SystemTests/Nexus.SystemTests.csproj">
       <Platform Project="x64" />
     </Project>
+    <Project Path="tests/Nexus.UiTests/Nexus.UiTests.csproj">
+      <Platform Project="x64" />
+    </Project>
     <Project Path="tests/Nexus.Tests/Nexus.Tests.csproj">
       <Platform Project="x64" />
     </Project>

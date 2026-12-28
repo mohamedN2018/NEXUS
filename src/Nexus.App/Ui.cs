@@ -37,12 +37,12 @@ public static class Ui
         string[] u = ["B", "KB", "MB", "GB", "TB"];
         int i = 0;
         while (v >= 1000 && i < u.Length - 1) { v /= 1024; i++; }
-        return string.Create(CultureInfo.InvariantCulture, $"{(i == 0 ? v.ToString("0", CultureInfo.InvariantCulture) : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.InvariantCulture))} {u[i]}");
+        return Loc.Ltr($"{v.ToString(i > 0 && v < 10 ? "0.0" : "0", CultureInfo.InvariantCulture)} {u[i]}");
     }
-    public static string Rate(double? bitsPerSecond) => bitsPerSecond is { } b ? Bytes(b / 8) + "/s" : "—";
+    public static string Rate(double? bitsPerSecond) => bitsPerSecond is { } b ? Loc.Ltr(Bytes(b / 8).Trim(Loc.LeftToRight) + "/s") : "—";
     /// <summary>Line and limit speeds are sold and set in megabits, so they are shown that way.</summary>
-    public static string Mbit(double bps) => (bps / 1e6).ToString(bps < 1e7 ? "0.##" : bps < 1e8 ? "0.#" : "0", CultureInfo.InvariantCulture) + " Mbit/s";
-    public static string Ms(double? ms) => ms is { } v ? v.ToString("0", CultureInfo.InvariantCulture) + " ms" : "—";
+    public static string Mbit(double bps) => Loc.Ltr((bps / 1e6).ToString(bps < 1e7 ? "0.##" : bps < 1e8 ? "0.#" : "0", CultureInfo.InvariantCulture) + " Mbit/s");
+    public static string Ms(double? ms) => ms is { } v ? Loc.Ltr(v.ToString("0", CultureInfo.InvariantCulture) + " ms") : "—";
     public static Brush Brush(string key) => (Brush)System.Windows.Application.Current.Resources[key];
 
     /// <summary>Writes JSON, or CSV that spreadsheet programs cannot mistake for formulas.</summary>
@@ -75,7 +75,7 @@ public sealed class FormatConverter : IValueConverter
         double? n = v is IConvertible and not string and not bool and not Enum ? System.Convert.ToDouble(v, CultureInfo.InvariantCulture) : null;
         return (string?)p switch
         {
-            "bytes" => Ui.Bytes(n), "rate" => Ui.Rate(n), "ms" => Ui.Ms(n), "lat" => n is { } l && l < 10 ? l.ToString("0.0", CultureInfo.InvariantCulture) + " ms" : Ui.Ms(n),
+            "bytes" => Ui.Bytes(n), "rate" => Ui.Rate(n), "ms" => Ui.Ms(n), "lat" => n is { } l && l < 10 ? Loc.Ltr(l.ToString("0.0", CultureInfo.InvariantCulture) + " ms") : Ui.Ms(n),
             "pct" => n is { } x ? x.ToString("0.#", CultureInfo.InvariantCulture) + "%" : "—",
             "time" => v is DateTimeOffset d ? d.LocalDateTime.ToString(d.LocalDateTime.Date == DateTime.Today ? "HH:mm:ss" : "MM-dd HH:mm", CultureInfo.InvariantCulture) : "—",
             "file" => v is string f ? Path.GetFileName(f) : "—",
@@ -95,6 +95,9 @@ public sealed class FormatConverter : IValueConverter
             "vis" => v is null or false or "" or 0 ? Visibility.Collapsed : Visibility.Visible,
             "invis" => v is null or false or "" or 0 ? Visibility.Visible : Visibility.Collapsed,
             "not" => v is not true,
+            "has" => v is not null,
+            // A shield with a check, with an exclamation mark, or empty.
+            "shield" => v switch { true => "\uEA18", false => "\uE7BA", _ => "\uE7B3" },
             "country" => Place(v as GeoInfo ?? GeoIp.Default.Find(v as string)),
             "owner" => (v as GeoInfo ?? GeoIp.Default.Find(v as string))?.Owner ?? "—",
             "result" when v is BrowserRequest q => q.FromCache ? Loc.T("Cached") : q.Error ?? q.Status?.ToString(CultureInfo.InvariantCulture) ?? "—",

@@ -32,6 +32,10 @@ public static class Loc
     /// <summary>A text, or data such as "Ollama (11434)". Data keeps its left-to-right order inside the Arabic layout.</summary>
     public static string Data(string text) => T(text) is var t && IsArabic && t == text && text.Length > 0 && char.IsAscii(text[0]) ? "\u200E" + text + "\u200E" : t;
 
+    public const char LeftToRight = '\u200E';
+    /// <summary>A number with a Latin unit keeps its order inside an Arabic sentence: "231 KB", not "KB 231".</summary>
+    public static string Ltr(string text) => IsArabic ? LeftToRight + text + LeftToRight : text;
+
     /// <summary>Readable name of an enum value in the current language.</summary>
     public static string Name(Enum e) => T((e, e.ToString()) switch
     {

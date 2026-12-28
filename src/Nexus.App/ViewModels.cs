@@ -30,17 +30,20 @@ public abstract partial class PageVm(ShellVm shell, string title, string glyph) 
         (Busy, Error, Info) = (true, null, null);
         try { await work(); if (done is not null) Info = Loc.T(done); }
         catch (NexusException e) { Error = e.Message; }
+        catch (OperationCanceledException) { } // The user said no.
         finally { Busy = false; }
     }
 
-    protected static bool Confirm(string text) => MessageBox.Show(System.Windows.Application.Current.MainWindow!, Loc.T(text), "NEXUS", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No, Loc.IsArabic ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : 0) == MessageBoxResult.Yes;
+    protected Task<bool> Confirm(string text) => shell.AskAsync(new ConfirmVm(Loc.T("Please confirm"), Loc.T(text), [], [], Loc.T("Continue")));
+    /// <summary>Shows the effects of a change first. <paramref name="cuts"/>: it cuts the connections that are open now.</summary>
+    protected Task<bool> Preview(string id, bool cuts = false, params string[] facts) => shell.PreviewAsync(id, cuts, facts);
     protected static string? PickFolder() { var d = new Microsoft.Win32.OpenFolderDialog(); return d.ShowDialog() == true ? d.FolderName : null; }
     /// <summary>Drivers are installed only after an explicit yes, asked once.</summary>
     protected async Task<bool> DriverConsent()
     {
         var s = await Api.GetAsync<NexusSettings>("settings");
         if (s.DriverConsent) return true;
-        if (!Confirm("Tunnels need a virtual network adapter.\n\nNEXUS uses the official drivers signed by WireGuard LLC (Wintun and WireGuardNT). Windows installs them the first time a tunnel starts, and the NEXUS uninstaller removes them.\n\nAllow driver installation?")) return false;
+        if (!await Confirm("Tunnels need a virtual network adapter.\n\nNEXUS uses the official drivers signed by WireGuard LLC (Wintun and WireGuardNT). Windows installs them the first time a tunnel starts, and the NEXUS uninstaller removes them.\n\nAllow driver installation?")) return false;
         await Api.DoAsync("settings.save", s with { DriverConsent = true });
         return true;
     }
@@ -63,7 +66,16 @@ public sealed partial class DashboardVm(ShellVm s) : PageVm(s, "Dashboard", "\uE
         TopApps.Clear();
         foreach (var a in apps) TopApps.Add(new(a));
         Events = await Api.GetAsync<List<Notification>>("history.notifications", new LimitRequest(6));
+        var x = await Api.GetAsync<SecurityStatus>("security");
+        int bad = x.Checks.Count(c => c.Level == CheckLevel.Warning) + x.Alerts.Count(a => !a.Known), tips = x.Checks.Count(c => c.Level == CheckLevel.Advice);
+        Problems = x.ScannedAt is null ? null : bad == 0;
+        SecurityTitle = x.ScannedAt is null ? Loc.T("Security: checking…") : bad == 0 ? Loc.T("No security problems found") : Loc.T("Security problems: {0}").Replace("{0}", bad.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        SecurityNote = x.ScannedAt is null ? "" : x.Checks.FirstOrDefault(c => c.Level == CheckLevel.Warning) is { } first ? Loc.T(first.Title) : tips > 0 ? Loc.T("Tips to improve: {0}").Replace("{0}", tips.ToString(System.Globalization.CultureInfo.InvariantCulture)) : Loc.T("NEXUS checks this PC by itself.");
     }
+    /// <summary>True: none. False: some. Null: not checked yet.</summary>
+    [ObservableProperty] bool? _problems;
+    [ObservableProperty] string _securityTitle = "", _securityNote = "";
+    [RelayCommand] void OpenPage(string page) => Shell.OpenPage(int.Parse(page, System.Globalization.CultureInfo.InvariantCulture));
     [RelayCommand] Task RefreshIp() => Run(async () => { if (await Api.GetAsync<string?>("publicip.refresh") is null) throw new NexusException(Loc.T("The public address could not be read.")); });
 }
 
@@ -80,7 +92,7 @@ public sealed partial class MonitorVm : PageVm
     public override Task LoadAsync() => TickAsync();
     public override async Task TickAsync() { if (!Paused) _rows.Sync(await Api.GetAsync<List<ConnectionInfo>>("connections"), c => (c.Protocol, c.LocalAddress, c.LocalPort, c.RemoteAddress, c.RemotePort, c.ProcessId)); }
     [RelayCommand] void Export() { if (Exporter.Connections("connections", _rows.Select(r => r.Data))) Info = Loc.T("Exported."); }
-    [RelayCommand] Task BlockApp() => Run(async () => { if (Selected?.Data.ExecutablePath is { } p && Confirm("Block this application from using the network?")) await Api.DoAsync("app.access", new SetAccessRequest(p, AppAccess.Blocked, null)); });
+    [RelayCommand] Task BlockApp() => Run(async () => { if (Selected?.Data.ExecutablePath is { } p && await Preview("app.block", false, System.IO.Path.GetFileName(p))) await Api.DoAsync("app.access", new SetAccessRequest(p, AppAccess.Blocked, null)); });
 }
 
 static class Exporter
@@ -106,7 +118,7 @@ public sealed partial class AppsVm : PageVm
         await TickAsync();
     });
     [RelayCommand] Task Allow() => Set(AppAccess.Allowed);
-    [RelayCommand] Task Block() => Set(AppAccess.Blocked);
+    [RelayCommand] async Task Block() { if (Selected?.Data.ExecutablePath is not { } p || await Preview("app.block", false, System.IO.Path.GetFileName(p))) await Set(AppAccess.Blocked); }
     [RelayCommand] Task Pause(string minutes) => Set(AppAccess.Paused, int.Parse(minutes));
     [RelayCommand] void Limit() { if (Selected?.Data.ExecutablePath is { } p) Shell.LimitProgram(p); else Error = Loc.T("Select an application with a known file path."); }
 }
@@ -153,7 +165,13 @@ public sealed partial class SmartVm(ShellVm s) : PageVm(s, "Smart Connectivity",
     [RelayCommand] Task Revert(SiteOverride o) => Run(async () => { await Api.DoAsync("override.revert", new HostRequest(o.Host)); await LoadAsync(); }, "The original connection was restored.");
 }
 
-public sealed record ModeInfo(PrivacyMode Mode, string Name, string Summary);
+public sealed partial class ModeInfo(PrivacyMode mode, string name, string summary) : ObservableObject
+{
+    public PrivacyMode Mode => mode;
+    public string Name => name;
+    public string Summary => summary;
+    [ObservableProperty] bool _inUse;
+}
 public sealed record VisibilityRow(string Who, string Standard, string PrivateDns, string Tunnel);
 
 public sealed partial class VpnVm(ShellVm s) : PageVm(s, "Local VPN", "\uE705")
@@ -205,18 +223,21 @@ public sealed partial class VpnVm(ShellVm s) : PageVm(s, "Local VPN", "\uE705")
         return true;
     }
 
+    partial void OnSettingsChanged(NexusSettings value) { foreach (var m in Modes) m.InUse = m.Mode == value.Mode; }
     [RelayCommand] Task SetMode(PrivacyMode m) => Run(async () =>
     {
         if (m is PrivacyMode.Tunnel or PrivacyMode.MaximumPrivacy)
         {
             if (Selected is null) throw new NexusException(T("This mode needs a real tunnel. Add a WireGuard or proxy profile under Local VPN and select it first."));
-            if (!await Consent()) return;
+            if (!await Preview(m == PrivacyMode.Tunnel ? "mode.tunnel" : "mode.max", true, Selected.Data.Name) || !await Consent()) return;
             if (Settings.ActiveProfileId != Selected.Data.Id) await Api.DoAsync("settings.save", Settings with { ActiveProfileId = Selected.Data.Id }, 90);
         }
+        else if (m != Settings.Mode && !await Preview(m == PrivacyMode.PrivateDns ? "mode.dns" : "mode.standard", Settings.Mode is PrivacyMode.Tunnel or PrivacyMode.MaximumPrivacy)) return;
         await Api.DoAsync("mode.set", new SetModeRequest(m), 90);
         await LoadAsync();
-    }, "Done.");
-    [RelayCommand] Task ToggleKillSwitch() => Save(Settings with { KillSwitch = !Settings.KillSwitch });
+        Info = T("Done.");
+    });
+    [RelayCommand] async Task ToggleKillSwitch() { if (Settings.KillSwitch || await Preview("killswitch")) await Save(Settings with { KillSwitch = !Settings.KillSwitch }); else OnPropertyChanged(nameof(Settings)); }
     [RelayCommand] Task ToggleLan() => Save(Settings with { KillSwitchAllowLan = !Settings.KillSwitchAllowLan });
     [RelayCommand] Task Import() => Run(async () =>
     {
@@ -237,7 +258,7 @@ public sealed partial class VpnVm(ShellVm s) : PageVm(s, "Local VPN", "\uE705")
         if (Selected is null || (Selected.Data.Kind == ProfileKind.WireGuard && !await Consent())) return;
         try { Info = $"{T("The tunnel answers.")} {Ui.Ms(await Api.GetAsync<double>("profile.test", new IdRequest(Selected.Data.Id)))}"; } finally { await LoadAsync(); }
     });
-    [RelayCommand] Task Delete() => Run(async () => { if (Selected is null || !Confirm("Delete this profile and its stored keys?")) return; await Api.DoAsync("profile.delete", new IdRequest(Selected.Data.Id)); Selected = null; await LoadAsync(); });
+    [RelayCommand] Task Delete() => Run(async () => { if (Selected is null || !await Confirm("Delete this profile and its stored keys?")) return; await Api.DoAsync("profile.delete", new IdRequest(Selected.Data.Id)); Selected = null; await LoadAsync(); });
     [RelayCommand] void PickApp() { if (PickExe() is { } p) RulePattern = p; }
     [RelayCommand] Task AddRule() => Run(async () =>
     {
@@ -259,10 +280,22 @@ public sealed partial class DnsVm(ShellVm s) : PageVm(s, "DNS Protection", "\uEA
     public ResolverKind[] Kinds { get; } = [ResolverKind.DnsOverHttps, ResolverKind.DnsOverTls];
     public override async Task LoadAsync() => Settings = await Api.GetAsync<NexusSettings>("settings");
     Task Save(NexusSettings s) => Run(async () => { try { await Api.DoAsync("settings.save", s, 90); } finally { await LoadAsync(); } }, "Saved.");
-    [RelayCommand] Task Toggle() => Run(async () => { await Api.DoAsync("mode.set", new SetModeRequest(Settings.Mode == PrivacyMode.Standard ? PrivacyMode.PrivateDns : PrivacyMode.Standard), 90); await LoadAsync(); });
+    /// <summary>The tunnel modes contain private DNS, so they are left on the page of the modes.</summary>
+    public bool IsOff => Settings.Mode == PrivacyMode.Standard;
+    public bool IsOn => Settings.Mode == PrivacyMode.PrivateDns;
+    public bool InTunnel => !IsOff && !IsOn;
+    partial void OnSettingsChanged(NexusSettings value) { foreach (var p in new[] { nameof(IsOff), nameof(IsOn), nameof(InTunnel) }) OnPropertyChanged(p); }
+    [RelayCommand] void OpenModes() => Shell.OpenPage(5);
+    [RelayCommand] Task Toggle() => Run(async () =>
+    {
+        var next = IsOff ? PrivacyMode.PrivateDns : PrivacyMode.Standard;
+        if (!await Preview(IsOff ? "mode.dns" : "mode.standard")) return;
+        await Api.DoAsync("mode.set", new SetModeRequest(next), 90);
+        await LoadAsync();
+    });
     [RelayCommand] Task Prefer(string id) => Save(Settings with { ResolverOrder = [id, .. Settings.ResolverOrder.Where(x => x != id)] });
     [RelayCommand] Task Disable(string id) => Save(Settings with { ResolverOrder = [.. Settings.ResolverOrder.Where(x => x != id)] });
-    [RelayCommand] Task TogglePlain() => Save(Settings with { AllowPlainDnsFallback = !Settings.AllowPlainDnsFallback });
+    [RelayCommand] async Task TogglePlain() { if (!await Preview(Settings.AllowPlainDnsFallback ? "plaindns.off" : "plaindns.on")) { OnPropertyChanged(nameof(Settings)); return; } await Save(Settings with { AllowPlainDnsFallback = !Settings.AllowPlainDnsFallback }); }
     [RelayCommand] Task Health() => Run(() => Api.DoAsync("dns.health"), "All providers were tested.");
     [RelayCommand] Task Flush() => Run(() => Api.DoAsync("dns.flush"), "The DNS cache was cleared.");
     [RelayCommand] Task TestLeaks() => Run(async () => Leaks = await Api.GetAsync<LeakReport>("leaks.test"));
@@ -318,7 +351,7 @@ public sealed partial class FirewallVm(ShellVm s) : PageVm(s, "Firewall", "\uE78
     [RelayCommand] Task TogglePolicy() => Run(async () =>
     {
         if (Settings.FirewallPolicy == FirewallPolicy.AllowlistOnly) await Api.DoAsync("settings.save", Settings with { FirewallPolicy = FirewallPolicy.AllowByDefault });
-        else if (Confirm("In allowlist mode only listed applications can connect. Applications that are online now will be added to the list. Continue?"))
+        else if (await Preview("allowlist"))
         {
             var online = (await Api.GetAsync<List<AppTraffic>>("apps")).Select(a => a.ExecutablePath).OfType<string>();
             await Api.DoAsync("settings.save", Settings with { FirewallPolicy = FirewallPolicy.AllowlistOnly, AllowedApps = [.. Settings.AllowedApps.Union(online, StringComparer.OrdinalIgnoreCase)] });
@@ -344,7 +377,7 @@ public sealed partial class LanVm(ShellVm s) : PageVm(s, "LAN Devices", "\uE968"
     }
     [RelayCommand] Task Scan() => Run(async () =>
     {
-        if (!Shell.LanConfirmed && !Confirm("NEXUS will send ARP and name queries to every address in this network. Only scan networks you own or are allowed to manage. Continue?")) return;
+        if (!Shell.LanConfirmed && !await Confirm("NEXUS will send ARP and name queries to every address in this network. Only scan networks you own or are allowed to manage. Continue?")) return;
         Shell.LanConfirmed = true;
         Rows.Sync(await Api.GetAsync<List<LanDevice>>("lan.scan", new LanScanRequest(Subnet?.Cidr), 120), d => d.MacAddress ?? d.IpAddress);
         Info = $"{Rows.Count(r => r.Data.IsOnline)} {Loc.T("devices online")}";
@@ -389,36 +422,4 @@ public sealed partial class HistoryVm(ShellVm s) : PageVm(s, "History", "\uE81C"
         };
         if (ok) Info = Loc.T("Exported.");
     }
-}
-
-public sealed partial class SettingsVm(ShellVm s) : PageVm(s, "Settings", "\uE713")
-{
-    [ObservableProperty] bool _arabic = Loc.IsArabic, _light = s.Prefs.Light, _startWithWindows = Startup.Enabled;
-    [ObservableProperty] bool _logDns, _keepHistory, _notifyApps, _notifySites, _showIp, _autoFix, _autoRestore, _lock;
-    [ObservableProperty] int _historyDays, _intervalMs, _slowMs;
-    public int[] Intervals { get; } = [500, 1000, 2000, 5000];
-    /// <summary>Starting with Windows and asking for rights at every change make no sense for the portable copy, which asks once at its start.</summary>
-    public bool Installed => !Portable.Active;
-    public string DataNote => Portable.Active ? Loc.T("NEXUS has no telemetry and no account. All data stays in the folder Data next to NEXUS.") : Loc.T("NEXUS has no telemetry and no account. All data stays in C:\\ProgramData\\NEXUS on this PC.");
-    NexusSettings _s = new();
-    public override async Task LoadAsync()
-    {
-        _s = await Api.GetAsync<NexusSettings>("settings");
-        (LogDns, KeepHistory, NotifyApps, NotifySites, ShowIp, AutoFix, AutoRestore, Lock) = (_s.LogDnsQueries, _s.KeepConnectionHistory, _s.NotifyNewApps, _s.NotifySites, _s.ShowPublicIp, _s.AutoFixSites, _s.AutoRestoreRoutes, _s.RequireElevationForChanges);
-        (HistoryDays, IntervalMs, SlowMs) = (_s.HistoryDays, _s.MonitorIntervalMs, _s.SlowSiteMs);
-    }
-    partial void OnArabicChanged(bool value) => Shell.SetLook(value, Light);
-    partial void OnLightChanged(bool value) => Shell.SetLook(Arabic, value);
-    partial void OnStartWithWindowsChanged(bool value) => Startup.Enabled = value;
-    [RelayCommand] Task Save() => Run(async () =>
-    {
-        // Read first: other pages may have changed settings since this page was opened.
-        var now = await Api.GetAsync<NexusSettings>("settings");
-        await Api.DoAsync("settings.save", now with
-        {
-            LogDnsQueries = LogDns, KeepConnectionHistory = KeepHistory, NotifyNewApps = NotifyApps, NotifySites = NotifySites, ShowPublicIp = ShowIp, AutoFixSites = AutoFix, AutoRestoreRoutes = AutoRestore,
-            RequireElevationForChanges = Lock, HistoryDays = HistoryDays, MonitorIntervalMs = IntervalMs, SlowSiteMs = SlowMs,
-        }, 90);
-    }, "Saved.");
-    [RelayCommand] Task RestoreNetwork() => Run(async () => { if (Confirm("Turn off tunnels, private DNS, speed limits, VPN-only programs and routing rules, and restore the original Windows network settings?")) await Api.DoAsync("network.restore"); }, "Done.");
 }

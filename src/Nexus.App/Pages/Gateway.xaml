@@ -4,7 +4,7 @@
   </ResourceDictionary.MergedDictionaries>
   <DataTemplate DataType="{x:Type l:GatewayVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}" Visibility="{Binding Enrolled, Converter={StaticResource F}, ConverterParameter=gone}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Register this PC'}"/>
@@ -59,7 +59,7 @@
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
                 <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.Name}" SortMemberPath="Data.Name" Width="*" MinWidth="130" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Region'}" Binding="{Binding Data.Region, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Region" Width="140" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Region'}" l:Table.Drop="3" Binding="{Binding Data.Region, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Region" Width="140" ElementStyle="{StaticResource Cell}"/>
                 <DataGridTextColumn Header="{l:T 'Delay'}" Binding="{Binding Data.DelayMs, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.DelayMs" Width="100" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTemplateColumn Width="Auto">
                   <DataGridTemplateColumn.CellTemplate>
@@ -82,7 +82,7 @@
   </DataTemplate>
   <DataTemplate DataType="{x:Type l:VpnDevicesVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}" Visibility="{Binding AdminPanel, Converter={StaticResource F}, ConverterParameter=invis}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Manage a panel from here'}"/>
@@ -103,7 +103,7 @@
             <TextBlock Foreground="{DynamicResource NxMuted}" Text="{l:T 'No devices yet. Create a code and enter it in NEXUS on the other PC.'}" Visibility="{Binding Devices.Count, Converter={StaticResource F}, ConverterParameter=invis}"/>
             <DataGrid ItemsSource="{Binding Devices}" MaxHeight="420" Margin="0,8,0,0" Visibility="{Binding Devices.Count, Converter={StaticResource F}, ConverterParameter=vis}">
               <DataGrid.Columns>
-                <DataGridTemplateColumn Header="{l:T 'State'}" SortMemberPath="Data.Status" Width="165">
+                <DataGridTemplateColumn Header="{l:T 'State'}" l:Table.Drop="4" SortMemberPath="Data.Status" Width="165">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
@@ -114,11 +114,11 @@
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
                 <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.Name}" SortMemberPath="Data.Name" Width="*" MinWidth="90" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Account'}" Binding="{Binding Data.AccountName}" SortMemberPath="Data.AccountName" Width="80" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Gateway'}" Binding="{Binding Data.Gateway, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Gateway" Width="80" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Last connection'}" Binding="{Binding Data.LastHandshake, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastHandshake" Width="115" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Down this month'}" Binding="{Binding Data.MonthDown, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.MonthDown" Width="125" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Up this month'}" Binding="{Binding Data.MonthUp, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.MonthUp" Width="108" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Account'}" l:Table.Drop="2" Binding="{Binding Data.AccountName}" SortMemberPath="Data.AccountName" Width="80" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Gateway'}" l:Table.Drop="3" Binding="{Binding Data.Gateway, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Gateway" Width="80" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Last connection'}" l:Table.Drop="4" Binding="{Binding Data.LastHandshake, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastHandshake" Width="115" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Down this month'}" l:Table.Drop="2" Binding="{Binding Data.MonthDown, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.MonthDown" Width="125" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Up this month'}" l:Table.Drop="3" Binding="{Binding Data.MonthUp, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.MonthUp" Width="108" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTemplateColumn Width="195">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
@@ -151,13 +151,13 @@
         <Border Style="{StaticResource Card}" Visibility="{Binding Accounts.Count, Converter={StaticResource F}, ConverterParameter=vis}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Accounts'}"/>
-            <DataGrid ItemsSource="{Binding Accounts}" MaxHeight="260">
+            <DataGrid l:Table.Empty="{l:T 'The panel has no accounts yet.'}" ItemsSource="{Binding Accounts}" MaxHeight="260">
               <DataGrid.Columns>
                 <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.Name}" SortMemberPath="Data.Name" Width="*" MinWidth="120" ElementStyle="{StaticResource Cell}"/>
                 <DataGridTextColumn Header="{l:T 'Used'}" Binding="{Binding Data.Used, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.Used" Width="120" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTextColumn Header="{l:T 'Allowance'}" Binding="{Binding Data.Limit, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.Limit" Width="120" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTextColumn Header="{l:T 'Used up'}" Binding="{Binding Data.UsedUp, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.UsedUp" Width="100" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Most devices'}" Binding="{Binding Data.MaxDevices}" SortMemberPath="Data.MaxDevices" Width="170" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Most devices'}" l:Table.Drop="4" Binding="{Binding Data.MaxDevices}" SortMemberPath="Data.MaxDevices" Width="170" ElementStyle="{StaticResource Ltr}"/>
               </DataGrid.Columns>
             </DataGrid>
           </StackPanel>
@@ -178,9 +178,9 @@
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
                 <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.Name}" SortMemberPath="Data.Name" Width="*" MinWidth="120" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Region'}" Binding="{Binding Data.Region, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Region" Width="140" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Region'}" l:Table.Drop="3" Binding="{Binding Data.Region, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Region" Width="140" ElementStyle="{StaticResource Cell}"/>
                 <DataGridTextColumn Header="{l:T 'Address'}" Binding="{Binding Data.Endpoint}" SortMemberPath="Data.Endpoint" Width="220" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Last contact'}" Binding="{Binding Data.LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSeen" Width="120" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Last contact'}" l:Table.Drop="4" Binding="{Binding Data.LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSeen" Width="120" ElementStyle="{StaticResource Cell}"/>
               </DataGrid.Columns>
             </DataGrid>
           </StackPanel>

@@ -36,7 +36,9 @@ public sealed class NexusClient(string pipeName, bool allowOwnUser = false) : ID
                 // Identification: the service may check who we are, but can never act as this user.
                 using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
                 await pipe.ConnectAsync(3000, _stop.Token);
-                if (Impostor = !ServicePipe.IsTrusted(pipe, allowOwnUser)) throw new IOException("The owner of the pipe is not the service.");
+                bool impostor = !ServicePipe.IsTrusted(pipe, allowOwnUser);
+                if (impostor != Impostor) { Impostor = impostor; ConnectionChanged?.Invoke(false); }
+                if (impostor) throw new IOException("The owner of the pipe is not the service.");
                 _pipe = pipe;
                 var reader = ReadLoopAsync(pipe);
                 await SendAsync("subscribe", null, TimeSpan.FromSeconds(10));

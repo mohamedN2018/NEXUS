@@ -41,7 +41,7 @@ public sealed partial class SecurityVm(ShellVm s) : PageVm(s, "Security status",
     public ObservableCollection<Row<SecurityCheck>> Checks { get; } = [];
     public ObservableCollection<Row<SecurityAlert>> Alerts { get; } = [];
     [ObservableProperty] Row<SecurityAlert>? _selected;
-    [ObservableProperty] string _summary = "";
+    [ObservableProperty] string _summary = Loc.T("Loading…");
     [ObservableProperty] bool _showKnown;
 
     public override Task LoadAsync() => TickAsync();
@@ -67,7 +67,7 @@ public sealed partial class SecurityVm(ShellVm s) : PageVm(s, "Security status",
     {
         var a = Picked;
         if (a.Kind == AlertKind.DangerousSite) throw new NexusException(Loc.T("This site is already blocked."));
-        if (!Confirm("Block this program from the network? You can allow it again under Applications.")) return;
+        if (!await Preview("app.block", false, Path.GetFileName(a.Subject))) return;
         await Api.DoAsync("app.access", new SetAccessRequest(a.Subject, AppAccess.Blocked, null));
         Info = Loc.T("Saved.");
     });
@@ -111,7 +111,7 @@ public sealed partial class BlocklistVm(ShellVm s) : PageVm(s, "Blocklists", "\u
     [RelayCommand] Task Toggle(BlocklistStatus l) => Run(async () =>
     {
         var cur = (await Api.GetAsync<SecurityStatus>("security")).Blocklist;
-        if (!l.On && !Confirm("NEXUS downloads this public list from GitHub now and once a day. GitHub sees your address, but not which sites you open: those are compared on this PC only.\n\nTurn the list on?")) { await TickAsync(); return; }
+        if (!l.On && !await Preview("blocklist", false, Loc.T(l.Name))) { await TickAsync(); return; }
         await Save(cur with { Lists = l.On ? [.. cur.Lists.Where(x => x != l.Id)] : [.. cur.Lists, l.Id] });
     });
     [RelayCommand] Task UpdateLists() => Run(async () => { await Api.GetAsync<SecurityStatus>("security.lists.update", null, 150); await TickAsync(); });

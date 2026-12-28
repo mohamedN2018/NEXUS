@@ -13,7 +13,7 @@ public class TranslationTests
     static readonly HashSet<string> Same = ["DNS", "NEXUS", "WireGuard", "العربية (Arabic)"];
 
     static IEnumerable<string> Files(string folder, string pattern) => Directory.EnumerateFiles(folder, pattern, SearchOption.AllDirectories).Where(f => !f.Contains(@"\obj\") && !f.Contains(@"\bin\"));
-    static List<string> Missing(IEnumerable<string> used) => [.. used.Distinct().Where(u => !Same.Contains(u) && !char.IsLower(u[0]) && !Arabic.ContainsKey(u)).Order(StringComparer.Ordinal)];
+    static List<string> Missing(IEnumerable<string> used) => [.. used.Distinct().Where(u => !Same.Contains(u) && (!char.IsLower(u[0]) || u.Contains(' ')) && !Arabic.ContainsKey(u)).Order(StringComparer.Ordinal)];
 
     /// <summary>Messages that the service sends as they are. Texts with values in them are matched by template and checked by hand.</summary>
     [Fact]
@@ -27,6 +27,52 @@ public class TranslationTests
         { var m = Missing(used); Assert.True(m.Count == 0, "Not translated:\n" + string.Join("\n", m)); }
     }
 
+    /// <summary>All plain texts up to the closing bracket, so that both texts of T(x ? "On" : "Off") are found.</summary>
+    static IEnumerable<string> Literals(string code, int at)
+    {
+        for (int depth = 1; at < code.Length && depth > 0; at++)
+            if (code[at] == '(') depth++;
+            else if (code[at] == ')') depth--;
+            else if (code[at] == '"')
+            {
+                var m = new Regex(@"\G""((?:[^""\\]|\\.)*)""").Match(code, at);
+                if (!m.Success) yield break;
+                if (depth == 1 && code[at - 1] is not ('$' or '@') && m.Groups[1].Length > 0) yield return Regex.Unescape(m.Groups[1].Value);
+                at += m.Length - 1;
+            }
+    }
+
+    /// <summary>The explanations stand in both languages in one file. A name in curly brackets is a label of the interface.</summary>
+    [Fact]
+    public void Every_explanation_is_complete()
+    {
+        var guide = JsonDocument.Parse(File.ReadAllText(Path.Combine(App(), "Assets", "guide.json"))).RootElement;
+        string[][] Texts(string part, string id) => [.. guide.GetProperty(part).GetProperty(id).EnumerateArray().Select(p => new[] { p[0].GetString()!, p[1].GetString()! })];
+        string code = string.Join("\n", Files(App(), "*.cs").Select(File.ReadAllText));
+        var wrong = new List<string>();
+        foreach (var part in guide.EnumerateObject())
+            foreach (var entry in part.Value.EnumerateObject())
+            {
+                string where = part.Name + "/" + entry.Name;
+                var texts = Texts(part.Name, entry.Name);
+                int expected = part.Name switch { "pages" => 10, "impacts" => 9, "settings" => 3, _ => texts.Length };
+                if (texts.Length != expected) wrong.Add($"{where}: {texts.Length} texts");
+                for (int i = 0; i < texts.Length; i++)
+                {
+                    if (texts[i][0].Length == 0 != (texts[i][1].Length == 0)) wrong.Add($"{where}: text {i} stands in one language only");
+                    foreach (Match m in Regex.Matches(texts[i][0] + texts[i][1], @"\{([^{}]+)\}")) if (!Arabic.ContainsKey(m.Groups[1].Value) && !Same.Contains(m.Groups[1].Value)) wrong.Add($"{where}: no label \"{m.Groups[1].Value}\"");
+                    static IEnumerable<string> Labels(string t) => Regex.Matches(t, @"\{([^{}]+)\}").Select(m => m.Value);
+                    if (Labels(texts[i][0]).Except(Labels(texts[i][1])).Any()) wrong.Add($"{where}: text {i} leaves out a label in Arabic");
+                    // An answer may be missing, but not the name, the description, or what a page is for.
+                    if (texts[i][0].Length == 0 && (i < 2 || part.Name is "questions" or "welcome")) wrong.Add($"{where}: text {i} is empty");
+                }
+                if (part.Name is "impacts" or "settings" && !code.Contains($"\"{entry.Name}\"")) wrong.Add($"{where}: not used");
+            }
+        foreach (Match m in Regex.Matches(code, @"class (\w+)Vm(?:\([^)]*\))? : PageVm")) if (!guide.GetProperty("pages").TryGetProperty(m.Groups[1].Value, out _)) wrong.Add($"pages/{m.Groups[1].Value}: missing");
+        foreach (Match m in Regex.Matches(code, @"Preview\(""([^""]+)""")) if (!guide.GetProperty("impacts").TryGetProperty(m.Groups[1].Value, out _)) wrong.Add($"impacts/{m.Groups[1].Value}: missing");
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+    }
+
     [Fact]
     public void Every_interface_text_is_translated()
     {
@@ -34,7 +80,13 @@ public class TranslationTests
         foreach (var f in Files(App(), "*.xaml"))
             foreach (Match m in Regex.Matches(File.ReadAllText(f), @"\{l:T '((?:[^'\\]|\\.)*)'\}")) used.Add(System.Net.WebUtility.HtmlDecode(m.Groups[1].Value).Replace("\\'", "'").Replace("\\\\", "\\"));
         foreach (var f in Files(App(), "*.cs"))
-            foreach (Match m in Regex.Matches(File.ReadAllText(f), @"(?:Loc\.T|\bT|Confirm|Bad)\(""((?:[^""\\]|\\.)*)""\)|PageVm\(s, ""([^""]+)""|SectionVm\(""([^""]+)""|, _\) => ""([^""]+)"",|: base\(s, ""([^""]+)""|, ""([A-Z][^""]*\.)""\);")) used.Add(Regex.Unescape(m.Groups.Values.Skip(1).First(g => g.Success).Value));
+        {
+            string text = File.ReadAllText(f);
+            foreach (Match m in Regex.Matches(text, @"PageVm\(s, ""([^""]+)""|, _\) => ""([^""]+)"",|: base\(s, ""([^""]+)""|, ""([A-Z][^""]*\.)""\);|LinkSetting\([^""]*""[^""]*"", \w+, \w+, ""([^""]+)""|NumberSetting\([^""]*""[^""]*"", \w+, \w+, [\w.]+, ""([^""]+)""")) used.Add(Regex.Unescape(m.Groups.Values.Skip(1).First(g => g.Success).Value));
+            foreach (Match m in Regex.Matches(text, @"SectionVm\(""([^""]+)"", ""([^""]+)""")) { used.Add(m.Groups[1].Value); used.Add(m.Groups[2].Value); }
+            foreach (Match m in Regex.Matches(text, @"(?:Loc\.T|\bT|Confirm|Bad)\(")) used.UnionWith(Literals(text, m.Index + m.Length));
+        }
+        used.UnionWith(["Basic", "Advanced", "Expert", "Open"]); // From an enum, and from a function that makes several rows.
         Assert.True(used.Count > 150);
         { var m = Missing(used); Assert.True(m.Count == 0, "Not translated:\n" + string.Join("\n", m)); }
     }
@@ -70,5 +122,18 @@ public class TranslationTests
         static string Marks(string s) => string.Join(",", Regex.Matches(s, @"\{\d\}").Select(m => m.Value).Order());
         var wrong = Arabic.Where(p => Marks(p.Key) != Marks(p.Value)).Select(p => p.Key).ToList();
         Assert.Empty(wrong);
+    }
+
+    /// <summary>A leftover translation hides that a text was renamed.</summary>
+    [Fact]
+    public void Every_translation_is_still_used()
+    {
+        string all = string.Join("\n", Files(Path.GetFullPath(Path.Combine(App(), "..")), "*.*").Where(f => f.EndsWith(".cs") || f.EndsWith(".xaml") || f.EndsWith("guide.json")).Select(File.ReadAllText));
+        all = System.Net.WebUtility.HtmlDecode(all.Replace("\\'", "'").Replace("\\\"", "\"").Replace("\\n", "\n").Replace("\\\\", "\\"));
+        string templates = Regex.Replace(all, @"\{[^{}\n]*\}", "{}");
+        var names = Regex.Matches(all, @"\b[A-Z]\w+\b").Select(m => Regex.Replace(Regex.Replace(m.Value, "(?<=[a-z0-9])(?=[A-Z])", " "), "(?<= )[A-Z](?=[a-z])", m => m.Value.ToLowerInvariant())).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var unused = Arabic.Keys.Where(k => k != "{0}% · {1}: {2} of {3}" && // Put together from two templates.
+            !all.Contains(k) && !templates.Contains(Regex.Replace(k, @"\{\d\}", "{}")) && !names.Contains(k)).ToList();
+        Assert.True(unused.Count == 0, "Not used:\n" + string.Join("\n", unused));
     }
 }

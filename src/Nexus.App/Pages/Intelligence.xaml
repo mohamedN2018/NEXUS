@@ -4,7 +4,7 @@
   </ResourceDictionary.MergedDictionaries>
   <DataTemplate DataType="{x:Type l:IntelligenceVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <StackPanel Orientation="Horizontal">
@@ -63,11 +63,11 @@
             <TextBlock Foreground="{DynamicResource NxMuted}" Text="{l:T 'No rule changes your traffic right now.'}" Visibility="{Binding Policies.Count, Converter={StaticResource F}, ConverterParameter=invis}"/>
             <DataGrid ItemsSource="{Binding Policies}" MaxHeight="260" Visibility="{Binding Policies.Count, Converter={StaticResource F}, ConverterParameter=vis}">
               <DataGrid.Columns>
-                <DataGridTextColumn Header="{l:T 'Decided by'}" Binding="{Binding Data.Source, Converter={StaticResource F}, ConverterParameter=note}" SortMemberPath="Data.Source" Width="170" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Decided by'}" l:Table.Drop="2" Binding="{Binding Data.Source, Converter={StaticResource F}, ConverterParameter=note}" SortMemberPath="Data.Source" Width="170" ElementStyle="{StaticResource Cell}"/>
                 <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.Name, Converter={StaticResource F}, ConverterParameter=maybe}" SortMemberPath="Data.Name" Width="*" MinWidth="140" ElementStyle="{StaticResource Cell}"/>
                 <DataGridTextColumn Header="{l:T 'Reason'}" Binding="{Binding Data.Text, Converter={StaticResource F}, ConverterParameter=maybe}" SortMemberPath="Data.Text" Width="*" MinWidth="160" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Download'}" Binding="{Binding Data.DownBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.DownBps" Width="110" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Upload'}" Binding="{Binding Data.UpBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.UpBps" Width="110" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Download'}" l:Table.Drop="1" Binding="{Binding Data.DownBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.DownBps" Width="110" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Upload'}" l:Table.Drop="1" Binding="{Binding Data.UpBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.UpBps" Width="110" ElementStyle="{StaticResource Ltr}"/>
               </DataGrid.Columns>
             </DataGrid>
           </StackPanel>

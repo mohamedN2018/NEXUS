@@ -1,0 +1,197 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.Windows.Data;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Nexus.Application;
+using Nexus.Domain;
+
+namespace Nexus.App;
+
+public enum SettingLevel { Basic, Advanced, Expert }
+
+/// <summary>One row of the settings. The row knows its meaning, its standard value and the way back, whatever kind of value it has.</summary>
+public abstract partial class SettingVm : ObservableObject
+{
+    protected SettingVm(string id, string group, SettingLevel level) { (Id, Group, Level) = (id, group, level); var t = Guide.Texts("settings", id); (Name, About, Effect) = (t[0], t[1], t[2]); }
+    public string Id { get; }
+    public string Group { get; }
+    public SettingLevel Level { get; }
+    public string LevelName => Loc.Name(Level);
+    public string Name { get; }
+    public string About { get; }
+    /// <summary>What changes for speed, privacy or connections.</summary>
+    public string Effect { get; }
+    [ObservableProperty] bool _marked;
+    public abstract bool IsStandard { get; }
+    /// <summary>Null for rows without a value.</summary>
+    public virtual string? StandardText => null;
+    public virtual Task ResetAsync() => Task.CompletedTask;
+    protected void Refreshed() { OnPropertyChanged(nameof(IsStandard)); OnPropertyChanged(string.Empty); }
+}
+
+/// <summary>A row whose value the service or the window keeps.</summary>
+public abstract class ValueSetting<T>(string id, string group, SettingLevel level, T standard, Func<T, Task> save) : SettingVm(id, group, level)
+{
+    readonly T _standard = standard;
+    T _value = standard;
+    public T Value { get => _value; set { if (Equals(value, _value)) return; _value = value; Refreshed(); _ = save(value); } }
+    /// <summary>A value that was read, so it is not saved.</summary>
+    public void Show(T v) { _value = v; Refreshed(); }
+    public override bool IsStandard => Equals(_value, _standard);
+    protected virtual string Text(T v) => v?.ToString() ?? "";
+    public override string? StandardText => Text(_standard);
+    public override Task ResetAsync() { Value = _standard; return Task.CompletedTask; }
+}
+public sealed class ToggleSetting(string id, string group, SettingLevel level, bool standard, Func<bool, Task> save) : ValueSetting<bool>(id, group, level, standard, save) { protected override string Text(bool v) => Loc.T(v ? "On" : "Off"); }
+public sealed record SettingChoice(object Value, string Name) { public override string ToString() => Name; }
+public sealed class ChoiceSetting(string id, string group, SettingLevel level, IReadOnlyList<SettingChoice> choices, object standard, Func<object, Task> save) : ValueSetting<SettingChoice>(id, group, level, choices.First(c => c.Value.Equals(standard)), c => save(c.Value))
+{
+    public IReadOnlyList<SettingChoice> Choices => choices;
+    public void ShowValue(object v) => Show(choices.FirstOrDefault(c => c.Value.Equals(v)) ?? new SettingChoice(v, System.Convert.ToString(v, CultureInfo.InvariantCulture)!));
+}
+public sealed class NumberSetting(string id, string group, SettingLevel level, int standard, string unit, Func<int, Task> save, Action<string> wrong) : ValueSetting<string>(id, group, level, standard.ToString(CultureInfo.InvariantCulture), async t => { if (int.TryParse(t.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var n)) await save(n); else wrong(Loc.T("Enter a whole number.")); })
+{
+    public string Unit => Loc.T(unit);
+    protected override string Text(string v) => Loc.IsArabic ? $"{v} {Unit}" : $"{v} {Unit}";
+}
+/// <summary>A setting that lives on another page, with its present value, or something to do.</summary>
+public sealed partial class LinkSetting(string id, string group, SettingLevel level, string button, Action open) : SettingVm(id, group, level)
+{
+    [ObservableProperty] string _now = "";
+    public string Button => Loc.T(button);
+    public override bool IsStandard => true;
+    [RelayCommand] void Open() => open();
+}
+
+public sealed partial class SettingsVm : PageVm
+{
+    readonly Dictionary<string, SettingVm> _rows = [];
+    public IReadOnlyList<SettingVm> All { get; }
+    public ICollectionView Rows { get; }
+    public IReadOnlyList<SettingChoice> Levels { get; } = [.. Enum.GetValues<SettingLevel>().Select(l => new SettingChoice(l, Loc.Name(l)))];
+    [ObservableProperty] string _search = "";
+    [ObservableProperty] SettingChoice _level;
+    [ObservableProperty] bool _nothing;
+    NexusSettings _s = new();
+
+    public string About => $"NEXUS {ShellVm.Version}" + (Portable.Active ? " · " + Loc.T("portable copy") : "");
+    public string DataNote => Portable.Active ? Loc.T("NEXUS has no telemetry and no account. All data stays in the folder Data next to NEXUS.") : Loc.T("NEXUS has no telemetry and no account. All data stays in C:\\ProgramData\\NEXUS on this PC.");
+
+    public SettingsVm(ShellVm s) : base(s, "Settings", "\uE713")
+    {
+        const SettingLevel basic = SettingLevel.Basic, advanced = SettingLevel.Advanced, expert = SettingLevel.Expert;
+        string look = Loc.T("Appearance"), general = Loc.T("General"), monitor = Loc.T("Monitoring"), notify = Loc.T("Notifications"), sites = Loc.T("Websites"), data = Loc.T("History and data"), privacy = Loc.T("Privacy and DNS"), vpn = Loc.T("VPN"), traffic = Loc.T("Traffic and games"), security = Loc.T("Security"), help = Loc.T("Help and repair");
+        var std = new NexusSettings();
+        ToggleSetting Flag(string id, string group, SettingLevel level, Func<NexusSettings, bool> get, Func<NexusSettings, bool, NexusSettings> set, string? preview = null, string? previewOff = null) =>
+            new(id, group, level, get(std), async v => { if ((v ? preview : previewOff) is { } p && !await Preview(p)) { await ReadAsync(); return; } await Change(x => set(x, v)); });
+        ToggleSetting GamingFlag(string id, Func<GamingSettings, bool> get, Func<GamingSettings, bool, GamingSettings> set) =>
+            new(id, traffic, advanced, get(new GamingSettings()), v => Do(async () => await Api.DoAsync("gaming.settings", set((await Api.GetAsync<GamingStatus>("gaming")).Settings, v))));
+        LinkSetting Link(string id, string group, SettingLevel level, int page) => new(id, group, level, "Open", () => Shell.OpenPage(page));
+
+        List<SettingVm> rows =
+        [
+            new ChoiceSetting("language", look, basic, [new(false, "English"), new(true, "العربية")], CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "ar", v => { Shell.SetLook((bool)v, Shell.Prefs.Look); return Task.CompletedTask; }),
+            new ChoiceSetting("theme", look, basic, [.. ThemeName.All.Select(t => new SettingChoice(t.Value, t.ToString()))], ThemeChoice.System, v => { Shell.SetLook(Loc.IsArabic, (ThemeChoice)v); return Task.CompletedTask; }),
+            new ToggleSetting("menu", look, basic, false, v => { Shell.NarrowMenu = v; return Task.CompletedTask; }),
+            new ChoiceSetting("interval", monitor, advanced, [.. new[] { 500, 1000, 2000, 5000 }.Select(i => new SettingChoice(i, Ui.Ms(i)))], std.MonitorIntervalMs, v => Change(x => x with { MonitorIntervalMs = (int)v })),
+            Flag("publicip", monitor, basic, x => x.ShowPublicIp, (x, v) => x with { ShowPublicIp = v }),
+            Flag("newapps", notify, basic, x => x.NotifyNewApps, (x, v) => x with { NotifyNewApps = v }),
+            Flag("notifysites", notify, basic, x => x.NotifySites, (x, v) => x with { NotifySites = v }),
+            new NumberSetting("slowsite", sites, advanced, std.SlowSiteMs, "ms", v => Change(x => x with { SlowSiteMs = v }), Wrong),
+            Flag("autofix", sites, advanced, x => x.AutoFixSites, (x, v) => x with { AutoFixSites = v }),
+            Flag("autorestore", sites, advanced, x => x.AutoRestoreRoutes, (x, v) => x with { AutoRestoreRoutes = v }),
+            Link("sites", sites, basic, 3),
+            Flag("history", data, basic, x => x.KeepConnectionHistory, (x, v) => x with { KeepConnectionHistory = v }),
+            Flag("queries", data, basic, x => x.LogDnsQueries, (x, v) => x with { LogDnsQueries = v }),
+            new NumberSetting("days", data, basic, std.HistoryDays, "days", v => Change(x => x with { HistoryDays = v }), Wrong),
+            Link("quotas", data, basic, 11),
+            Link("browser", data, advanced, 14),
+            Link("mode", privacy, basic, 5),
+            Link("resolver", privacy, advanced, 6),
+            Flag("plaindns", privacy, advanced, x => x.AllowPlainDnsFallback, (x, v) => x with { AllowPlainDnsFallback = v }, "plaindns.on", "plaindns.off"),
+            Link("blocklists", privacy, advanced, 20),
+            Link("profile", vpn, advanced, 5),
+            Flag("killswitch", vpn, advanced, x => x.KillSwitch, (x, v) => x with { KillSwitch = v }, "killswitch"),
+            Flag("killswitchlan", vpn, advanced, x => x.KillSwitchAllowLan, (x, v) => x with { KillSwitchAllowLan = v }),
+            Link("split", vpn, advanced, 5),
+            Link("gateway", vpn, expert, 22),
+            Link("engine", traffic, advanced, 12),
+            Link("line", traffic, advanced, 12),
+            GamingFlag("gamedetect", x => x.Detect, (x, v) => x with { Detect = v }),
+            GamingFlag("gamereduce", x => x.ReduceBackground, (x, v) => x with { ReduceBackground = v }),
+            GamingFlag("gamemeasure", x => x.Measure, (x, v) => x with { Measure = v }),
+            Link("automation", traffic, advanced, 21),
+            Link("policy", security, advanced, 7),
+            Link("alerts", security, basic, 18),
+            new LinkSetting("welcome", help, basic, "Show", () => _ = Shell.WelcomeAsync()),
+            new LinkSetting("report", help, basic, "Save…", Shell.SaveReport),
+            new LinkSetting("restore", help, basic, "Restore…", () => _ = RestoreNetwork()),
+        ];
+        // Starting with Windows and asking for rights at every change make no sense for the portable copy, which asks once at its start.
+        if (!Portable.Active)
+        {
+            rows.Insert(3, new ToggleSetting("startup", general, basic, false, v => { Startup.Enabled = v; return Task.CompletedTask; }));
+            rows.Insert(rows.FindIndex(r => r.Id == "welcome"), Flag("lock", security, expert, x => x.RequireElevationForChanges, (x, v) => x with { RequireElevationForChanges = v }, "lock"));
+        }
+        All = rows;
+        foreach (var r in rows) _rows[r.Id] = r;
+        _level = Levels.First(l => l.Value.Equals(s.Prefs.Level));
+        Rows = new ListCollectionView(rows) { Filter = o => Matches((SettingVm)o) };
+        Rows.GroupDescriptions.Add(new PropertyGroupDescription(nameof(SettingVm.Group)));
+        ((ChoiceSetting)_rows["language"]).ShowValue(Loc.IsArabic);
+        ((ChoiceSetting)_rows["theme"]).ShowValue(s.Prefs.Look);
+        ((ToggleSetting)_rows["menu"]).Show(s.Prefs.NarrowMenu);
+        if (_rows.TryGetValue("startup", out var start)) ((ToggleSetting)start).Show(Startup.Enabled);
+    }
+
+    /// <summary>A search looks at every level, so that nothing is hidden from somebody who knows its name.</summary>
+    bool Matches(SettingVm r)
+    {
+        if (Search.Trim().Length == 0) return r.Level <= (SettingLevel)Level.Value || r.Marked;
+        string text = SearchVm.Plain(string.Join(' ', Guide.Texts("settings", r.Id, true).Concat(Guide.Texts("settings", r.Id, false))) + " " + r.Group);
+        return SearchVm.Plain(Search).Split(' ', StringSplitOptions.RemoveEmptyEntries).All(w => text.Contains(w, StringComparison.Ordinal));
+    }
+    void Filter() { Rows.Refresh(); Nothing = Rows.IsEmpty; }
+    partial void OnSearchChanged(string value) => Filter();
+    partial void OnLevelChanged(SettingChoice value) { Shell.SetLevel((SettingLevel)value.Value); Filter(); }
+    /// <summary>Opened from the search of the window: the row is shown and marked, whatever its level is.</summary>
+    public event Action<SettingVm>? Shown;
+    public void Show(SettingVm row) { foreach (var r in All) r.Marked = r == row; Search = ""; Filter(); Shown?.Invoke(row); }
+
+    public override Task LoadAsync() => ReadAsync();
+    async Task ReadAsync()
+    {
+        var x = _s = await Api.GetAsync<NexusSettings>("settings");
+        void Flag(string id, bool v) { if (_rows.TryGetValue(id, out var r)) ((ToggleSetting)r).Show(v); }
+        void Now(string id, string v) => ((LinkSetting)_rows[id]).Now = v;
+        Flag("publicip", x.ShowPublicIp); Flag("newapps", x.NotifyNewApps); Flag("notifysites", x.NotifySites); Flag("autofix", x.AutoFixSites); Flag("autorestore", x.AutoRestoreRoutes);
+        Flag("history", x.KeepConnectionHistory); Flag("queries", x.LogDnsQueries); Flag("plaindns", x.AllowPlainDnsFallback); Flag("killswitch", x.KillSwitch); Flag("killswitchlan", x.KillSwitchAllowLan); Flag("lock", x.RequireElevationForChanges);
+        ((ChoiceSetting)_rows["interval"]).ShowValue(x.MonitorIntervalMs);
+        ((NumberSetting)_rows["slowsite"]).Show(x.SlowSiteMs.ToString(CultureInfo.InvariantCulture));
+        ((NumberSetting)_rows["days"]).Show(x.HistoryDays.ToString(CultureInfo.InvariantCulture));
+        Now("mode", Loc.Name(x.Mode));
+        Now("resolver", Shell.Snap?.Dns.CurrentResolver ?? "");
+        Now("policy", Loc.Name(x.FirewallPolicy));
+        Now("engine", Loc.T(x.TrafficControl ? "On" : "Off"));
+        Now("line", x.LinkDownBps is { } d ? $"{Ui.Mbit(d)} ↓" : Loc.T("Not set"));
+        var profiles = await Api.GetAsync<List<TunnelProfile>>("profiles");
+        Now("profile", profiles.FirstOrDefault(p => p.Id == x.ActiveProfileId)?.Name ?? Loc.T("None"));
+        Now("split", (await Api.GetAsync<List<RoutingRule>>("routing")).Count.ToString(CultureInfo.InvariantCulture));
+        Now("quotas", (await Api.GetAsync<List<QuotaStatus>>("quotas")).Count.ToString(CultureInfo.InvariantCulture));
+        var g = (await Api.GetAsync<GamingStatus>("gaming")).Settings;
+        Flag("gamedetect", g.Detect); Flag("gamereduce", g.ReduceBackground); Flag("gamemeasure", g.Measure);
+        Now("automation", Loc.Name((await Api.GetAsync<IntelligenceStatus>("intelligence")).Settings.Level));
+        Now("browser", Loc.T(Shell.Prefs.Browser ? "On" : "Off"));
+    }
+
+    void Wrong(string text) => Error = text;
+    /// <summary>Reads first, because other pages may have changed settings since. Reads again afterwards, so a refused value does not stay on the screen.</summary>
+    Task Change(Func<NexusSettings, NexusSettings> f) => Do(async () => await Api.DoAsync("settings.save", f(await Api.GetAsync<NexusSettings>("settings")), 90));
+    Task Do(Func<Task> work) => Run(async () => { try { await work(); } finally { await ReadAsync(); } }, "Saved.");
+
+    [RelayCommand] Task Reset(SettingVm r) => r.ResetAsync();
+    [RelayCommand] void ClearSearch() => Search = "";
+    [RelayCommand] Task RestoreNetwork() => Run(async () => { if (!await Preview("restore", Shell.EngineRuns)) throw new OperationCanceledException(); await Api.DoAsync("network.restore"); }, "Done.");
+}

@@ -4,7 +4,7 @@
   </ResourceDictionary.MergedDictionaries>
   <DataTemplate DataType="{x:Type l:GamingVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}" Visibility="{Binding Status.Active, Converter={StaticResource F}, ConverterParameter=invis, FallbackValue=Collapsed}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'No game is running'}"/>
@@ -57,9 +57,9 @@
                 <DataGridTemplateColumn Header="{l:T 'Name'}" SortMemberPath="Data.Game.Name" Width="*" MinWidth="150">
                   <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource Cell}" Text="{Binding Data.Game.Name}" ToolTip="{Binding Data.Game.Path}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{l:T 'Found in'}" Binding="{Binding Data.Game.Source, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Game.Source" Width="130" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Gaming profile'}" Binding="{Binding Data.Profile, Converter={StaticResource F}, ConverterParameter=profile}" SortMemberPath="Data.Profile" Width="170" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTemplateColumn Header="{l:T 'State'}" Width="130">
+                <DataGridTextColumn Header="{l:T 'Found in'}" l:Table.Drop="4" Binding="{Binding Data.Game.Source, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Game.Source" Width="130" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Gaming profile'}" l:Table.Drop="2" Binding="{Binding Data.Profile, Converter={StaticResource F}, ConverterParameter=profile}" SortMemberPath="Data.Profile" Width="170" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTemplateColumn Header="{l:T 'State'}" l:Table.Drop="4" Width="130">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <TextBlock VerticalAlignment="Center" Margin="8,0">
@@ -96,17 +96,17 @@
         <Border Style="{StaticResource Card}" Visibility="{Binding History.Count, Converter={StaticResource F}, ConverterParameter=vis}">
           <StackPanel>
             <DockPanel><Button DockPanel.Dock="Right" Content="{l:T 'Export'}" Command="{Binding ExportCommand}" Margin="0,0,0,6"/><TextBlock Style="{StaticResource Head}" Text="{l:T 'Played in the last 30 days'}"/></DockPanel>
-            <DataGrid ItemsSource="{Binding History}" MaxHeight="300">
+            <DataGrid l:Table.Empty="{l:T 'No game was measured yet.'}" ItemsSource="{Binding History}" MaxHeight="300">
               <DataGrid.Columns>
                 <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.Game}" SortMemberPath="Data.Game" Width="*" MinWidth="130" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Start'}" Binding="{Binding Data.Start, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.Start" Width="100" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'End'}" Binding="{Binding Data.End, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.End" Width="100" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Start'}" l:Table.Drop="3" Binding="{Binding Data.Start, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.Start" Width="100" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'End'}" l:Table.Drop="4" Binding="{Binding Data.End, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.End" Width="100" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTextColumn Header="{l:T 'Median'}" Binding="{Binding Data.Latency.Median, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Latency.Median" Width="80" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="P95" Binding="{Binding Data.Latency.P95, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Latency.P95" Width="80" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Jitter'}" Binding="{Binding Data.Latency.Jitter, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Latency.Jitter" Width="80" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Loss'}" Binding="{Binding Data.Latency.LossPercent, Converter={StaticResource F}, ConverterParameter=pct}" SortMemberPath="Data.Latency.LossPercent" Width="70" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="P95" l:Table.Drop="1" Binding="{Binding Data.Latency.P95, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Latency.P95" Width="80" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Jitter'}" l:Table.Drop="2" Binding="{Binding Data.Latency.Jitter, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Latency.Jitter" Width="80" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Loss'}" l:Table.Drop="3" Binding="{Binding Data.Latency.LossPercent, Converter={StaticResource F}, ConverterParameter=pct}" SortMemberPath="Data.Latency.LossPercent" Width="70" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTextColumn Header="{l:T 'Traffic'}" Binding="{Binding Data.Bytes, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.Bytes" Width="90" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Others held back'}" Binding="{Binding Data.BackgroundReduced, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.BackgroundReduced" Width="130" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Others held back'}" l:Table.Drop="5" Binding="{Binding Data.BackgroundReduced, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.BackgroundReduced" Width="130" ElementStyle="{StaticResource Cell}"/>
               </DataGrid.Columns>
             </DataGrid>
           </StackPanel>
@@ -116,7 +116,7 @@
   </DataTemplate>
   <DataTemplate DataType="{x:Type l:RouteLabVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Compare routes with real measurements'}"/>
@@ -138,15 +138,15 @@
             <TextBlock Style="{StaticResource Note}" Text="{Binding Summary}"/>
             <DataGrid ItemsSource="{Binding Results}">
               <DataGrid.Columns>
-                <DataGridTextColumn Header="{l:T 'Route'}" Binding="{Binding Data.Case, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Case" Width="160" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Route'}" l:Table.Drop="5" Binding="{Binding Data.Case, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Case" Width="160" ElementStyle="{StaticResource Cell}"/>
                 <DataGridTextColumn Header="{l:T 'Quiet: median'}" Binding="{Binding Data.Idle.Median, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Idle.Median" Width="110" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Quiet: P95'}" Binding="{Binding Data.Idle.P95, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Idle.P95" Width="100" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Jitter'}" Binding="{Binding Data.Idle.Jitter, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Idle.Jitter" Width="80" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Loss'}" Binding="{Binding Data.Idle.LossPercent, Converter={StaticResource F}, ConverterParameter=pct}" SortMemberPath="Data.Idle.LossPercent" Width="70" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Quiet: P95'}" l:Table.Drop="3" Binding="{Binding Data.Idle.P95, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Idle.P95" Width="100" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Jitter'}" l:Table.Drop="2" Binding="{Binding Data.Idle.Jitter, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Idle.Jitter" Width="80" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Loss'}" l:Table.Drop="3" Binding="{Binding Data.Idle.LossPercent, Converter={StaticResource F}, ConverterParameter=pct}" SortMemberPath="Data.Idle.LossPercent" Width="70" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTextColumn Header="{l:T 'Full line: median'}" Binding="{Binding Data.Load.Median, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Load.Median" Width="120" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Full line: P95'}" Binding="{Binding Data.Load.P95, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Load.P95" Width="110" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Full line: P95'}" l:Table.Drop="3" Binding="{Binding Data.Load.P95, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Load.P95" Width="110" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTextColumn Header="{l:T 'Download speed'}" Binding="{Binding Data.ThroughputBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.ThroughputBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Note'}" Binding="{Binding Data.Error, Converter={StaticResource F}, ConverterParameter=note}" Width="*" MinWidth="160" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Note'}" l:Table.Drop="4" Binding="{Binding Data.Error, Converter={StaticResource F}, ConverterParameter=note}" Width="*" MinWidth="160" ElementStyle="{StaticResource Cell}"/>
               </DataGrid.Columns>
             </DataGrid>
             <TextBlock TextWrapping="Wrap" Margin="0,10,0,0" FontWeight="SemiBold" Text="{Binding Verdict}"/>

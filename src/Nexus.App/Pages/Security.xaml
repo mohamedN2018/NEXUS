@@ -21,7 +21,7 @@
 
   <DataTemplate DataType="{x:Type l:PrivacyVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Who can see what right now'}"/>
@@ -60,7 +60,7 @@
 
   <DataTemplate DataType="{x:Type l:SecurityVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}">
           <DockPanel>
             <Button DockPanel.Dock="Right" Content="{l:T 'Check again'}" Command="{Binding ScanCommand}" Style="{DynamicResource AccentButtonStyle}" VerticalAlignment="Center"/>
@@ -83,10 +83,10 @@
                 <DataGridTemplateColumn Width="36" CanUserSort="False">
                   <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource Icon}" Margin="8,0,0,0" Text="{Binding Data.Level, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Data.Level, Converter={StaticResource F}, ConverterParameter=status}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{l:T 'Time'}" Binding="{Binding Data.At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.At" Width="100" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Time'}" l:Table.Drop="1" Binding="{Binding Data.At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.At" Width="100" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTextColumn Header="{l:T 'Reason'}" Binding="{Binding Data.Kind, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Kind" Width="*" MinWidth="200" ElementStyle="{StaticResource Cell}"/>
                 <DataGridTextColumn Header="{l:T 'Program or site'}" Binding="{Binding Data.Subject}" SortMemberPath="Data.Subject" Width="*" MinWidth="200" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Known'}" Binding="{Binding Data.Known, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Known" Width="80" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Known'}" l:Table.Drop="2" Binding="{Binding Data.Known, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Known" Width="80" ElementStyle="{StaticResource Cell}"/>
               </DataGrid.Columns>
             </DataGrid>
             <WrapPanel Margin="0,10,0,0" Visibility="{Binding Selected, Converter={StaticResource F}, ConverterParameter=vis}">
@@ -110,7 +110,7 @@
 
   <DataTemplate DataType="{x:Type l:ExposureVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'What your network can see of this PC'}"/>
@@ -121,10 +121,10 @@
           <StackPanel>
             <DockPanel><Button DockPanel.Dock="Right" Content="{l:T 'Export'}" Command="{Binding ExportCommand}" Margin="0,0,0,6"/><TextBlock Style="{StaticResource Head}" Text="{l:T 'Programs that accept connections from the network'}"/></DockPanel>
             <TextBlock Style="{StaticResource Note}" Text="{l:T 'These programs wait for connections (TCP). Whether others really get through is decided by your firewall and your router. NEXUS does not test this from outside.'}"/>
-            <DataGrid ItemsSource="{Binding Listeners}" MaxHeight="380">
+            <DataGrid l:Table.Empty="{l:T 'No program accepts connections from the network.'}" ItemsSource="{Binding Listeners}" MaxHeight="380">
               <DataGrid.Columns>
-                <DataGridTextColumn Header="{l:T 'Port'}" Binding="{Binding Data.Port}" SortMemberPath="Data.Port" Width="80" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTemplateColumn Header="{l:T 'Usual use'}" SortMemberPath="Data.Service" Width="230">
+                <DataGridTextColumn Header="{l:T 'Port'}" l:Table.Drop="3" Binding="{Binding Data.Port}" SortMemberPath="Data.Port" Width="80" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTemplateColumn Header="{l:T 'Usual use'}" l:Table.Drop="2" SortMemberPath="Data.Service" Width="230">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
@@ -137,7 +137,7 @@
                 <DataGridTemplateColumn Header="{l:T 'Program'}" SortMemberPath="Data.Program" Width="*" MinWidth="160">
                   <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource Cell}" Text="{Binding Data.Program}" ToolTip="{Binding Data.Path}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{l:T 'Also over IPv6'}" Binding="{Binding Data.Ipv6, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Ipv6" Width="140" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Also over IPv6'}" l:Table.Drop="3" Binding="{Binding Data.Ipv6, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Ipv6" Width="140" ElementStyle="{StaticResource Cell}"/>
               </DataGrid.Columns>
             </DataGrid>
           </StackPanel>
@@ -161,7 +161,7 @@
 
   <DataTemplate DataType="{x:Type l:BlocklistVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Banner}" Margin="0,0,10,10" Visibility="{Binding Status.DnsThroughNexus, Converter={StaticResource F}, ConverterParameter=invis, FallbackValue=Collapsed}">
           <DockPanel>
             <Button DockPanel.Dock="Right" Content="{l:T 'Open DNS Protection'}" Command="{Binding OpenDnsCommand}" Margin="12,0,0,0"/>

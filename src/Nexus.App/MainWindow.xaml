@@ -1,51 +1,130 @@
 <Window x:Class="Nexus.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:l="clr-namespace:Nexus.App" Title="NEXUS" Width="1280" Height="820" MinWidth="980" MinHeight="620" WindowStartupLocation="CenterScreen"
+        xmlns:l="clr-namespace:Nexus.App" Title="NEXUS" Width="1280" Height="820" MinWidth="800" MinHeight="480" WindowStartupLocation="CenterScreen"
         Icon="Assets/nexus.ico" Background="{DynamicResource NxPage}" Foreground="{DynamicResource NxInk}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13">
   <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries>
-    <ResourceDictionary Source="Styles.xaml"/><ResourceDictionary Source="Pages.xaml"/><ResourceDictionary Source="Pages/Usage.xaml"/><ResourceDictionary Source="Pages/Traffic.xaml"/><ResourceDictionary Source="Pages/Browser.xaml"/><ResourceDictionary Source="Pages/Gaming.xaml"/><ResourceDictionary Source="Pages/Security.xaml"/><ResourceDictionary Source="Pages/Intelligence.xaml"/><ResourceDictionary Source="Pages/Gateway.xaml"/>
+    <ResourceDictionary Source="Styles.xaml"/><ResourceDictionary Source="Dialogs.xaml"/><ResourceDictionary Source="Pages.xaml"/><ResourceDictionary Source="Pages/Overview.xaml"/><ResourceDictionary Source="Pages/Settings.xaml"/><ResourceDictionary Source="Pages/Usage.xaml"/><ResourceDictionary Source="Pages/Traffic.xaml"/><ResourceDictionary Source="Pages/Browser.xaml"/><ResourceDictionary Source="Pages/Gaming.xaml"/><ResourceDictionary Source="Pages/Security.xaml"/><ResourceDictionary Source="Pages/Intelligence.xaml"/><ResourceDictionary Source="Pages/Gateway.xaml"/>
   </ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
+  <Window.InputBindings>
+    <KeyBinding Key="F1" Command="{Binding ToggleHelpCommand}"/><KeyBinding Key="K" Modifiers="Ctrl" Command="{Binding SearchCommand}"/><KeyBinding Key="B" Modifiers="Ctrl" Command="{Binding ToggleMenuCommand}"/>
+  </Window.InputBindings>
   <Grid>
-    <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition/></Grid.ColumnDefinitions>
-    <DockPanel Margin="12,16,4,12">
-      <StackPanel DockPanel.Dock="Top" Margin="12,0,0,16">
-        <TextBlock Text="NEXUS" FontSize="20" FontWeight="SemiBold"/>
-        <TextBlock Text="{l:T 'Network privacy and monitoring'}" Foreground="{DynamicResource NxMuted}" FontSize="11"/>
-      </StackPanel>
-      <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="12,8">
-        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{Binding Connected, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Connected, Converter={StaticResource F}, ConverterParameter=status}" VerticalAlignment="Center"/>
-        <TextBlock Margin="8,0" Foreground="{DynamicResource NxMuted}"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{l:T 'Service not running'}"/><Style.Triggers><DataTrigger Binding="{Binding Connected}" Value="True"><Setter Property="Text" Value="{l:T 'Service running'}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
-      </StackPanel>
-      <ListBox ItemsSource="{Binding Sections}" SelectedItem="{Binding Section}" BorderThickness="0" Background="Transparent" AutomationProperties.Name="{l:T 'Navigation'}">
-        <ListBox.ItemTemplate><DataTemplate>
-          <StackPanel Orientation="Horizontal" Margin="2,5"><TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="28" VerticalAlignment="Center"/><TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
-            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Margin="8,1,0,0" VerticalAlignment="Center" Text="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=glyph, FallbackValue=''}" Foreground="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=status, FallbackValue={x:Null}}" Visibility="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=alert, FallbackValue=Collapsed}"/></StackPanel>
-        </DataTemplate></ListBox.ItemTemplate>
-        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Title}"/></Style></ListBox.ItemContainerStyle>
-      </ListBox>
-    </DockPanel>
-    <DockPanel Grid.Column="1" Margin="12,16,20,16">
-      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-        <ProgressBar DockPanel.Dock="Right" Width="120" Height="3" IsIndeterminate="True" VerticalAlignment="Center" Visibility="{Binding Current.Busy, Converter={StaticResource Vis}}"/>
-        <TextBlock Text="{Binding Section.Title}" FontSize="22" FontWeight="SemiBold"/>
-        <StackPanel Orientation="Horizontal" Margin="14,4,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" ToolTip="{Binding Section.Status.Reason, Converter={StaticResource F}, ConverterParameter=tip, FallbackValue={x:Null}}" Visibility="{Binding Section.Status, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}">
-          <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="{Binding Section.Status.State, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Section.Status.State, Converter={StaticResource F}, ConverterParameter=status}"/>
-          <TextBlock Margin="6,0,0,0" Foreground="{DynamicResource NxMuted}" Text="{Binding Section.Status.State, Converter={StaticResource F}, ConverterParameter=loc}"/>
-        </StackPanel>
+    <Grid x:Name="Main">
+      <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding Dialog, Converter={StaticResource F}, ConverterParameter=has}" Value="True"><Setter Property="KeyboardNavigation.TabNavigation" Value="None"/><Setter Property="KeyboardNavigation.DirectionalNavigation" Value="None"/></DataTrigger></Style.Triggers></Style></Grid.Style>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <!-- Menu -->
+      <Border Background="{DynamicResource NxNav}" BorderBrush="{DynamicResource NxLine}" BorderThickness="0,0,1,0">
+        <DockPanel Margin="8,12,8,8">
+          <DockPanel.Style><Style TargetType="DockPanel"><Setter Property="Width" Value="216"/><Style.Triggers><DataTrigger Binding="{Binding Narrow}" Value="True"><Setter Property="Width" Value="44"/></DataTrigger></Style.Triggers></Style></DockPanel.Style>
+          <DockPanel DockPanel.Dock="Top" Margin="2,0,0,10">
+            <Image Source="Assets/shield.png" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="NEXUS"/>
+            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding Narrow, Converter={StaticResource F}, ConverterParameter=gone}">
+              <TextBlock FontSize="18" FontWeight="Bold" FlowDirection="LeftToRight"><Run Text="NE"/><Run Text="X" Foreground="{DynamicResource NxMark}"/><Run Text="US"/></TextBlock>
+              <TextBlock Text="{l:T 'Network · Privacy · Security'}" Foreground="{DynamicResource NxMuted}" FontSize="11"/>
+            </StackPanel>
+          </DockPanel>
+          <StackPanel DockPanel.Dock="Bottom">
+            <Border Height="1" Background="{DynamicResource NxLine}" Margin="4,6"/>
+            <ListBox ItemsSource="{Binding Bottom}" SelectedItem="{Binding BottomSection}" BorderThickness="0" Padding="0" Background="Transparent" AutomationProperties.Name="{l:T 'Settings'}" ItemTemplate="{StaticResource MenuItemView}" ItemContainerStyle="{StaticResource MenuEntry}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+            <Button Style="{StaticResource IconButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding ToggleMenuCommand}" AutomationProperties.Name="{l:T 'Make the menu narrow or wide (Ctrl+B)'}" Visibility="{Binding Small, Converter={StaticResource F}, ConverterParameter=gone}">
+              <TextBlock Text="&#xE700;" Margin="4,0"/>
+            </Button>
+            <!-- State of the protection, on every page -->
+            <StackPanel Margin="10,6,0,2" AutomationProperties.LiveSetting="Polite">
+              <DockPanel ToolTip="{Binding InternetText}"><TextBlock Style="{StaticResource Icon}" Width="26" Text="{Binding Snap.InternetUp, Converter={StaticResource F}, ConverterParameter=glyph, FallbackValue=&#xE946;}" Foreground="{Binding Snap.InternetUp, Converter={StaticResource F}, ConverterParameter=status, FallbackValue={x:Null}}"/><TextBlock FontSize="12" Foreground="{DynamicResource NxMuted}" Text="{Binding InternetText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding InternetText}" Visibility="{Binding Narrow, Converter={StaticResource F}, ConverterParameter=gone}"/></DockPanel>
+              <DockPanel Margin="0,5,0,0" ToolTip="{Binding ProtectionText}"><TextBlock Style="{StaticResource Icon}" Width="26" Text="{Binding ProtectionOk, Converter={StaticResource F}, ConverterParameter=shield}" Foreground="{Binding ProtectionOk, Converter={StaticResource F}, ConverterParameter=status}"/><TextBlock FontSize="12" Foreground="{DynamicResource NxMuted}" Text="{Binding ProtectionText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProtectionText}" Visibility="{Binding Narrow, Converter={StaticResource F}, ConverterParameter=gone}"/></DockPanel>
+            </StackPanel>
+          </StackPanel>
+          <ListBox ItemsSource="{Binding Menu}" SelectedItem="{Binding MenuSection}" IsSynchronizedWithCurrentItem="False" BorderThickness="0" Padding="0" Background="Transparent" AutomationProperties.Name="{l:T 'Navigation'}" ItemTemplate="{StaticResource MenuItemView}" ItemContainerStyle="{StaticResource MenuEntry}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate>
+              <Grid><TextBlock x:Name="G" Text="{Binding Name}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource NxMuted}" Margin="12,9,0,3"/><Border x:Name="S" Height="1" Background="{DynamicResource NxLine}" Margin="10,4" Visibility="Collapsed"/></Grid>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding DataContext.Narrow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter TargetName="G" Property="Visibility" Value="Collapsed"/><Setter TargetName="S" Property="Visibility" Value="Visible"/></DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.Low, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter TargetName="G" Property="Visibility" Value="Collapsed"/><Setter TargetName="S" Property="Visibility" Value="Visible"/></DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate></GroupStyle.HeaderTemplate>
+              <GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><StackPanel><ContentPresenter/><ItemsPresenter/></StackPanel></ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle></GroupStyle></ListBox.GroupStyle>
+          </ListBox>
+        </DockPanel>
+      </Border>
+      <!-- Page -->
+      <DockPanel Grid.Column="1" Margin="20,12,8,12">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,12,8">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+            <ProgressBar Width="70" Height="3" IsIndeterminate="True" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="{Binding Current.Busy, Converter={StaticResource Vis}}" AutomationProperties.Name="{l:T 'Working…'}"/>
+            <Button Style="{StaticResource IconButton}" Command="{Binding SearchCommand}" AutomationProperties.Name="{l:T 'Search (Ctrl+K)'}"><TextBlock Text="&#xE721;"/></Button>
+            <Button Style="{StaticResource IconButton}" Command="{Binding ToggleHelpCommand}" AutomationProperties.Name="{l:T 'Explain this page (F1)'}"><TextBlock Text="&#xE897;"/></Button>
+          </StackPanel>
+          <StackPanel>
+            <TextBlock FontSize="12" Foreground="{DynamicResource NxMuted}" Text="{Binding Trail}"/>
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,5,12,0" VerticalAlignment="Center" ToolTip="{Binding Section.Status.Reason, Converter={StaticResource F}, ConverterParameter=tip, FallbackValue={x:Null}}" Visibility="{Binding Section.Status, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}">
+                <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="{Binding Section.Status.State, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Section.Status.State, Converter={StaticResource F}, ConverterParameter=status}"/>
+                <TextBlock Margin="6,0,0,0" Foreground="{DynamicResource NxMuted}" Text="{Binding Section.Status.State, Converter={StaticResource F}, ConverterParameter=loc}"/>
+              </StackPanel>
+              <TextBlock Style="{StaticResource Title}" Text="{Binding Heading}"/>
+            </DockPanel>
+            <TextBlock Foreground="{DynamicResource NxMuted}" Text="{Binding Lead}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" Visibility="{Binding Low, Converter={StaticResource F}, ConverterParameter=gone}"/>
+          </StackPanel>
+        </DockPanel>
+        <ListBox x:Name="Tabs" DockPanel.Dock="Top" Margin="0,0,12,10" HorizontalAlignment="Left" BorderThickness="0" Padding="0" Background="Transparent" ItemsSource="{Binding Section.Pages}" SelectedItem="{Binding Current}" AutomationProperties.Name="{Binding Section.Title}" Visibility="{Binding Section.HasTabs, Converter={StaticResource Vis}}" ItemContainerStyle="{StaticResource TabEntry}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+          <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}"/></DataTemplate></ListBox.ItemTemplate>
+        </ListBox>
+        <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" Visibility="{Binding Connected, Converter={StaticResource F}, ConverterParameter=invis}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Foreground="{DynamicResource NxWarn}" FontSize="16" Margin="0,0,12,0" Text="&#xE7BA;"/>
+            <Button DockPanel.Dock="Right" Margin="12,0,0,0" Content="{l:T 'Start again'}" Command="{Binding StartAgainCommand}" VerticalAlignment="Center" Visibility="{Binding CanRestart, Converter={StaticResource Vis}}"/>
+            <StackPanel AutomationProperties.LiveSetting="Polite">
+              <TextBlock TextWrapping="Wrap" FontWeight="SemiBold"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{l:T 'The part of NEXUS with administrator rights is not running'}"/><Style.Triggers><DataTrigger Binding="{Binding Starting}" Value="True"><Setter Property="Text" Value="{l:T 'NEXUS is starting…'}"/></DataTrigger><DataTrigger Binding="{Binding Impostor}" Value="True"><Setter Property="Text" Value="{l:T 'Another program pretends to be the NEXUS service'}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+              <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource NxMuted}"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{l:T 'No data is shown, and limits, blocks and private DNS are off. Your internet works without NEXUS. Start the Windows service “NEXUS” or repair the installation.'}"/><Style.Triggers><DataTrigger Binding="{Binding CanRestart}" Value="True"><Setter Property="Text" Value="{l:T 'No data is shown, and limits, blocks and private DNS are off. Your internet works without NEXUS. Press “Start again” and agree when Windows asks.'}"/></DataTrigger><DataTrigger Binding="{Binding Starting}" Value="True"><Setter Property="Text" Value="{l:T 'This takes a few seconds. A virus scanner can make the first start longer.'}"/></DataTrigger><DataTrigger Binding="{Binding Impostor}" Value="True"><Setter Property="Text" Value="{l:T 'NEXUS sent nothing to it and shows no data. Restart Windows. If this message comes back, check this PC for malware.'}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" Visibility="{Binding Snap.Capabilities.Reason, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}">
+          <TextBlock TextWrapping="Wrap" Text="{Binding Snap.Capabilities.Reason, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
+        </Border>
+        <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" BorderBrush="{DynamicResource NxBad}" Visibility="{Binding Current.Error, Converter={StaticResource F}, ConverterParameter=vis}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Foreground="{DynamicResource NxBad}" FontSize="16" Margin="0,0,12,0" Text="&#xEA39;"/>
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding CloseMessageCommand}" AutomationProperties.Name="{l:T 'Close this message'}" VerticalAlignment="Top"><TextBlock Text="&#xE711;" FontSize="11"/></Button>
+            <StackPanel>
+              <TextBlock TextWrapping="Wrap" Text="{Binding Current.Error}" AutomationProperties.LiveSetting="Assertive"/>
+              <WrapPanel Margin="0,3,0,0">
+                <TextBlock Foreground="{DynamicResource NxMuted}" Margin="0,0,14,0" Text="{Binding InternetText}"/>
+                <TextBlock Foreground="{DynamicResource NxMuted}" Margin="0,0,14,0"><Run Text="{l:T 'Protection'}"/><Run Text=": "/><Run Text="{Binding ProtectionText, Mode=OneWay}"/></TextBlock>
+                <TextBlock Margin="0,0,14,0"><Hyperlink Command="{Binding ShowHelpCommand}"><Run Text="{l:T 'What can I do?'}"/></Hyperlink></TextBlock>
+                <TextBlock><Hyperlink Command="{Binding CopyDetailsCommand}" ToolTip="{l:T 'Copies states and this message without addresses, sites or names.'}"><Run Text="{l:T 'Copy details'}"/></Hyperlink></TextBlock>
+              </WrapPanel>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" BorderBrush="{DynamicResource NxGood}" Visibility="{Binding Current.Info, Converter={StaticResource F}, ConverterParameter=vis}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Foreground="{DynamicResource NxGood}" FontSize="16" Margin="0,0,12,0" Text="&#xE73E;"/>
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding CloseMessageCommand}" AutomationProperties.Name="{l:T 'Close this message'}"><TextBlock Text="&#xE711;" FontSize="11"/></Button>
+            <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Current.Info}" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
+        </Border>
+        <!-- With its own layer, so that notes in empty tables stay below questions. -->
+        <AdornerDecorator><ContentControl Content="{Binding Current}" Focusable="False"/></AdornerDecorator>
       </DockPanel>
-      <ListBox DockPanel.Dock="Top" Margin="0,0,0,12" HorizontalAlignment="Left" BorderThickness="0" Background="Transparent" ItemsSource="{Binding Section.Pages}" SelectedItem="{Binding Current}" AutomationProperties.Name="{Binding Section.Title}" Visibility="{Binding Section.HasTabs, Converter={StaticResource Vis}}">
-        <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
-        <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" Margin="6,3"/></DataTemplate></ListBox.ItemTemplate>
-        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Title}"/></Style></ListBox.ItemContainerStyle>
-      </ListBox>
-      <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" Visibility="{Binding Connected, Converter={StaticResource F}, ConverterParameter=invis}">
-        <TextBlock TextWrapping="Wrap" Text="{l:T 'The NEXUS service is not running, so no data is shown. Start the Windows service “NEXUS” or repair the installation.'}"/></Border>
-      <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" Visibility="{Binding Snap.Capabilities.Reason, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}">
-        <TextBlock TextWrapping="Wrap" Text="{Binding Snap.Capabilities.Reason, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/></Border>
-      <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" BorderBrush="{DynamicResource NxBad}" Visibility="{Binding Current.Error, Converter={StaticResource F}, ConverterParameter=vis}">
-        <TextBlock TextWrapping="Wrap" Text="{Binding Current.Error}" AutomationProperties.LiveSetting="Assertive"/></Border>
-      <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" BorderBrush="{DynamicResource NxGood}" Visibility="{Binding Current.Info, Converter={StaticResource F}, ConverterParameter=vis}">
-        <TextBlock TextWrapping="Wrap" Text="{Binding Current.Info}" AutomationProperties.LiveSetting="Polite"/></Border>
-      <ContentControl Content="{Binding Current}" Focusable="False"/>
-    </DockPanel>
+      <!-- Help: beside the page, or over it in a small window -->
+      <Border x:Name="HelpPanel" Grid.Column="2" Width="350" Background="{DynamicResource NxNav}" BorderBrush="{DynamicResource NxLine}" BorderThickness="1,0,0,0" Padding="16,12,4,12" Visibility="{Binding HelpOpen, Converter={StaticResource Vis}}" AutomationProperties.Name="{l:T 'Explanation'}">
+        <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Small}" Value="True"><Setter Property="Grid.Column" Value="1"/><Setter Property="HorizontalAlignment" Value="Right"/></DataTrigger></Style.Triggers></Style></Border.Style>
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,8,10">
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding ToggleHelpCommand}" AutomationProperties.Name="{l:T 'Close the explanation (F1)'}"><TextBlock Text="&#xE711;" FontSize="12"/></Button>
+            <TextBlock Style="{StaticResource Head}" Margin="0" VerticalAlignment="Center" Text="{Binding Heading}"/>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="True"><ItemsControl Margin="0,0,14,0" Focusable="False" ItemsSource="{Binding Help}" ItemTemplate="{StaticResource GuideItemView}"/></ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
+    <!-- Questions, previews, search and first steps -->
+    <Grid x:Name="Layer" Background="#A6000000" Visibility="{Binding Dialog, Converter={StaticResource F}, ConverterParameter=vis}" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained">
+      <Border Background="{DynamicResource NxCard}" BorderBrush="{DynamicResource NxLine}" BorderThickness="1" CornerRadius="10" Margin="20" MaxWidth="660" VerticalAlignment="Center" HorizontalAlignment="Center" AutomationProperties.IsDialog="True" AutomationProperties.Name="{Binding Dialog.Title}">
+        <ContentControl Content="{Binding Dialog}" Focusable="False"/>
+      </Border>
+    </Grid>
   </Grid>
 </Window>

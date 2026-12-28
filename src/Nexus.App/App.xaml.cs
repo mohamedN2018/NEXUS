@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 using Nexus.Application;
+using Microsoft.Win32;
 using Nexus.Domain;
 using Forms = System.Windows.Forms;
 
@@ -33,7 +34,7 @@ public partial class App : System.Windows.Application
 
         var prefs = UiPrefs.Load();
         if (Arg(e, "--lang") is { } lang) prefs = prefs with { Arabic = lang == "ar" };
-        if (Arg(e, "--theme") is { } theme) prefs = prefs with { Light = theme == "light" };
+        if (Arg(e, "--theme") is { } theme) prefs = prefs with { Theme = theme == "light" ? ThemeChoice.Light : ThemeChoice.Dark };
         Loc.IsArabic = prefs.Arabic;
         if (Portable.Active && !StartPortable()) { Shutdown(); return; }
         _client = new NexusClient(pipe, allowOwnUser: Arg(e, "--pipe") is not null);
@@ -43,6 +44,8 @@ public partial class App : System.Windows.Application
         if (prefs.Browser) _browser.TryTurnOn();
         BuildTray();
         Open(prefs, page, show: !e.Args.Contains("--tray"));
+        if (Portable.Active) Starting();
+        SystemEvents.UserPreferenceChanged += (_, x) => { if (x.Category is UserPreferenceCategory.General or UserPreferenceCategory.Accessibility or UserPreferenceCategory.Color) Dispatcher.BeginInvoke(FollowWindows); };
         _exit = new EventWaitHandle(false, EventResetMode.AutoReset, "NEXUS.App.Exit." + pipe);
         ThreadPool.RegisterWaitForSingleObject(_exit, (_, _) => Dispatcher.BeginInvoke(() => Shutdown()), null, Timeout.Infinite, true);
         ThreadPool.RegisterWaitForSingleObject(_show, (_, _) => Dispatcher.BeginInvoke(() => { ShowWindow(); if (Portable.Active && DateTime.UtcNow - _asked > TimeSpan.FromMinutes(1)) StartPortable(); }), null, Timeout.Infinite, false);
@@ -71,22 +74,51 @@ public partial class App : System.Windows.Application
         return true;
     }
 
+    (bool Light, bool Contrast) _look;
+    /// <summary>Windows changed its colours: from day to night, or to a contrast theme.</summary>
+    void FollowWindows()
+    {
+        if (_shell is null || (_shell.Prefs.IsLight, SystemParameters.HighContrast) == _look) return;
+        Open(_shell.Prefs, Array.IndexOf(_shell.Pages.ToArray(), _shell.Current), _window!.IsVisible);
+    }
+
     static string? Arg(StartupEventArgs e, string name) { int i = Array.IndexOf(e.Args, name); return i >= 0 && i + 1 < e.Args.Length ? e.Args[i + 1] : null; }
 
     /// <summary>Language and theme change by building the window again, so every string and brush is consistent.</summary>
     void Open(UiPrefs prefs, int page, bool show)
     {
         Loc.IsArabic = prefs.Arabic;
-        Theme.Apply(this, prefs.Light);
+        _look = (prefs.IsLight, SystemParameters.HighContrast);
+        Theme.Apply(this, prefs.IsLight);
         var old = _window;
-        _shell?.Detach();
-        _shell = new ShellVm(_client!, _browser, prefs, page);
+        var before = _shell;
+        _shell = new ShellVm(_client!, _browser, prefs, page) { Restart = Portable.Active ? StartAgain : null, HelpOpen = before?.HelpOpen == true };
+        _shell.Starting = before?.Starting ?? Portable.Active;
         _shell.LookChanged += () => Dispatcher.BeginInvoke(() => Open(_shell.Prefs, Array.IndexOf(_shell.Pages.ToArray(), _shell.Current), true));
         _window = new MainWindow(_shell);
         if (old is not null) { (_window.Left, _window.Top, _window.Width, _window.Height, _window.WindowStartupLocation) = (old.Left, old.Top, old.Width, old.Height, WindowStartupLocation.Manual); }
         MainWindow = _window;
         if (show) ShowWindow();
         old?.ForceClose();
+        // Changing the language in the first steps builds the window again; they go on where they were.
+        int? step = before?.Dialog is WelcomeVm w ? w.Step : !prefs.Welcomed && before is null && show ? 0 : null;
+        before?.Detach();
+        if (step is { } n) _ = _shell.WelcomeAsync(n);
+    }
+
+    void StartAgain()
+    {
+        if (DateTime.UtcNow - _asked < TimeSpan.FromSeconds(20)) return; // Still starting.
+        if (StartPortable()) Starting();
+    }
+
+    /// <summary>Until the other part answers, the window says that it starts, and not that it is missing.</summary>
+    void Starting()
+    {
+        _shell!.Starting = true;
+        var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        t.Tick += (_, _) => { if (!_client!.Connected && DateTime.UtcNow - _asked < TimeSpan.FromSeconds(45)) return; t.Stop(); _shell!.Starting = false; };
+        t.Start();
     }
 
     void ShowWindow() { _window!.Show(); if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal; _window.Activate(); }

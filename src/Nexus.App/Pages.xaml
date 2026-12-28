@@ -2,183 +2,8 @@
   <ResourceDictionary.MergedDictionaries>
     <ResourceDictionary Source="Styles.xaml"/>
   </ResourceDictionary.MergedDictionaries>
-  <DataTemplate DataType="{x:Type l:DashboardVm}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
-        <UniformGrid Columns="5">
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Internet'}"/>
-              <TextBlock>
-                <TextBlock.Style>
-                  <Style TargetType="TextBlock" BasedOn="{StaticResource Value}">
-                    <Setter Property="Text" Value="—"/>
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding DataContext.Snap.InternetUp, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-                        <Setter Property="Text" Value="{l:T 'Connected'}"/>
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding DataContext.Snap.InternetUp, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
-                        <Setter Property="Text" Value="{l:T 'Offline'}"/>
-                      </DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </TextBlock.Style>
-              </TextBlock>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Network health'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.HealthScore, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
-              <TextBlock Style="{StaticResource Small}" Text="{Binding DataContext.Snap.Condition, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Public IP'}"/>
-              <TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding DataContext.Snap.PublicIp, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
-              <TextBlock>
-                <Hyperlink Command="{Binding RefreshIpCommand}" ToolTip="{l:T 'Asks 1.1.1.1 (Cloudflare) for your public address.'}">
-                  <Run Text="{l:T 'Check now'}"/>
-                </Hyperlink>
-              </TextBlock>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Tunnel'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.Tunnel.State, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
-              <TextBlock Style="{StaticResource Small}" Text="{Binding DataContext.Snap.Tunnel.Nature, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'DNS provider'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.Dns.CurrentResolver, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
-              <TextBlock Style="{StaticResource Small}" Text="{Binding DataContext.Snap.Mode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Download'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.DownloadBps, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=rate, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Upload'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.UploadBps, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=rate, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Downloaded since start'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.TotalDownloaded, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Uploaded since start'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.TotalUploaded, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Active connections'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.ActiveConnections, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Active applications'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.ActiveApplications, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Blocked connections'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.Firewall.BlockedConnections, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Websites available'}"/>
-              <TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left">
-                <Run Text="{Binding Mode=OneWay, Path=DataContext.Snap.SitesUp, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=—}"/>
-                <Run Text=" / "/>
-                <Run Text="{Binding Mode=OneWay, Path=DataContext.Snap.SitesTotal, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=—}"/>
-              </TextBlock>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Resent packets (TCP)'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.RetransmitPercent, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=pct, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'DNS latency'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.Dns.AverageLatencyMs, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=ms, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-        </UniformGrid>
-        <Border Style="{StaticResource Card}">
-          <DockPanel Height="250">
-            <DockPanel DockPanel.Dock="Top">
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Rectangle Width="14" Height="2" Fill="{DynamicResource NxDown}" VerticalAlignment="Center"/>
-                <TextBlock Margin="6,0,14,0" Foreground="{DynamicResource NxMuted}" Text="{l:T 'Download'}"/>
-                <Rectangle Width="14" Height="2" Fill="{DynamicResource NxUp}" VerticalAlignment="Center"/>
-                <TextBlock Margin="6,0,14,0" Foreground="{DynamicResource NxMuted}" Text="{l:T 'Upload'}"/>
-              </StackPanel>
-              <TextBlock Style="{StaticResource Head}" Text="{l:T 'Network traffic'}"/>
-            </DockPanel>
-            <l:TimeChart Series="{Binding Chart}"/>
-          </DockPanel>
-        </Border>
-        <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition/>
-            <ColumnDefinition/>
-          </Grid.ColumnDefinitions>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Head}" Text="{l:T 'Busiest applications'}"/>
-              <DataGrid ItemsSource="{Binding TopApps}">
-                <DataGrid.Columns>
-                  <DataGridTextColumn Header="{l:T 'Application'}" Binding="{Binding Data.Name}" SortMemberPath="Data.Name" Width="*" MinWidth="130" ElementStyle="{StaticResource Cell}"/>
-                  <DataGridTextColumn Header="{l:T 'Connections'}" Binding="{Binding Data.ActiveConnections}" SortMemberPath="Data.ActiveConnections" Width="Auto" ElementStyle="{StaticResource Cell}"/>
-                  <DataGridTextColumn Header="{l:T 'Download'}" Binding="{Binding Data.DownloadBps, Converter={StaticResource F}, ConverterParameter=rate}" SortMemberPath="Data.DownloadBps" Width="95" ElementStyle="{StaticResource Ltr}"/>
-                  <DataGridTextColumn Header="{l:T 'Upload'}" Binding="{Binding Data.UploadBps, Converter={StaticResource F}, ConverterParameter=rate}" SortMemberPath="Data.UploadBps" Width="95" ElementStyle="{StaticResource Ltr}"/>
-                </DataGrid.Columns>
-              </DataGrid>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}" Grid.Column="1">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Head}" Text="{l:T 'Recent events'}"/>
-              <ItemsControl ItemsSource="{Binding Events}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <DockPanel Margin="0,0,0,8">
-                      <TextBlock DockPanel.Dock="Right" Style="{StaticResource Small}" Text="{Binding At, Converter={StaticResource F}, ConverterParameter=time}"/>
-                      <StackPanel>
-                        <TextBlock Text="{Binding Title, Converter={StaticResource F}, ConverterParameter=loc}"/>
-                        <TextBlock Style="{StaticResource Note}" Margin="0" Text="{Binding Detail, Converter={StaticResource F}, ConverterParameter=loc}"/>
-                      </StackPanel>
-                    </DockPanel>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </Border>
-        </Grid>
-      </StackPanel>
-    </ScrollViewer>
-  </DataTemplate>
   <DataTemplate DataType="{x:Type l:MonitorVm}">
-    <DockPanel>
+    <DockPanel Margin="0,0,12,0">
       <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
         <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Margin="0,0,8,0"/><TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="260" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Search'}" ToolTip="{l:T 'Search'}"/>
         <CheckBox Content="{l:T 'Pause updates'}" IsChecked="{Binding Paused}" Margin="0,2,14,4"/>
@@ -186,7 +11,7 @@
         <Button Content="{l:T 'Export CSV'}" Command="{Binding ExportCommand}" Margin="0,0,8,4"/>
       </WrapPanel>
       <Border Style="{StaticResource Card}" DockPanel.Dock="Bottom" Margin="0,10,0,0" Visibility="{Binding Selected, Converter={StaticResource F}, ConverterParameter=vis}">
-        <UniformGrid Columns="4">
+        <l:TilePanel MinTile="165" MaxColumns="4">
           <StackPanel Margin="0,0,12,4">
             <TextBlock Style="{StaticResource Small}" Text="{l:T 'Path'}"/>
             <TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Text="{Binding Selected.Data.ExecutablePath, Converter={StaticResource F}, ConverterParameter=dash}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
@@ -211,27 +36,27 @@
             <TextBlock Style="{StaticResource Small}" Text="{l:T 'Domain'}"/>
             <TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Text="{Binding Selected.Data.Domain, Converter={StaticResource F}, ConverterParameter=dash}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
           </StackPanel>
-        </UniformGrid>
+        </l:TilePanel>
       </Border>
-      <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
+      <DataGrid l:Table.Empty="{l:T 'No connection matches. Clear the search or wait a moment.'}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
         <DataGrid.Columns>
           <DataGridTextColumn Header="{l:T 'Application'}" Binding="{Binding Data.ProcessName}" SortMemberPath="Data.ProcessName" Width="115" ElementStyle="{StaticResource Cell}"/>
           <DataGridTextColumn Header="{l:T 'Domain'}" Binding="{Binding Data.Domain, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Domain" Width="*" MinWidth="100" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Remote address'}" Binding="{Binding Data.RemoteAddress}" SortMemberPath="Data.RemoteAddress" Width="122" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Country'}" Binding="{Binding Data.RemoteAddress, Converter={StaticResource F}, ConverterParameter=country}" CanUserSort="False" Width="100" ElementStyle="{StaticResource Cell}"/>
-          <DataGridTextColumn Header="{l:T 'Owner'}" Binding="{Binding Data.RemoteAddress, Converter={StaticResource F}, ConverterParameter=owner}" CanUserSort="False" Width="112" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Port'}" Binding="{Binding Data.RemotePort}" SortMemberPath="Data.RemotePort" Width="50" ElementStyle="{StaticResource Cell}"/>
-          <DataGridTextColumn Header="{l:T 'Protocol'}" Binding="{Binding Data.Protocol, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Protocol" Width="74" ElementStyle="{StaticResource Cell}"/>
-          <DataGridTextColumn Header="{l:T 'State'}" Binding="{Binding Data.State, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.State" Width="94" ElementStyle="{StaticResource Cell}"/>
-          <DataGridTextColumn Header="{l:T 'Sent'}" Binding="{Binding Data.BytesSent, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesSent" Width="70" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Received'}" Binding="{Binding Data.BytesReceived, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesReceived" Width="80" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Last seen'}" Binding="{Binding Data.LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSeen" Width="82" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'Remote address'}" l:Table.Drop="1" Binding="{Binding Data.RemoteAddress}" SortMemberPath="Data.RemoteAddress" Width="122" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Country'}" l:Table.Drop="2" Binding="{Binding Data.RemoteAddress, Converter={StaticResource F}, ConverterParameter=country}" CanUserSort="False" Width="100" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'Owner'}" l:Table.Drop="4" Binding="{Binding Data.RemoteAddress, Converter={StaticResource F}, ConverterParameter=owner}" CanUserSort="False" Width="112" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Port'}" l:Table.Drop="3" Binding="{Binding Data.RemotePort}" SortMemberPath="Data.RemotePort" Width="50" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'Protocol'}" l:Table.Drop="5" Binding="{Binding Data.Protocol, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Protocol" Width="74" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'State'}" l:Table.Drop="4" Binding="{Binding Data.State, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.State" Width="94" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'Sent'}" l:Table.Drop="3" Binding="{Binding Data.BytesSent, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesSent" Width="70" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Received'}" l:Table.Drop="3" Binding="{Binding Data.BytesReceived, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesReceived" Width="80" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Last seen'}" l:Table.Drop="6" Binding="{Binding Data.LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSeen" Width="82" ElementStyle="{StaticResource Cell}"/>
         </DataGrid.Columns>
       </DataGrid>
     </DockPanel>
   </DataTemplate>
   <DataTemplate DataType="{x:Type l:AppsVm}">
-    <DockPanel>
+    <DockPanel Margin="0,0,12,0">
       <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
         <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Margin="0,0,8,0"/><TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="260" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Search'}" ToolTip="{l:T 'Search'}"/>
         <Button Content="{l:T 'Allow'}" Command="{Binding AllowCommand}" Margin="0,0,8,4"/>
@@ -241,7 +66,7 @@
         <Button Content="{l:T 'Limit speed…'}" Command="{Binding LimitCommand}" Margin="0,0,8,4"/>
       </WrapPanel>
       <Border Style="{StaticResource Card}" DockPanel.Dock="Bottom" Margin="0,10,0,0" Visibility="{Binding Selected, Converter={StaticResource F}, ConverterParameter=vis}">
-        <UniformGrid Columns="4">
+        <l:TilePanel MinTile="165" MaxColumns="4">
           <StackPanel Margin="0,0,12,4">
             <TextBlock Style="{StaticResource Small}" Text="{l:T 'Path'}"/>
             <TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Text="{Binding Selected.Data.ExecutablePath, Converter={StaticResource F}, ConverterParameter=dash}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
@@ -254,9 +79,9 @@
             <TextBlock Style="{StaticResource Small}" Text="{l:T 'Paused until'}"/>
             <TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Text="{Binding Selected.Data.PausedUntil, Converter={StaticResource F}, ConverterParameter=time}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
           </StackPanel>
-        </UniformGrid>
+        </l:TilePanel>
       </Border>
-      <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
+      <DataGrid l:Table.Empty="{l:T 'No program matches. Clear the search or wait a moment.'}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
         <DataGrid.Columns>
           <DataGridTextColumn Header="{l:T 'Application'}" Binding="{Binding Data.Name}" SortMemberPath="Data.Name" Width="*" MinWidth="130" ElementStyle="{StaticResource Cell}"/>
           <DataGridTemplateColumn Header="{l:T 'Access'}" SortMemberPath="Data.Access" Width="110">
@@ -269,18 +94,18 @@
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <DataGridTextColumn Header="{l:T 'Connections'}" Binding="{Binding Data.ActiveConnections}" SortMemberPath="Data.ActiveConnections" Width="100" ElementStyle="{StaticResource Cell}"/>
-          <DataGridTextColumn Header="{l:T 'Download'}" Binding="{Binding Data.DownloadBps, Converter={StaticResource F}, ConverterParameter=rate}" SortMemberPath="Data.DownloadBps" Width="100" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Upload'}" Binding="{Binding Data.UploadBps, Converter={StaticResource F}, ConverterParameter=rate}" SortMemberPath="Data.UploadBps" Width="100" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Received'}" Binding="{Binding Data.BytesReceived, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesReceived" Width="100" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Sent'}" Binding="{Binding Data.BytesSent, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesSent" Width="100" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Last seen'}" Binding="{Binding Data.LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSeen" Width="100" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'Connections'}" l:Table.Drop="2" Binding="{Binding Data.ActiveConnections}" SortMemberPath="Data.ActiveConnections" Width="100" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'Download'}" l:Table.Drop="1" Binding="{Binding Data.DownloadBps, Converter={StaticResource F}, ConverterParameter=rate}" SortMemberPath="Data.DownloadBps" Width="100" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Upload'}" l:Table.Drop="1" Binding="{Binding Data.UploadBps, Converter={StaticResource F}, ConverterParameter=rate}" SortMemberPath="Data.UploadBps" Width="100" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Received'}" l:Table.Drop="3" Binding="{Binding Data.BytesReceived, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesReceived" Width="100" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Sent'}" l:Table.Drop="3" Binding="{Binding Data.BytesSent, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesSent" Width="100" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Last seen'}" l:Table.Drop="6" Binding="{Binding Data.LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSeen" Width="100" ElementStyle="{StaticResource Cell}"/>
         </DataGrid.Columns>
       </DataGrid>
     </DockPanel>
   </DataTemplate>
   <DataTemplate DataType="{x:Type l:SitesVm}">
-    <DockPanel>
+    <DockPanel Margin="0,0,12,0">
       <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
         <StackPanel Margin="0,0,10,8">
           <TextBlock Style="{StaticResource Small}" Text="{l:T 'Website address'}"/>
@@ -306,7 +131,7 @@
         </DockPanel>
       </Border>
       <Border Style="{StaticResource Card}" DockPanel.Dock="Bottom" Margin="0,10,0,0" Visibility="{Binding Selected, Converter={StaticResource F}, ConverterParameter=vis}">
-        <UniformGrid Columns="4">
+        <l:TilePanel MinTile="165" MaxColumns="4">
           <StackPanel Margin="0,0,12,4">
             <TextBlock Style="{StaticResource Small}" Text="{l:T 'Reason'}"/>
             <TextBlock HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Text="{Binding Selected.Data.Last.Detail, Converter={StaticResource F}, ConverterParameter=loc}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
@@ -331,12 +156,12 @@
             <TextBlock Style="{StaticResource Small}" Text="{l:T 'HTTP response'}"/>
             <TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Text="{Binding Selected.Data.Last.Timings.HttpMs, Converter={StaticResource F}, ConverterParameter=ms}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
           </StackPanel>
-        </UniformGrid>
+        </l:TilePanel>
       </Border>
-      <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
+      <DataGrid l:Table.Empty="{l:T 'No website yet. Add an address above, and NEXUS checks it regularly.'}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
         <DataGrid.Columns>
           <DataGridTextColumn Header="{l:T 'Website'}" Binding="{Binding Data.Host}" SortMemberPath="Data.Host" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTemplateColumn Header="{l:T 'Status'}" SortMemberPath="Data.Last.Status" Width="110">
+          <DataGridTemplateColumn Header="{l:T 'Status'}" l:Table.Drop="1" SortMemberPath="Data.Last.Status" Width="110">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
@@ -346,20 +171,20 @@
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <DataGridTextColumn Header="{l:T 'Failure reason'}" Binding="{Binding Data.Last.Cause, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Last.Cause" Width="170" ElementStyle="{StaticResource Cell}"/>
-          <DataGridTextColumn Header="{l:T 'Response'}" Binding="{Binding Data.Last.Timings.TotalMs, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="Data.Last.Timings.TotalMs" Width="90" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'DNS'}" Binding="{Binding Data.Last.Timings.DnsMs, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="Data.Last.Timings.DnsMs" Width="80" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Score'}" Binding="{Binding Data.HealthScore, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.HealthScore" Width="70" ElementStyle="{StaticResource Cell}"/>
-          <DataGridTextColumn Header="{l:T 'Uptime'}" Binding="{Binding Data.UptimePercent, Converter={StaticResource F}, ConverterParameter=pct}" SortMemberPath="Data.UptimePercent" Width="80" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Route'}" Binding="{Binding Data.Last.Route, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Last.Route" Width="120" ElementStyle="{StaticResource Cell}"/>
-          <DataGridTextColumn Header="{l:T 'Last success'}" Binding="{Binding Data.LastSuccess, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSuccess" Width="110" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'Failure reason'}" l:Table.Drop="2" Binding="{Binding Data.Last.Cause, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Last.Cause" Width="170" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'Response'}" l:Table.Drop="1" Binding="{Binding Data.Last.Timings.TotalMs, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="Data.Last.Timings.TotalMs" Width="90" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'DNS'}" l:Table.Drop="4" Binding="{Binding Data.Last.Timings.DnsMs, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="Data.Last.Timings.DnsMs" Width="80" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Score'}" l:Table.Drop="4" Binding="{Binding Data.HealthScore, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.HealthScore" Width="70" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'Uptime'}" l:Table.Drop="3" Binding="{Binding Data.UptimePercent, Converter={StaticResource F}, ConverterParameter=pct}" SortMemberPath="Data.UptimePercent" Width="80" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Route'}" l:Table.Drop="5" Binding="{Binding Data.Last.Route, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Last.Route" Width="120" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'Last success'}" l:Table.Drop="6" Binding="{Binding Data.LastSuccess, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSuccess" Width="110" ElementStyle="{StaticResource Cell}"/>
         </DataGrid.Columns>
       </DataGrid>
     </DockPanel>
   </DataTemplate>
   <DataTemplate DataType="{x:Type l:SmartVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Fix Connection'}"/>
@@ -388,7 +213,7 @@
                   <DockPanel Margin="0,4">
                     <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Width="24" Text="{Binding Result, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Result, Converter={StaticResource F}, ConverterParameter=status}"/>
                     <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource NxMuted}" FlowDirection="LeftToRight" Text="{Binding Ms, Converter={StaticResource F}, ConverterParameter=ms}"/>
-                    <TextBlock Width="200" Text="{Binding Name, Converter={StaticResource F}, ConverterParameter=loc}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Width="200" Text="{Binding Name, Converter={StaticResource F}, ConverterParameter=loc}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                     <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource NxMuted}" Text="{Binding Detail, Converter={StaticResource F}, ConverterParameter=loc}"/>
                   </DockPanel>
                 </DataTemplate>
@@ -401,8 +226,8 @@
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'DNS providers compared'}"/>
             <DataGrid ItemsSource="{Binding Answers}">
               <DataGrid.Columns>
-                <DataGridTextColumn Header="{l:T 'Provider'}" Binding="{Binding Resolver}" SortMemberPath="Resolver" Width="180" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTemplateColumn Header="{l:T 'Encrypted'}" SortMemberPath="Encrypted" Width="110">
+                <DataGridTextColumn Header="{l:T 'Provider'}" l:Table.Drop="3" Binding="{Binding Resolver}" SortMemberPath="Resolver" Width="180" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTemplateColumn Header="{l:T 'Encrypted'}" l:Table.Drop="2" SortMemberPath="Encrypted" Width="110">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
@@ -412,8 +237,8 @@
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{l:T 'Result'}" Binding="{Binding Outcome, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Outcome" Width="130" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Latency'}" Binding="{Binding Ms, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="Ms" Width="105" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Result'}" l:Table.Drop="1" Binding="{Binding Outcome, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Outcome" Width="130" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Latency'}" l:Table.Drop="2" Binding="{Binding Ms, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="Ms" Width="105" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTextColumn Header="{l:T 'Error'}" Binding="{Binding Error, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Error" Width="*" MinWidth="130" ElementStyle="{StaticResource Cell}"/>
               </DataGrid.Columns>
             </DataGrid>
@@ -452,58 +277,59 @@
   </DataTemplate>
   <DataTemplate DataType="{x:Type l:VpnVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Status'}"/>
-            <UniformGrid Columns="4">
+            <l:TilePanel MinTile="165" MaxColumns="4">
               <StackPanel Margin="0,0,10,6">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Active mode'}"/>
-                <TextBlock Text="{Binding DataContext.Snap.Mode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding DataContext.Snap.Mode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
               </StackPanel>
               <StackPanel Margin="0,0,10,6">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Tunnel'}"/>
-                <TextBlock Text="{Binding DataContext.Snap.Tunnel.State, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding DataContext.Snap.Tunnel.State, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
               </StackPanel>
               <StackPanel Margin="0,0,10,6">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'What it is'}"/>
-                <TextBlock Text="{Binding DataContext.Snap.Tunnel.Nature, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding DataContext.Snap.Tunnel.Nature, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
               </StackPanel>
               <StackPanel Margin="0,0,10,6">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Profile'}"/>
-                <TextBlock Text="{Binding DataContext.Snap.Tunnel.ProfileName, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding DataContext.Snap.Tunnel.ProfileName, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
               </StackPanel>
               <StackPanel Margin="0,0,10,6">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Public IP'}"/>
-                <TextBlock Text="{Binding DataContext.Snap.PublicIp, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding DataContext.Snap.PublicIp, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
               </StackPanel>
               <StackPanel Margin="0,0,10,6">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Last handshake'}"/>
-                <TextBlock Text="{Binding DataContext.Snap.Tunnel.LastHandshake, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=time, FallbackValue=—}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding DataContext.Snap.Tunnel.LastHandshake, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=time, FallbackValue=—}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
               </StackPanel>
               <StackPanel Margin="0,0,10,6">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Sent'}"/>
-                <TextBlock Text="{Binding DataContext.Snap.Tunnel.BytesSent, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding DataContext.Snap.Tunnel.BytesSent, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
               </StackPanel>
               <StackPanel Margin="0,0,10,6">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Received'}"/>
-                <TextBlock Text="{Binding DataContext.Snap.Tunnel.BytesReceived, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding DataContext.Snap.Tunnel.BytesReceived, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
               </StackPanel>
-            </UniformGrid>
+            </l:TilePanel>
             <TextBlock Style="{StaticResource Note}" Foreground="{DynamicResource NxBad}" Text="{Binding DataContext.Snap.Tunnel.Error, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=—}" Visibility="{Binding DataContext.Snap.Tunnel.Error, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}"/>
           </StackPanel>
         </Border>
         <ItemsControl ItemsSource="{Binding Modes}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <UniformGrid Columns="4"/>
+              <l:TilePanel MinTile="165" MaxColumns="4"/>
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <Border Style="{StaticResource Card}">
                 <DockPanel>
-                  <Button DockPanel.Dock="Bottom" HorizontalAlignment="Stretch" Content="{l:T 'Use this mode'}" Command="{Binding DataContext.SetModeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Mode}"/>
+                  <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6" Visibility="{Binding InUse, Converter={StaticResource Vis}}"><TextBlock Style="{StaticResource Icon}" Text="&#xE73E;" Foreground="{DynamicResource NxGood}" Margin="0,0,8,0"/><TextBlock FontWeight="SemiBold" Text="{l:T 'In use'}"/></StackPanel>
+                  <Button DockPanel.Dock="Bottom" HorizontalAlignment="Stretch" Visibility="{Binding InUse, Converter={StaticResource F}, ConverterParameter=invis}" Content="{l:T 'Use this mode'}" Command="{Binding DataContext.SetModeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Mode}"/>
                   <StackPanel>
                     <TextBlock Style="{StaticResource Head}" Margin="0,0,0,4" Text="{Binding Name}"/>
                     <TextBlock Style="{StaticResource Note}" Text="{Binding Summary}"/>
@@ -517,13 +343,13 @@
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Tunnel profiles'}"/>
             <TextBlock Style="{StaticResource Note}" Text="{l:T 'A tunnel needs a real server that you run or subscribe to. NEXUS does not provide one and never pretends to.'}"/>
-            <DataGrid ItemsSource="{Binding Profiles}" SelectedItem="{Binding Selected}" MaxHeight="220">
+            <DataGrid l:Table.Empty="{l:T 'No tunnel yet. Import the file of your WireGuard server or add a proxy below.'}" ItemsSource="{Binding Profiles}" SelectedItem="{Binding Selected}" MaxHeight="220">
               <DataGrid.Columns>
                 <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.Name}" SortMemberPath="Data.Name" Width="*" MinWidth="130" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Type'}" Binding="{Binding Data.Kind, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Kind" Width="120" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Server'}" Binding="{Binding Data.Host}" SortMemberPath="Data.Host" Width="200" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Port'}" Binding="{Binding Data.Port}" SortMemberPath="Data.Port" Width="70" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTemplateColumn Header="{l:T 'Healthy'}" SortMemberPath="Data.Healthy" Width="120">
+                <DataGridTextColumn Header="{l:T 'Type'}" l:Table.Drop="3" Binding="{Binding Data.Kind, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Kind" Width="120" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Server'}" l:Table.Drop="2" Binding="{Binding Data.Host}" SortMemberPath="Data.Host" Width="200" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Port'}" l:Table.Drop="3" Binding="{Binding Data.Port}" SortMemberPath="Data.Port" Width="70" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTemplateColumn Header="{l:T 'Healthy'}" l:Table.Drop="1" SortMemberPath="Data.Healthy" Width="120">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
@@ -533,7 +359,7 @@
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{l:T 'Latency'}" Binding="{Binding Data.LastLatencyMs, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="Data.LastLatencyMs" Width="105" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Latency'}" l:Table.Drop="2" Binding="{Binding Data.LastLatencyMs, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="Data.LastLatencyMs" Width="105" ElementStyle="{StaticResource Ltr}"/>
               </DataGrid.Columns>
             </DataGrid>
             <WrapPanel Margin="0,10,0,0">
@@ -617,7 +443,7 @@
                   <DockPanel Margin="0,3">
                     <Button DockPanel.Dock="Right" Content="{l:T 'Delete'}" Command="{Binding DataContext.DeleteRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
                     <TextBlock DockPanel.Dock="Right" Margin="12,0" VerticalAlignment="Center" Text="{Binding Target, Converter={StaticResource F}, ConverterParameter=loc}"/>
-                    <TextBlock VerticalAlignment="Center" FlowDirection="LeftToRight" Text="{Binding Pattern}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock VerticalAlignment="Center" FlowDirection="LeftToRight" Text="{Binding Pattern}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                   </DockPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -643,35 +469,37 @@
   </DataTemplate>
   <DataTemplate DataType="{x:Type l:DnsVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Status'}"/>
-            <UniformGrid Columns="5">
+            <l:TilePanel MinTile="150" MaxColumns="5">
               <StackPanel Margin="0,0,10,6">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Active mode'}"/>
-                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding DataContext.Snap.Mode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
+                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding DataContext.Snap.Mode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
               </StackPanel>
               <StackPanel Margin="0,0,10,6">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'DNS provider'}"/>
-                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding DataContext.Snap.Dns.CurrentResolver, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
+                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding DataContext.Snap.Dns.CurrentResolver, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
               </StackPanel>
               <StackPanel Margin="0,0,10,6">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Queries'}"/>
-                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding DataContext.Snap.Dns.Queries, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
+                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding DataContext.Snap.Dns.Queries, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
               </StackPanel>
               <StackPanel Margin="0,0,10,6">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'From cache'}"/>
-                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding DataContext.Snap.Dns.CacheHits, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
+                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding DataContext.Snap.Dns.CacheHits, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
               </StackPanel>
               <StackPanel Margin="0,0,10,6">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Average latency'}"/>
-                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding DataContext.Snap.Dns.AverageLatencyMs, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=ms, FallbackValue=—}"/>
+                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding DataContext.Snap.Dns.AverageLatencyMs, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=ms, FallbackValue=—}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
               </StackPanel>
-            </UniformGrid>
+            </l:TilePanel>
             <TextBlock Style="{StaticResource Note}" Foreground="{DynamicResource NxBad}" Text="{Binding DataContext.Snap.Dns.Error, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=—}" Visibility="{Binding DataContext.Snap.Dns.Error, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}"/>
             <WrapPanel Margin="0,6,0,0">
-              <Button Content="{l:T 'Turn Private DNS on or off'}" Command="{Binding ToggleCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,4"/>
+              <Button Command="{Binding ToggleCommand}" Margin="0,0,8,4" Content="{l:T 'Turn on Private DNS'}" Style="{DynamicResource AccentButtonStyle}" Visibility="{Binding IsOff, Converter={StaticResource Vis}}"/>
+              <Button Command="{Binding ToggleCommand}" Margin="0,0,8,4" Content="{l:T 'Turn off Private DNS'}" Visibility="{Binding IsOn, Converter={StaticResource Vis}}"/>
+              <Button Command="{Binding OpenModesCommand}" Margin="0,0,8,4" Content="{l:T 'Change the mode'}" ToolTip="{l:T 'Private DNS belongs to the tunnel mode that is on now.'}" Visibility="{Binding InTunnel, Converter={StaticResource Vis}}"/>
               <Button Content="{l:T 'Test all providers'}" Command="{Binding HealthCommand}" Margin="0,0,8,4"/>
               <Button Content="{l:T 'Clear cache'}" Command="{Binding FlushCommand}" Margin="0,0,8,4"/>
               <Button Content="{l:T 'Test for leaks'}" Command="{Binding TestLeaksCommand}" Margin="0,0,8,4"/>
@@ -698,9 +526,9 @@
             <DataGrid ItemsSource="{Binding DataContext.Snap.Dns.Resolvers, RelativeSource={RelativeSource AncestorType=Window}}">
               <DataGrid.Columns>
                 <DataGridTextColumn Header="{l:T 'Provider'}" Binding="{Binding Name}" SortMemberPath="Name" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Type'}" Binding="{Binding Kind, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Kind" Width="130" ElementStyle="{StaticResource Cell}"/>
-                <DataGridCheckBoxColumn Header="{l:T 'In use'}" Binding="{Binding Enabled, Mode=OneWay}" Width="70"/>
-                <DataGridTemplateColumn Header="{l:T 'Healthy'}" SortMemberPath="Healthy" Width="110">
+                <DataGridTextColumn Header="{l:T 'Type'}" l:Table.Drop="3" Binding="{Binding Kind, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Kind" Width="130" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'In use'}" l:Table.Drop="1" Binding="{Binding Enabled, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Enabled" Width="80" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTemplateColumn Header="{l:T 'Healthy'}" l:Table.Drop="1" SortMemberPath="Healthy" Width="110">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
@@ -710,8 +538,8 @@
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{l:T 'Latency'}" Binding="{Binding LatencyMs, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="LatencyMs" Width="105" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Error'}" Binding="{Binding LastError, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="LastError" Width="150" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Latency'}" l:Table.Drop="2" Binding="{Binding LatencyMs, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="LatencyMs" Width="105" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Error'}" l:Table.Drop="4" Binding="{Binding LastError, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="LastError" Width="150" ElementStyle="{StaticResource Cell}"/>
                 <DataGridTemplateColumn Width="190">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
@@ -758,7 +586,7 @@
   </DataTemplate>
   <DataTemplate DataType="{x:Type l:FirewallVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Policy'}"/>
@@ -774,7 +602,7 @@
                   <DataTemplate>
                     <DockPanel Margin="0,2">
                       <Button DockPanel.Dock="Right" Padding="8,2" Content="{l:T 'Remove'}" Command="{Binding DataContext.RemoveAllowedCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
-                      <TextBlock FlowDirection="LeftToRight" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Mode=OneWay}"/>
+                      <TextBlock FlowDirection="LeftToRight" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Mode=OneWay}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                     </DockPanel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -785,7 +613,7 @@
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Rules'}"/>
-            <DataGrid ItemsSource="{Binding Rules}" SelectedItem="{Binding Selected}" MaxHeight="300">
+            <DataGrid l:Table.Empty="{l:T 'No rules yet.'}" ItemsSource="{Binding Rules}" SelectedItem="{Binding Selected}" MaxHeight="300">
               <DataGrid.Columns>
                 <DataGridTemplateColumn Header="{l:T 'Active'}" SortMemberPath="Data.Enabled" Width="100">
                   <DataGridTemplateColumn.CellTemplate>
@@ -799,13 +627,13 @@
                 </DataGridTemplateColumn>
                 <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.Name}" SortMemberPath="Data.Name" Width="*" MinWidth="130" ElementStyle="{StaticResource Cell}"/>
                 <DataGridTextColumn Header="{l:T 'Action'}" Binding="{Binding Data.Action, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Action" Width="90" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Direction'}" Binding="{Binding Data.Direction, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Direction" Width="100" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Direction'}" l:Table.Drop="5" Binding="{Binding Data.Direction, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Direction" Width="100" ElementStyle="{StaticResource Cell}"/>
                 <DataGridTextColumn Header="{l:T 'Program'}" Binding="{Binding Data.ApplicationPath, Converter={StaticResource F}, ConverterParameter=file}" SortMemberPath="Data.ApplicationPath" Width="130" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTextColumn Header="{l:T 'Domain'}" Binding="{Binding Data.Domain, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Domain" Width="130" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'IP range'}" Binding="{Binding Data.RemoteCidr, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.RemoteCidr" Width="130" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Port'}" Binding="{Binding Data.PortFrom, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.PortFrom" Width="70" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Protocol'}" Binding="{Binding Data.Protocol, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Protocol" Width="80" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Expires'}" Binding="{Binding Data.ExpiresAt, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.ExpiresAt" Width="110" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'IP range'}" l:Table.Drop="4" Binding="{Binding Data.RemoteCidr, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.RemoteCidr" Width="130" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Port'}" l:Table.Drop="3" Binding="{Binding Data.PortFrom, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.PortFrom" Width="70" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Protocol'}" l:Table.Drop="5" Binding="{Binding Data.Protocol, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Protocol" Width="80" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Expires'}" l:Table.Drop="6" Binding="{Binding Data.ExpiresAt, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.ExpiresAt" Width="110" ElementStyle="{StaticResource Cell}"/>
               </DataGrid.Columns>
             </DataGrid>
             <WrapPanel Margin="0,10,0,0">
@@ -889,14 +717,14 @@
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Recently blocked'}"/>
-            <DataGrid ItemsSource="{Binding Blocked}" MaxHeight="260">
+            <DataGrid l:Table.Empty="{l:T 'Nothing was blocked.'}" ItemsSource="{Binding Blocked}" MaxHeight="260">
               <DataGrid.Columns>
-                <DataGridTextColumn Header="{l:T 'Time'}" Binding="{Binding At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="At" Width="120" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Time'}" l:Table.Drop="1" Binding="{Binding At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="At" Width="120" ElementStyle="{StaticResource Cell}"/>
                 <DataGridTextColumn Header="{l:T 'Application'}" Binding="{Binding Application, Converter={StaticResource F}, ConverterParameter=file}" SortMemberPath="Application" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Remote address'}" Binding="{Binding RemoteAddress}" SortMemberPath="RemoteAddress" Width="200" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Port'}" Binding="{Binding RemotePort}" SortMemberPath="RemotePort" Width="80" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Protocol'}" Binding="{Binding Protocol, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Protocol" Width="90" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Rule'}" Binding="{Binding Reason}" SortMemberPath="Reason" Width="200" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Remote address'}" l:Table.Drop="1" Binding="{Binding RemoteAddress}" SortMemberPath="RemoteAddress" Width="200" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Port'}" l:Table.Drop="3" Binding="{Binding RemotePort}" SortMemberPath="RemotePort" Width="80" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Protocol'}" l:Table.Drop="5" Binding="{Binding Protocol, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Protocol" Width="90" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Rule'}" l:Table.Drop="3" Binding="{Binding Reason}" SortMemberPath="Reason" Width="200" ElementStyle="{StaticResource Cell}"/>
               </DataGrid.Columns>
             </DataGrid>
           </StackPanel>
@@ -905,7 +733,7 @@
     </ScrollViewer>
   </DataTemplate>
   <DataTemplate DataType="{x:Type l:LanVm}">
-    <DockPanel>
+    <DockPanel Margin="0,0,12,0">
       <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
         <StackPanel Margin="0,0,10,8">
           <TextBlock Style="{StaticResource Small}" Text="{l:T 'Network'}"/>
@@ -916,7 +744,7 @@
         </StackPanel>
       </WrapPanel>
       <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Note}" Text="{l:T 'Traffic shown is only between this PC and each device. Traffic of other devices does not pass through this PC and cannot be seen from here.'}"/>
-      <DataGrid ItemsSource="{Binding Rows}">
+      <DataGrid l:Table.Empty="{l:T 'No device yet. Scan the network that you are in.'}" ItemsSource="{Binding Rows}">
         <DataGrid.Columns>
           <DataGridTemplateColumn Header="{l:T 'Online'}" SortMemberPath="Data.IsOnline" Width="100">
             <DataGridTemplateColumn.CellTemplate>
@@ -930,17 +758,17 @@
           </DataGridTemplateColumn>
           <DataGridTextColumn Header="{l:T 'IP address'}" Binding="{Binding Data.IpAddress}" SortMemberPath="Data.IpAddress" Width="130" ElementStyle="{StaticResource Ltr}"/>
           <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.HostName, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.HostName" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Manufacturer'}" Binding="{Binding Data.Manufacturer, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Manufacturer" Width="200" ElementStyle="{StaticResource Cell}"/>
-          <DataGridTextColumn Header="{l:T 'MAC address'}" Binding="{Binding Data.MacAddress, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.MacAddress" Width="150" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Sent'}" Binding="{Binding Data.BytesSentFromThisPc, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesSentFromThisPc" Width="80" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Received'}" Binding="{Binding Data.BytesReceivedByThisPc, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesReceivedByThisPc" Width="80" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Last seen'}" Binding="{Binding Data.LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSeen" Width="110" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'Manufacturer'}" l:Table.Drop="3" Binding="{Binding Data.Manufacturer, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Manufacturer" Width="200" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'MAC address'}" l:Table.Drop="5" Binding="{Binding Data.MacAddress, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.MacAddress" Width="150" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Sent'}" l:Table.Drop="3" Binding="{Binding Data.BytesSentFromThisPc, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesSentFromThisPc" Width="80" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Received'}" l:Table.Drop="3" Binding="{Binding Data.BytesReceivedByThisPc, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesReceivedByThisPc" Width="80" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Last seen'}" l:Table.Drop="6" Binding="{Binding Data.LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSeen" Width="110" ElementStyle="{StaticResource Cell}"/>
         </DataGrid.Columns>
       </DataGrid>
     </DockPanel>
   </DataTemplate>
   <DataTemplate DataType="{x:Type l:HistoryVm}">
-    <DockPanel>
+    <DockPanel Margin="0,0,12,0">
       <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
         <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Margin="0,0,8,0"/><TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="260" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Search'}" ToolTip="{l:T 'Search'}"/>
         <Button Content="{l:T 'Search'}" Command="{Binding QueryCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,4"/>
@@ -952,38 +780,38 @@
             <DataGrid.Columns>
               <DataGridTextColumn Header="{l:T 'Application'}" Binding="{Binding ProcessName}" SortMemberPath="ProcessName" Width="150" ElementStyle="{StaticResource Cell}"/>
               <DataGridTextColumn Header="{l:T 'Domain'}" Binding="{Binding Domain, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Domain" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
-              <DataGridTextColumn Header="{l:T 'Remote address'}" Binding="{Binding RemoteAddress}" SortMemberPath="RemoteAddress" Width="170" ElementStyle="{StaticResource Ltr}"/>
-              <DataGridTextColumn Header="{l:T 'Port'}" Binding="{Binding RemotePort}" SortMemberPath="RemotePort" Width="70" ElementStyle="{StaticResource Cell}"/>
-              <DataGridTextColumn Header="{l:T 'Protocol'}" Binding="{Binding Protocol, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Protocol" Width="80" ElementStyle="{StaticResource Cell}"/>
-              <DataGridTextColumn Header="{l:T 'State'}" Binding="{Binding State, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="State" Width="110" ElementStyle="{StaticResource Cell}"/>
-              <DataGridTextColumn Header="{l:T 'Sent'}" Binding="{Binding BytesSent, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="BytesSent" Width="85" ElementStyle="{StaticResource Ltr}"/>
-              <DataGridTextColumn Header="{l:T 'Received'}" Binding="{Binding BytesReceived, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="BytesReceived" Width="85" ElementStyle="{StaticResource Ltr}"/>
-              <DataGridTextColumn Header="{l:T 'Last seen'}" Binding="{Binding LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="LastSeen" Width="100" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Remote address'}" l:Table.Drop="1" Binding="{Binding RemoteAddress}" SortMemberPath="RemoteAddress" Width="170" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Port'}" l:Table.Drop="3" Binding="{Binding RemotePort}" SortMemberPath="RemotePort" Width="70" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Protocol'}" l:Table.Drop="5" Binding="{Binding Protocol, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Protocol" Width="80" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'State'}" l:Table.Drop="4" Binding="{Binding State, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="State" Width="110" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Sent'}" l:Table.Drop="3" Binding="{Binding BytesSent, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="BytesSent" Width="85" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Received'}" l:Table.Drop="3" Binding="{Binding BytesReceived, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="BytesReceived" Width="85" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Last seen'}" l:Table.Drop="6" Binding="{Binding LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="LastSeen" Width="100" ElementStyle="{StaticResource Cell}"/>
             </DataGrid.Columns>
           </DataGrid>
         </TabItem>
         <TabItem Header="{l:T 'DNS queries'}">
           <DataGrid ItemsSource="{Binding Dns}">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="{l:T 'Time'}" Binding="{Binding At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="At" Width="120" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Time'}" l:Table.Drop="1" Binding="{Binding At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="At" Width="120" ElementStyle="{StaticResource Cell}"/>
               <DataGridTextColumn Header="{l:T 'Application'}" Binding="{Binding ProcessName, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="ProcessName" Width="130" ElementStyle="{StaticResource Cell}"/>
               <DataGridTextColumn Header="{l:T 'Domain'}" Binding="{Binding Name}" SortMemberPath="Name" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
-              <DataGridTextColumn Header="{l:T 'Type'}" Binding="{Binding Type}" SortMemberPath="Type" Width="70" ElementStyle="{StaticResource Cell}"/>
-              <DataGridTextColumn Header="{l:T 'Status'}" Binding="{Binding Status}" SortMemberPath="Status" Width="100" ElementStyle="{StaticResource Cell}"/>
-              <DataGridTextColumn Header="{l:T 'Answers'}" Binding="{Binding Answers, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Answers" Width="200" ElementStyle="{StaticResource Ltr}"/>
-              <DataGridTextColumn Header="{l:T 'Provider'}" Binding="{Binding Resolver, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Resolver" Width="160" ElementStyle="{StaticResource Ltr}"/>
-              <DataGridTextColumn Header="{l:T 'Latency'}" Binding="{Binding LatencyMs, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="LatencyMs" Width="105" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Type'}" l:Table.Drop="3" Binding="{Binding Type}" SortMemberPath="Type" Width="70" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Status'}" l:Table.Drop="1" Binding="{Binding Status}" SortMemberPath="Status" Width="100" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Answers'}" l:Table.Drop="4" Binding="{Binding Answers, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Answers" Width="200" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Provider'}" l:Table.Drop="3" Binding="{Binding Resolver, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Resolver" Width="160" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Latency'}" l:Table.Drop="2" Binding="{Binding LatencyMs, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="LatencyMs" Width="105" ElementStyle="{StaticResource Ltr}"/>
             </DataGrid.Columns>
           </DataGrid>
         </TabItem>
         <TabItem Header="{l:T 'Blocked'}">
-          <DataGrid ItemsSource="{Binding Blocked}">
+          <DataGrid l:Table.Empty="{l:T 'Nothing was blocked.'}" ItemsSource="{Binding Blocked}">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="{l:T 'Time'}" Binding="{Binding At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="At" Width="120" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Time'}" l:Table.Drop="1" Binding="{Binding At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="At" Width="120" ElementStyle="{StaticResource Cell}"/>
               <DataGridTextColumn Header="{l:T 'Application'}" Binding="{Binding Application, Converter={StaticResource F}, ConverterParameter=file}" SortMemberPath="Application" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
-              <DataGridTextColumn Header="{l:T 'Remote address'}" Binding="{Binding RemoteAddress}" SortMemberPath="RemoteAddress" Width="200" ElementStyle="{StaticResource Ltr}"/>
-              <DataGridTextColumn Header="{l:T 'Port'}" Binding="{Binding RemotePort}" SortMemberPath="RemotePort" Width="80" ElementStyle="{StaticResource Cell}"/>
-              <DataGridTextColumn Header="{l:T 'Rule'}" Binding="{Binding Reason}" SortMemberPath="Reason" Width="200" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Remote address'}" l:Table.Drop="1" Binding="{Binding RemoteAddress}" SortMemberPath="RemoteAddress" Width="200" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Port'}" l:Table.Drop="3" Binding="{Binding RemotePort}" SortMemberPath="RemotePort" Width="80" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Rule'}" l:Table.Drop="3" Binding="{Binding Reason}" SortMemberPath="Reason" Width="200" ElementStyle="{StaticResource Cell}"/>
             </DataGrid.Columns>
           </DataGrid>
         </TabItem>
@@ -1001,7 +829,7 @@
         <TabItem Header="{l:T 'Changes'}">
           <DataGrid ItemsSource="{Binding Audit}">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="{l:T 'Time'}" Binding="{Binding At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="At" Width="130" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Time'}" l:Table.Drop="1" Binding="{Binding At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="At" Width="130" ElementStyle="{StaticResource Cell}"/>
               <DataGridTextColumn Header="{l:T 'Action'}" Binding="{Binding Action, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Action" Width="200" ElementStyle="{StaticResource Cell}"/>
               <DataGridTextColumn Header="{l:T 'Detail'}" Binding="{Binding Detail}" SortMemberPath="Detail" Width="*" MinWidth="130" ElementStyle="{StaticResource Cell}"/>
             </DataGrid.Columns>
@@ -1009,61 +837,5 @@
         </TabItem>
       </TabControl>
     </DockPanel>
-  </DataTemplate>
-  <DataTemplate DataType="{x:Type l:SettingsVm}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
-        <Border Style="{StaticResource Card}">
-          <StackPanel>
-            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Appearance'}"/>
-            <CheckBox Content="{l:T 'العربية (Arabic)'}" IsChecked="{Binding Arabic}" Margin="0,2,14,4"/>
-            <CheckBox Content="{l:T 'Light theme'}" IsChecked="{Binding Light}" Margin="0,2,14,4"/>
-            <CheckBox Content="{l:T 'Start with Windows (in the tray)'}" IsChecked="{Binding StartWithWindows}" Visibility="{Binding Installed, Converter={StaticResource F}, ConverterParameter=vis}" Margin="0,2,14,4"/>
-          </StackPanel>
-        </Border>
-        <Border Style="{StaticResource Card}">
-          <StackPanel>
-            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Monitoring'}"/>
-            <WrapPanel>
-              <StackPanel Margin="0,0,10,8">
-                <TextBlock Style="{StaticResource Small}" Text="{l:T 'Update interval (ms)'}"/>
-                <ComboBox ItemsSource="{Binding Intervals}" SelectedItem="{Binding IntervalMs}" Width="110"/>
-              </StackPanel>
-              <StackPanel Margin="0,0,10,8">
-                <TextBlock Style="{StaticResource Small}" Text="{l:T 'Slow website limit (ms)'}"/>
-                <TextBox Text="{Binding SlowMs, UpdateSourceTrigger=PropertyChanged}" Width="110" FlowDirection="LeftToRight"/>
-              </StackPanel>
-              <StackPanel Margin="0,0,10,8">
-                <TextBlock Style="{StaticResource Small}" Text="{l:T 'Keep history (days)'}"/>
-                <TextBox Text="{Binding HistoryDays, UpdateSourceTrigger=PropertyChanged}" Width="110" FlowDirection="LeftToRight"/>
-              </StackPanel>
-            </WrapPanel>
-            <CheckBox Content="{l:T 'Keep connection history'}" IsChecked="{Binding KeepHistory}" Margin="0,2,14,4"/>
-            <CheckBox Content="{l:T 'Record DNS queries'}" IsChecked="{Binding LogDns}" Margin="0,2,14,4"/>
-          </StackPanel>
-        </Border>
-        <Border Style="{StaticResource Card}">
-          <StackPanel>
-            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Notifications and automation'}"/>
-            <CheckBox Content="{l:T 'Tell me when a new application goes online'}" IsChecked="{Binding NotifyApps}" Margin="0,2,14,4"/>
-            <CheckBox Content="{l:T 'Tell me when a website fails or recovers'}" IsChecked="{Binding NotifySites}" Margin="0,2,14,4"/>
-            <CheckBox Content="{l:T 'Try to fix failing websites automatically'}" IsChecked="{Binding AutoFix}" Margin="0,2,14,4"/>
-            <CheckBox Content="{l:T 'Return websites to the normal route when it works again'}" IsChecked="{Binding AutoRestore}" Margin="0,2,14,4"/>
-          </StackPanel>
-        </Border>
-        <Border Style="{StaticResource Card}">
-          <StackPanel>
-            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Privacy and security'}"/>
-            <CheckBox Content="{l:T 'Show my public IP address (asks 1.1.1.1, Cloudflare)'}" IsChecked="{Binding ShowIp}" Margin="0,2,14,4"/>
-            <CheckBox Content="{l:T 'Require administrator elevation for every change'}" IsChecked="{Binding Lock}" Visibility="{Binding Installed, Converter={StaticResource F}, ConverterParameter=vis}" Margin="0,2,14,4"/>
-            <TextBlock Style="{StaticResource Note}" Text="{Binding DataNote}"/>
-          </StackPanel>
-        </Border>
-        <WrapPanel>
-          <Button Content="{l:T 'Save'}" Command="{Binding SaveCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,4"/>
-          <Button Content="{l:T 'Restore original network settings'}" Command="{Binding RestoreNetworkCommand}" Margin="0,0,8,4"/>
-        </WrapPanel>
-      </StackPanel>
-    </ScrollViewer>
   </DataTemplate>
 </ResourceDictionary>

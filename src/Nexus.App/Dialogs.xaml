@@ -1,0 +1,79 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Nexus.App">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="Styles.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate DataType="{x:Type l:ConfirmVm}">
+    <DockPanel Margin="22,18,8,18" MinWidth="380">
+      <TextBlock DockPanel.Dock="Top" Style="{StaticResource Title}" FontSize="18" TextWrapping="Wrap" Margin="0,0,14,12" Text="{Binding Title}"/>
+      <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,14,14,0">
+        <Button Content="{l:T 'Cancel'}" Command="{Binding NoCommand}" MinWidth="96" Margin="0,0,8,0" l:Focus.First="True"/>
+        <Button Content="{Binding YesText}" Command="{Binding YesCommand}" MinWidth="96" Style="{DynamicResource AccentButtonStyle}"/>
+      </WrapPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,14,0">
+          <TextBlock TextWrapping="Wrap" LineHeight="20" Text="{Binding Text}" Visibility="{Binding Text, Converter={StaticResource F}, ConverterParameter=vis}"/>
+          <Border Style="{StaticResource Inset}" Visibility="{Binding Facts.Count, Converter={StaticResource F}, ConverterParameter=vis}">
+            <ItemsControl Focusable="False" ItemsSource="{Binding Facts}"><ItemsControl.ItemTemplate><DataTemplate>
+              <DockPanel Margin="0,2"><TextBlock Style="{StaticResource Icon}" VerticalAlignment="Top" Width="24" Margin="0,2,0,0" Text="&#xE946;"/><TextBlock TextWrapping="Wrap" Text="{Binding Mode=OneWay}"/></DockPanel>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          </Border>
+          <ItemsControl Focusable="False" ItemsSource="{Binding Items}" ItemTemplate="{StaticResource GuideItemView}"/>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type l:SearchVm}">
+    <DockPanel Margin="14" Width="560" MaxHeight="460">
+      <DockPanel DockPanel.Dock="Top" Margin="2,0,0,10">
+        <TextBlock Style="{StaticResource Icon}" FontSize="16" Margin="4,0,12,0" Text="&#xE721;"/>
+        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding NoCommand}" AutomationProperties.Name="{l:T 'Close (Esc)'}"><TextBlock Text="&#xE711;" FontSize="12"/></Button>
+        <TextBox x:Name="Query" FontSize="15" Margin="0,0,6,0" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{l:T 'Search pages, settings and explanations'}" l:Focus.First="True" l:Focus.ListKeys="True"/>
+      </DockPanel>
+      <TextBlock DockPanel.Dock="Top" Margin="8,8,8,12" Foreground="{DynamicResource NxMuted}" TextWrapping="Wrap" Text="{l:T 'Nothing found. Try another word, for example “block”, “speed” or “history”.'}" Visibility="{Binding Nothing, Converter={StaticResource Vis}}"/>
+      <ListBox ItemsSource="{Binding Hits}" SelectedItem="{Binding Selected}" BorderThickness="0" Padding="0" Background="Transparent" AutomationProperties.Name="{l:T 'Results'}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" l:Focus.KeepVisible="True">
+        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Title}"/><Setter Property="Focusable" Value="False"/></Style></ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate><DataTemplate>
+          <DockPanel Background="Transparent" Margin="2,3"><DockPanel.InputBindings><MouseBinding MouseAction="LeftClick" Command="{Binding DataContext.GoCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}"/></DockPanel.InputBindings>
+            <TextBlock Style="{StaticResource Icon}" Width="28" FontSize="15" Text="{Binding Glyph}"/>
+            <StackPanel><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/><TextBlock FontSize="11" Foreground="{DynamicResource NxMuted}" Text="{Binding Place}"/></StackPanel>
+          </DockPanel>
+        </DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type l:WelcomeVm}">
+    <DockPanel Margin="24,20,10,18" Width="580">
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,14,10">
+        <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource NxMuted}" FlowDirection="LeftToRight" VerticalAlignment="Center" Text="{Binding Progress}"/>
+        <Image Source="Assets/shield.png" Width="44" Height="44" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <TextBlock Style="{StaticResource Title}" FontSize="19" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Heading}"/>
+      </DockPanel>
+      <DockPanel DockPanel.Dock="Bottom" Margin="0,16,14,0">
+        <Button DockPanel.Dock="Right" MinWidth="110" Command="{Binding NextCommand}" Content="{Binding NextText}" Style="{DynamicResource AccentButtonStyle}" l:Focus.First="True"/>
+        <Button DockPanel.Dock="Right" MinWidth="90" Margin="0,0,8,0" Content="{l:T 'Back'}" Command="{Binding BackCommand}" Visibility="{Binding First, Converter={StaticResource F}, ConverterParameter=gone}"/>
+        <TextBlock VerticalAlignment="Center" Visibility="{Binding Last, Converter={StaticResource F}, ConverterParameter=gone}"><Hyperlink Command="{Binding YesCommand}"><Run Text="{l:T 'Skip'}"/></Hyperlink></TextBlock>
+      </DockPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,14,0">
+          <TextBlock TextWrapping="Wrap" LineHeight="20" Margin="0,0,0,10" Text="{Binding Body}"/>
+          <WrapPanel Visibility="{Binding First, Converter={StaticResource Vis}}">
+            <CheckBox Content="العربية (Arabic)" IsChecked="{Binding Arabic}" Margin="0,0,20,8" VerticalAlignment="Center"/>
+            <StackPanel Style="{StaticResource Field}" Orientation="Horizontal"><TextBlock Text="{l:T 'Colours'}" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" Width="150"/></StackPanel>
+          </WrapPanel>
+          <Border Style="{StaticResource Inset}" Visibility="{Binding Facts, Converter={StaticResource F}, ConverterParameter=vis}">
+            <ItemsControl Focusable="False" ItemsSource="{Binding Facts}"><ItemsControl.ItemTemplate><DataTemplate>
+              <DockPanel Margin="0,3"><TextBlock Style="{StaticResource Icon}" Width="26" Text="{Binding Good, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Good, Converter={StaticResource F}, ConverterParameter=status}"/><TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource NxMuted}" Margin="12,0,0,0" MaxWidth="260" TextWrapping="Wrap" Text="{Binding Value}"/><TextBlock TextWrapping="Wrap" Text="{Binding Name}"/></DockPanel>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          </Border>
+          <StackPanel Visibility="{Binding Records, Converter={StaticResource Vis}}" Margin="0,0,0,8">
+            <CheckBox Content="{l:T 'Keep connection history'}" IsChecked="{Binding History}" Margin="0,2"/>
+            <CheckBox Content="{l:T 'Record DNS queries'}" IsChecked="{Binding Queries}" Margin="0,2"/>
+          </StackPanel>
+          <ItemsControl Focusable="False" ItemsSource="{Binding Points}"><ItemsControl.ItemTemplate><DataTemplate>
+            <DockPanel Margin="0,3"><TextBlock Text="•" Width="18" Foreground="{DynamicResource NxMark}" FontWeight="Bold"/><TextBlock TextWrapping="Wrap" LineHeight="19" Text="{Binding Mode=OneWay}"/></DockPanel>
+          </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </DataTemplate>
+</ResourceDictionary>

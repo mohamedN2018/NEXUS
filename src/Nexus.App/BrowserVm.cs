@@ -137,7 +137,7 @@ public sealed partial class BrowserVm : PageVm
     });
     [RelayCommand] Task TurnOff() => Run(async () =>
     {
-        if (!Confirm("Turn this off and forget the listed requests? You can also remove the extension in Chrome.")) return;
+        if (!await Confirm("Turn this off and forget the listed requests? You can also remove the extension in Chrome.")) return;
         Recorder.TurnOff();
         Shell.SetBrowser(false);
         await Refresh(true);

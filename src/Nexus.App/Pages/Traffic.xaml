@@ -4,7 +4,7 @@
   </ResourceDictionary.MergedDictionaries>
   <DataTemplate DataType="{x:Type l:TrafficVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}">
           <DockPanel>
             <Button DockPanel.Dock="Right" VerticalAlignment="Top" Margin="16,0,0,0" Command="{Binding SwitchCommand}">
@@ -34,15 +34,15 @@
                   <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource Cell}" Text="{Binding Data.Policy.Name}" ToolTip="{Binding Data.Policy.Path}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
                 <DataGridTextColumn Header="{l:T 'Download limit'}" Binding="{Binding Data.Policy.DownBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.Policy.DownBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Upload limit'}" Binding="{Binding Data.Policy.UpBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.Policy.UpBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Priority'}" Binding="{Binding Data.Policy.Priority, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Policy.Priority" Width="110" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTextColumn Header="{l:T 'Download now'}" Binding="{Binding Data.DownBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.DownBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Upload now'}" Binding="{Binding Data.UpBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.UpBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Set by'}" Binding="{Binding Data.Policy.Source, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Policy.Source" Width="100" ElementStyle="{StaticResource Cell}"/>
-                <DataGridTemplateColumn Header="{l:T 'State'}" Width="150">
+                <DataGridTextColumn Header="{l:T 'Upload limit'}" l:Table.Drop="2" Binding="{Binding Data.Policy.UpBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.Policy.UpBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Priority'}" l:Table.Drop="2" Binding="{Binding Data.Policy.Priority, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Policy.Priority" Width="110" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Download now'}" l:Table.Drop="2" Binding="{Binding Data.DownBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.DownBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Upload now'}" l:Table.Drop="3" Binding="{Binding Data.UpBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.UpBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Set by'}" l:Table.Drop="3" Binding="{Binding Data.Policy.Source, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Policy.Source" Width="100" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTemplateColumn Header="{l:T 'State'}" l:Table.Drop="4" Width="150">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
-                      <TextBlock VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis">
+                      <TextBlock VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}">
                         <TextBlock.Style>
                           <Style TargetType="TextBlock">
                             <Setter Property="Text" Value="{l:T 'Waiting'}"/>
@@ -118,7 +118,7 @@
   </DataTemplate>
   <DataTemplate DataType="{x:Type l:VpnOnlyVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <StackPanel Margin="0,0,12,0">
+      <StackPanel Margin="0,0,2,0">
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Programs that may only use the tunnel'}"/>

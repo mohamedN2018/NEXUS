@@ -44,10 +44,7 @@ public sealed partial class TrafficVm : PageVm
     [RelayCommand] Task Switch() => Run(async () =>
     {
         bool on = Status?.Enabled != true;
-        if (on && !await DriverConsent()) return;
-        if (!Confirm(on
-            ? "NEXUS will send this PC's traffic through its own packet engine so that it can slow programs down.\n\nConnections that are open now, such as downloads and calls, are cut once and must reconnect. Continue?"
-            : "Connections that are open now, such as downloads and calls, are cut once and must reconnect. Continue?")) return;
+        if (!await Preview(on ? "traffic.on" : "traffic.off", true) || (on && !await DriverConsent())) return;
         try { await Api.DoAsync("traffic.enable", new EnableRequest(on), 60); } finally { await TickAsync(); }
     });
     [RelayCommand] Task SaveLink() => Run(async () => { await Api.DoAsync("traffic.link", new LinkSpeedRequest(Input.Mbit(LinkDown), Input.Mbit(LinkUp))); await LoadAsync(); }, "Saved.");
@@ -101,6 +98,6 @@ public sealed partial class VpnOnlyVm(ShellVm s) : PageVm(s, "VPN-only", "\uE72E
         var s = await Api.GetAsync<TrafficStatus>("traffic");
         Programs.Sync(s.VpnOnlyApps.Select(a => new VpnOnlyRow(a, !s.OfflineApps.Contains(a, StringComparer.OrdinalIgnoreCase))), a => a.Path);
     }
-    [RelayCommand] Task Add() => Run(async () => { if (PickExe() is not { } p) return; await Api.DoAsync("vpnonly.set", new VpnOnlyRequest(p, true)); await TickAsync(); });
+    [RelayCommand] Task Add() => Run(async () => { if (PickExe() is not { } p || !await Preview("vpnonly", false, System.IO.Path.GetFileName(p))) return; await Api.DoAsync("vpnonly.set", new VpnOnlyRequest(p, true)); await TickAsync(); });
     [RelayCommand] Task Remove(string path) => Run(async () => { await Api.DoAsync("vpnonly.set", new VpnOnlyRequest(path, false)); await TickAsync(); });
 }
