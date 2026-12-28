@@ -59,6 +59,6 @@ F1 to F8 come from the review of 2026-12-28.
 
 - **The first start of the portable copy trusts its folder.** A program that changes the files *before* you open NEXUS gets the rights you grant at the prompt. The files are not signed, so Windows cannot notice. Keep the folder where only you can write; the installed version does not have this problem.
 - **In the portable copy, stored keys are encrypted for your account.** Programs of your account that can read the database could decrypt them. The folder permissions are what keeps them out.
-- By default, programs that run under an administrator account can send commands to NEXUS without a prompt. **Require administrator elevation for every change** closes this in the installed version.
+- By default, programs that run under an administrator account can send commands to NEXUS without a prompt. **Lock changes** in the settings closes this in the installed version.
 - The kill switch fails open if the service crashes.
 - Files are not signed.

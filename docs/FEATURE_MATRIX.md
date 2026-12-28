@@ -6,6 +6,13 @@
 |---|---|---|---|
 | **Running** | | | |
 | Without installation, one administrator prompt per start | Yes | Unit, system | Includes a crash, a simulated power cut and Exit |
+| Program with rights runs from a protected copy | Yes | Unit, system | Portable copy |
+| **Interface** | | | |
+| Explanation of every page, preview of effects, search, first steps | Yes | Unit, interface | |
+| Arabic (right to left), dark, light, same as Windows | Yes | Interface | |
+| Contrast themes of Windows | Unverified | – | Colours come from Windows. Not looked at yet |
+| 800 × 480 up to ultrawide, 100 to 200 % scaling | Yes | Interface | Tested as window sizes, not on screens with other scaling |
+| Names for screen readers, keyboard | Partly | Interface | Every control has a name. Nobody has tested with a screen reader |
 | **Monitoring** | | | |
 | Live connections and traffic per program | Yes | Unit, system | Per-program traffic needs the service |
 | Chrome requests with kind, country, network owner | Yes | Unit, real Chrome 159 | Needs the extension. Country is an estimate |

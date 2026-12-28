@@ -6,12 +6,12 @@ What NEXUS trusts, what it changes in Windows, and how those changes are contain
 
 | From | To | Protection |
 |---|---|---|
-| App, any signed-in user | Service (SYSTEM) | Local pipe. Remote callers are refused, reading needs an interactive user, changes need an administrator, frames are limited to 1 MB and validated |
+| App, any signed-in user | Service (SYSTEM) | Local pipe. The app checks that Windows or an administrator owns it. Remote callers are refused, one user gets at most 8 of 32 connections, reading needs an interactive user, changes need an administrator, frames are limited to 1 MB and validated |
 | Chrome | App | Native messaging and a pipe that belongs to the same user. The bridge checks its owner |
 | Network | Service | Local DNS proxy on 127.0.0.1 only. The packet engine reads headers, SNI and HTTP Host, never content |
 | Internet | Service | Encrypted DNS and blocklists over HTTPS with normal certificate validation |
 
-By default a program that runs under an administrator account can command the service without elevation. **Require administrator elevation for every change** closes this.
+By default a program that runs under an administrator account can command the service without elevation. **Lock changes** in the settings closes this.
 
 ## What NEXUS never does
 

@@ -60,9 +60,20 @@ public sealed class FirewallEngine(string serviceExe, TimeProvider time, ILogger
                 if (specs.Count == 0) return;
                 throw new NexusException(_error ?? "The firewall engine is not running.");
             }
-            try { _active[group] = _wfp.Replace(group, _active[group].Keys, specs); }
+            try { _active[group] = Patient(() => _wfp.Replace(group, _active[group].Keys, specs)); }
+            catch (Win32Exception e) when (e.NativeErrorCode == Wfp.Busy) { log.LogError(e, "Filter update timed out for {Group}", group); throw new NexusException("Windows is busy and did not accept the firewall change in time. Nothing was changed. Try again in a minute.", e); }
             catch (Win32Exception e) { log.LogError(e, "Filter update failed for {Group}", group); throw new NexusException($"Windows rejected the firewall change: {e.Message}", e); }
         }
+    }
+
+    /// <summary>
+    /// Windows lets one program at a time change its filters, and gives up after 15 seconds of waiting. Nothing was changed
+    /// then, so the same change can simply be asked for again.
+    /// </summary>
+    public static T Patient<T>(Func<T> change)
+    {
+        try { return change(); }
+        catch (Win32Exception e) when (e.NativeErrorCode == Wfp.Busy) { return change(); }
     }
 
     public void Apply(IReadOnlyList<FirewallRule> rules, FirewallPolicy policy, IReadOnlyList<string> allowedApps)
@@ -80,7 +91,12 @@ public sealed class FirewallEngine(string serviceExe, TimeProvider time, ILogger
     void Refresh()
     {
         try { Apply(_rules, _policy, _allowed); }
-        catch (NexusException e) { log.LogError(e, "Scheduled firewall refresh failed"); }
+        catch (NexusException e)
+        {
+            // A temporary rule must not stay in force because Windows was busy at its end.
+            log.LogError(e, "Scheduled firewall refresh failed, trying again in 10 seconds");
+            lock (_gate) _timer?.Change(TimeSpan.FromSeconds(10), Timeout.InfiniteTimeSpan);
+        }
     }
 
     /// <summary>When the set of effective rules can next change. Schedules have minute precision.</summary>

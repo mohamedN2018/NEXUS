@@ -10,9 +10,12 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <NuGetAudit>true</NuGetAudit>
+    <!-- packages.lock.json holds the exact version and hash of every package. build.ps1 refuses packages that differ from it. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <Product>NEXUS</Product>
     <Company>NEXUS</Company>
     <Copyright>NEXUS</Copyright>

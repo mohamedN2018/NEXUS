@@ -163,6 +163,20 @@ public class MonitoringTests
 
 public class FirewallTests
 {
+    [Fact]
+    public void A_change_is_asked_for_again_only_when_windows_was_busy()
+    {
+        int calls = 0;
+        Assert.Equal(7, Nexus.Engine.Firewall.FirewallEngine.Patient(() => ++calls == 1 ? throw new System.ComponentModel.Win32Exception(unchecked((int)0x80320012)) : 7));
+        Assert.Equal(2, calls);
+        calls = 0;
+        Assert.Throws<System.ComponentModel.Win32Exception>(() => Nexus.Engine.Firewall.FirewallEngine.Patient<int>(() => { calls++; throw new System.ComponentModel.Win32Exception(unchecked((int)0x80320012)); }));
+        Assert.Equal(2, calls);
+        calls = 0;
+        Assert.Throws<System.ComponentModel.Win32Exception>(() => Nexus.Engine.Firewall.FirewallEngine.Patient<int>(() => { calls++; throw new System.ComponentModel.Win32Exception(5); }));
+        Assert.Equal(1, calls);
+    }
+
     const string Svc = @"C:\Program Files\NEXUS\Nexus.Service.exe";
     static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
 

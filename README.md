@@ -1,10 +1,16 @@
+<img src="docs/images/logo.png" alt="Red shield with the letter N" width="160">
+
 # NEXUS
 
 Network monitoring, encrypted DNS, a firewall and split tunnelling for Windows 11, in one local app. No account, no cloud, no telemetry.
 
 [العربية](docs/USER-GUIDE.ar.md) · [User guide](docs/USER-GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Building](docs/BUILDING.md) · [Status](docs/PROJECT_STATUS.md) · [Changes](CHANGELOG.md)
 
-![Dashboard](docs/images/dashboard.png)
+![Overview](docs/images/dashboard.png)
+
+Before a change that cuts connections, NEXUS shows what will happen:
+
+![Preview of effects](docs/images/preview.png)
 
 ## What it does
 
@@ -23,7 +29,8 @@ Network monitoring, encrypted DNS, a firewall and split tunnelling for Windows 1
 - **Network Intelligence:** explains the state of your line and recommends what would help. Automatic actions are off until you choose them, temporary, measured and undoable.
 - **Own gateway:** run your own VPN server with a control panel for several devices, with speed limits, data allowances and a second gateway as a reserve. See [server deployment](docs/SERVER_DEPLOYMENT.md).
 - **LAN devices:** finds devices on your own network.
-- English and Arabic (right to left), dark and light.
+- **Explained:** every page has its own help, and you see the effects of a risky change before you make it.
+- English and Arabic (right to left), dark, light or the same as Windows.
 
 ## Run
 

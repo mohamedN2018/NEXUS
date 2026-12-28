@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.4.0 (2026-12-28)
+
+**Security: please update.** In the portable copy of 1.3.0, a program without administrator rights could replace a file of NEXUS and so get administrator rights at the next start. The part with administrator rights now runs from a copy that only administrators can change. A review found seven smaller problems. Six are fixed, and one concerns only a server that is not in use yet. All are listed in the [threat model](docs/THREAT_MODEL.md#risk-register).
+
+**New**
+- **New look** with the shield, a grouped menu that can be narrow, dark, light or the same as Windows, and support for contrast themes.
+- **Overview** says first whether the internet works, how you are protected, and whether there is a security problem.
+- **F1 explains every page.** Ten short answers, in English and Arabic.
+- **You see the effects first:** before a change cuts connections or blocks something, NEXUS shows what will happen, how many connections are open now, and how to undo it.
+- **Settings** with meaning, effect, standard value and a way back for each entry, in three levels.
+- **Search (Ctrl+K)** over pages, settings and explanations. **First steps** at the first start.
+- **Fits small screens and large scaling:** from 800 × 480 up. Tables leave out less important columns instead of cutting their headings.
+- **Error messages** say whether internet and protection still work. **Report for support** contains no addresses, sites or names.
+
+**Fixed**
+- "Limit speed…", "Fix Connection" and links in alerts could open an empty page.
+- In the Arabic window, figures and units such as "231 KB" stood in the wrong order.
+- Input fields had no names for screen readers.
+- In the portable copy, a stopped service gave advice that only fits the installed version. There is now a button to start it again.
+
+**Good to know**
+- To update, choose **Exit** in NEXUS, then replace the folder `app` and `NEXUS.exe`. Keep `Data`.
+- This version comes without a setup program too.
+
 ## 1.3.0 (2026-12-28)
 
 **New**

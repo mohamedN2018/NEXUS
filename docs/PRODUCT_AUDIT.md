@@ -65,7 +65,7 @@ Before 1.4 nothing in the app explained these: the four modes, kill switch, allo
 | # | Finding | Priority | State |
 |---|---|---|---|
 | X1 | 38 input fields and boxes have no name for screen readers | High | Fixed, tested |
-| X2 | Fixed colours ignore the contrast themes of Windows | Medium | Fixed |
+| X2 | Fixed colours ignore the contrast themes of Windows | Medium | Fixed, colours not yet checked by eye in a contrast theme |
 | X3 | No keyboard way to search, help or the sections | Low | Fixed: Ctrl+K, F1, Ctrl+B |
 
 States differ in shape and text as well as colour, already before 1.4.

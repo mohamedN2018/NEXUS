@@ -159,6 +159,9 @@ sealed unsafe partial class Wfp : IDisposable
         finally { if (appId != 0) FwpmFreeMemory0(ref appId); }
     }
 
+    /// <summary>FWP_E_TIMEOUT: another program held the lock for changes too long.</summary>
+    public const int Busy = unchecked((int)0x80320012);
+
     public void Subscribe(Action<DropEvent> handler)
     {
         _callback = (_, e) =>

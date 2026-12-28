@@ -6,7 +6,8 @@ Unpack `NEXUS-Portable.zip` anywhere on your PC and open `NEXUS.exe`. Do not ope
 
 - Closing the window leaves NEXUS running next to the clock. **Exit** in the menu of its icon ends it and puts the network settings back. Rules, limits and protection work only while it runs.
 - Settings and history are in the folder `Data`, readable for administrators only. They are separate from those of an installed NEXUS. Use only one of the two at a time.
-- **Update:** choose Exit, then replace the folder `app` and `NEXUS.exe`, and keep `Data`.
+- **Update:** choose Exit, then replace the folder `app` and `NEXUS.exe`, and keep `Data`. Settings, rules and history stay.
+- At each start NEXUS copies its program to `Data\program`, where only administrators can write, and runs from there. This needs about 250 MB.
 - **Remove:** choose Exit, then delete the folder. What may remain: language and theme in `%LOCALAPPDATA%\NEXUS`, the link to Chrome if you turned it on, and the signed network drivers if you used a tunnel or a speed limit.
 - Keep the folder where only you can write. Whoever can replace its files can run them with your administrator rights.
 
@@ -23,6 +24,16 @@ Run `NEXUS.exe` and approve the administrator prompt. Setup installs the app and
 To update, run the newer `NEXUS.exe`. Settings are kept. To remove NEXUS, use **Settings → Apps** in Windows. This restores your network settings, and asks whether to delete your data too.
 
 Closing the window keeps NEXUS in the tray, so that alerts still arrive. Choose **Exit** in the tray menu to close the app. Monitoring and rules continue in the service.
+
+## Find your way
+
+- **At the first start** six short steps show what NEXUS found on this PC. They change nothing without your click. You find them again under **Settings → First steps**.
+- **Overview** answers three questions: does the internet work, how am I protected, is there a security problem.
+- **Ctrl+K** finds every page and setting, in English and Arabic.
+- **F1** explains the open page: what it does, what it needs, its risks, and how to turn it off again.
+- Before a change that cuts connections or blocks something, NEXUS shows what will happen and how you undo it. Nothing changes until you agree.
+- In **Settings** each entry shows its meaning, its effect and its standard value. **Expert** under **Show** adds the settings that most people never need.
+- If something fails, the message says whether your internet and your protection still work. **Copy details** copies the states without addresses, sites or names, so that you can ask somebody for help.
 
 ## Privacy modes
 
@@ -191,9 +202,10 @@ NEXUS contacts these servers:
 
 | Problem | What to do |
 |---|---|
-| "Service not running" | Open `services.msc` and start NEXUS, or run setup again |
+| "The part of NEXUS with administrator rights is not running" | Choose **Start again**. In the installed version, open `services.msc` and start NEXUS |
+| "Another program pretends to be the NEXUS service" | NEXUS sent nothing to it. Restart Windows. If the message returns, check this PC for malware |
 | No internet after a crash | Restart the PC or start the service. It restores the settings by itself. By hand, as administrator: `"C:\Program Files\NEXUS\Nexus.Service.exe" --restore` |
-| Everything should be as before | **Settings → Restore original network settings** |
+| Everything should be as before | **Settings → Help and repair → Restore original network settings** |
 | "The local DNS proxy could not start on port 53" | Another program uses that port, for example a DNS server or Docker |
 | Speed drops to about half with Traffic Management, routing rules or a proxy | Another speed limiter such as NetLimiter counts the traffic twice. Use only one of the two |
 | Chrome Requests stays empty | Check that the extension is on in `chrome://extensions` and that NEXUS is open, then reload the page |

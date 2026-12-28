@@ -5,6 +5,7 @@
 3. إغلاق النافذة يترك NEXUS يعمل بجوار الساعة. لإنهائه: زر الفأرة الأيمن على أيقونته، ثم «خروج». عندها تعود إعدادات الشبكة كما كانت.
 
 بياناتك في مجلد Data. للتحديث: اختر «خروج»، ثم استبدل مجلد app وملف NEXUS.exe، واترك Data.
+داخل البرنامج: F1 يشرح الصفحة المفتوحة، و Ctrl+K يبحث في كل شيء.
 للحذف: اختر «خروج»، ثم احذف المجلد.
 
 NEXUS without installation
@@ -14,6 +15,7 @@ NEXUS without installation
 3. Closing the window leaves NEXUS running next to the clock. To end it, right-click its icon there and choose Exit. The network settings are then as before.
 
 Your data is in the folder Data. To update, choose Exit, then replace the folder app and NEXUS.exe, and keep Data.
+In the program, F1 explains the open page and Ctrl+K searches everything.
 To remove NEXUS, choose Exit, then delete the folder.
 
 Windows 11 x64. The program is not code-signed yet, so Windows may show a warning at the first start.

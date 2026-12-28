@@ -41,7 +41,7 @@ The app holds no privileges and no secrets. Everything that needs rights happens
 | `Nexus.BrowserBridge` | Passes messages from Chrome to the app and stores nothing |
 | `browser-extension` | Chrome extension: observes requests, changes nothing |
 | `Nexus.Service` | Host, coordinator (`NexusCore`), feature modules (`IServiceModule`), pipe server, service registration |
-| `Nexus.App` | WPF user interface |
+| `Nexus.App` | WPF user interface. [Design system](DESIGN_SYSTEM.md) |
 
 ## Never leave the network broken
 
@@ -106,7 +106,7 @@ Windows is pointed at the proxy only after the proxy has resolved a test name.
 - **Blocklists:** downloaded only after consent. A broken or incomplete download never replaces a working list, and basic domains cannot be blocked by one.
 - **Network scan:** starts only by hand, and only for directly attached private networks up to a /22.
 
-By default, any program that runs under an administrator account can send commands to the service, also without elevation. Turn on **Require administrator elevation for every change** if that is not acceptable.
+By default, any program that runs under an administrator account can send commands to the service, also without elevation. Turn on **Lock changes** in the settings if that is not acceptable.
 
 ## Portable copy
 
@@ -114,8 +114,8 @@ By default, any program that runs under an administrator account can send comman
 
 | Part | Rights | Job |
 |---|---|---|
-| Window | User | As in the installed version. **Exit** sends `portable.exit` |
-| `--portable` | Administrator | Starts the worker, starts it again after a crash (twice), then restores the network. The installed version leaves this to Windows |
+| Window | User | As in the installed version. It talks to the pipe only if Windows or an administrator owns it. **Exit** sends `portable.exit` |
+| `--portable` | Administrator | Copies `app` to `Data\program`, where only administrators can write, and goes on from there. Starts the worker, starts it again after a crash (twice), then restores the network. The installed version leaves this to Windows |
 | `--portable-worker` | Administrator | The normal service without Windows' service manager |
 
 If the window crashes, the other parts go on, so protection does not end unnoticed. Opening NEXUS again connects to them without a prompt.

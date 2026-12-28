@@ -45,6 +45,16 @@ Existing applications, their domains, networks and data are not touched. No pack
 8. **First device.** In the panel, add a policy, an account and an enrolment code.
 9. **Check.** The gateway is shown as online within a minute. The other applications answer as before.
 
+## A network for Traefik and the panel alone
+
+On `dokploy-network` every application of the server can reach the panel directly, past Traefik, and invent the address of a caller (F7 in the [threat model](THREAT_MODEL.md#risk-register)). Passwords, signatures and codes are still needed, but the limit for wrong attempts can then be avoided. On a server with applications of others:
+
+1. Create a network: `docker network create nexus-edge`.
+2. Connect Traefik to it: `docker network connect nexus-edge dokploy-traefik`. This has to be repeated when Dokploy creates Traefik again.
+3. Replace `dokploy-network` by `nexus-edge` in `server/control/docker-compose.yml`, and add the label `traefik.docker.network=nexus-edge` to `nexus-panel-web`.
+
+This changes the setup of Traefik, so it is a decision of the owner of the server. It has not been tried on a real server.
+
 ## Going back
 
 Stop the two applications in Dokploy, close the UDP port and remove the DNS records. Nothing else was changed. Deleting their volumes also deletes devices, usage and the audit log.

@@ -6,13 +6,15 @@ You need Windows 11 x64, the .NET 10 SDK and Inno Setup 6. Install both normally
 powershell -ExecutionPolicy Bypass -File build\build.ps1
 ```
 
-This runs the unit tests, publishes the app and the service, and writes the setup program `dist\NEXUS.exe` and the portable copy `dist\NEXUS-Portable.zip`. Use `-Version 1.2.3` to set the version and `-SkipTests` to package only.
+This checks the parts (`build\security.ps1`), runs the unit tests, publishes the app and the service, and writes the setup program `dist\NEXUS.exe` and the portable copy `dist\NEXUS-Portable.zip`. Use `-Version 1.2.3` to set the version and `-SkipTests` to package only.
 
 ## Tests
 
 | Suite | Command | Needs |
 |---|---|---|
 | Unit and integration | `dotnet test tests\Nexus.Tests` | Internet for the live DNS tests |
+| Interface | `dotnet build tests\Nexus.UiTests`, then `bash build/ui-test.sh`. Pictures with `--shots <folder>` | Git Bash, half a minute |
+| Parts and secrets | `powershell -File build\security.ps1` | Internet, for nuget.org |
 | System | `powershell -File build\system-tests.ps1` | Administrator rights (one UAC prompt) |
 | Installer | `powershell -File build\installer-test.ps1` | Administrator rights, and NEXUS not installed |
 | Panel | `sh server/control/test.sh` | Docker |
@@ -31,6 +33,12 @@ python server\tests\windows.py down
 The system tests use the real Windows filtering platform, DNS settings and tunnel drivers. They interrupt this PC's network for a few seconds at a time, take about five minutes, and compare the network configuration before and after every test. Run only some of them with `-Filter "split,firewall"`. Results are in `.artifacts\system\report.txt`. A line saying that a probe was cut off is normal with Avast: its firewall ends the first connection of an unknown program to each new port, and the test tries again.
 
 The installer test installs `dist\NEXUS.exe`, upgrades it (from an older version with `-From old\NEXUS.exe`, which also compares CPU and memory), kills the service three times, uninstalls it while Private DNS is on, and checks that DNS, routes, firewall rules and root certificates are unchanged. Results are in `.artifacts\installer\report.txt`.
+
+## Packages
+
+`packages.lock.json` beside each project holds the exact version and hash of every package, and the build stops when one differs. To take newer versions, run `dotnet restore Nexus.slnx --force-evaluate`, look at the changes in the lock files, and run all tests.
+
+`build\make-icons.ps1` is only needed after a change of the logo.
 
 ## Country and network data
 
