@@ -29,7 +29,7 @@ void Say(string s) { report.WriteLine(s); Console.WriteLine(s); }
 string self = Environment.ProcessPath!, service = Path.Combine(AppContext.BaseDirectory, "Nexus.Service.exe"), curl = Path.Combine(Environment.SystemDirectory, "curl.exe");
 var before = NetState.Read();
 Say($"Original DNS: {before.Dns}");
-int failed = 0;
+int failed = 0, skipped = 0;
 
 async Task Test(string name, Func<Svc, Task> body)
 {
@@ -44,6 +44,7 @@ async Task Test(string name, Func<Svc, Task> body)
         await body(svc).WaitAsync(TimeSpan.FromSeconds(150));
         Say($"PASS {name} ({t.Elapsed.TotalSeconds:0.0}s)");
     }
+    catch (SkippedException e) { skipped++; Say($"SKIP {name} ({t.Elapsed.TotalSeconds:0.0}s): {e.Message}"); }
     catch (Exception e) { failed++; Say($"FAIL {name} ({t.Elapsed.TotalSeconds:0.0}s): {e.GetType().Name}: {e.Message}\n{string.Join('\n', (e.StackTrace ?? "").Split('\n').Where(l => l.Contains("Program.cs")).Take(3))}"); }
     finally
     {
@@ -508,7 +509,7 @@ await Test("gaming", async s =>
 
 await Test("automation", async s =>
 {
-    // A program that really fills the line, with about 150 MB of public speed test data. The entered speed is 40% too high
+    // A program that really fills the line, with about 200 MB from a public speed test file. The entered speed is 40% too high
     // on purpose, because with the right one Traffic Management leaves nothing to do. NEXUS_LINE_MBIT names the real speed.
     int lineMbit = int.TryParse(Environment.GetEnvironmentVariable("NEXUS_LINE_MBIT"), out var n) ? n : 20;
     string loader = Path.Combine(outDir, "loader", "loader.exe");
@@ -526,6 +527,8 @@ await Test("automation", async s =>
         IntelligenceStatus x = await Now();
         void Loading() { if (load.HasExited) Check(false, "the line stays full: " + load.StandardOutput.ReadToEnd()); }
         try { await Eventually(async () => { Loading(); return (x = await Now()).Advice.Any(a => a is { Appliable: true, Automatic: true }); }, "the download that fills the line is named", 45); }
+        // Public servers slow an address down after a while. Then the line is not full and there is nothing to judge.
+        catch (InvalidOperationException) when (!load.HasExited && x.Now.DownBps < lineMbit * 0.7e6) { throw new SkippedException($"the download server delivered only {x.Now.DownBps / 1e6:0.0} Mbit/s, which does not fill a line of {lineMbit} Mbit/s"); }
         finally { Say($"    under load: {x.Condition}, extra delay {x.Now.DelayMs:0} ms, {x.Now.DownBps / 1e6:0.0} Mbit/s; {string.Join(" | ", x.Advice.Select(a => a.Title + ": " + a.Reason))}"); }
         Check(x.Advice.Any(a => a.Id == "line-high"), "so is the line speed that was entered too high");
         Check(x.Actions.Count == 0 && x.Policies.Count == 0, "a recommendation changes nothing");
@@ -588,7 +591,7 @@ await Test("wireguard tunnel", async s =>
     Check(CurlOk(Ip1), "normal connection is back after disconnecting");
 });
 
-Say(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
+Say(failed == 0 ? skipped == 0 ? "ALL PASSED" : $"NO FAILURE, {skipped} SKIPPED" : $"{failed} FAILED");
 return failed == 0 ? 0 : 1;
 
 static string PhysicalIp()
@@ -629,7 +632,7 @@ static class Probe
             using var web = new HttpClient();
             // A server that refuses more downloads is left alone at once, and the test says why it could not go on.
             HttpRequestException? refused = null;
-            async Task Pull() { var b = new byte[64 * 1024]; while (t.Elapsed.TotalSeconds < seconds && refused is null) { try { using var r = await web.GetStreamAsync(new Uri("https://speed.cloudflare.com/__down?bytes=25000000")); int n; while ((n = await r.ReadAsync(b)) > 0) Interlocked.Add(ref bytes, n); } catch (HttpRequestException e) when (e.StatusCode is not null) { refused = e; } catch (HttpRequestException) { await Task.Delay(1000); } catch (IOException) { await Task.Delay(1000); } } }
+            async Task Pull() { var b = new byte[64 * 1024]; while (t.Elapsed.TotalSeconds < seconds && refused is null) { try { using var r = await web.GetStreamAsync(new Uri("https://proof.ovh.net/files/1Gb.dat")); int n; while ((n = await r.ReadAsync(b)) > 0) Interlocked.Add(ref bytes, n); } catch (HttpRequestException e) when (e.StatusCode is not null) { refused = e; } catch (HttpRequestException) { await Task.Delay(1000); } catch (IOException) { await Task.Delay(1000); } } }
             await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Pull()));
             if (refused is not null) { Console.Write($"the download server refused after {bytes / 1e6:0} MB: {refused.Message}"); return 5; }
             result = bytes / 1e6;
@@ -735,6 +738,9 @@ sealed class Svc(string exe, string data) : IDisposable
         return (p.ExitCode, (o + " " + err.Result).Trim());
     }
 }
+
+/// <summary>A condition outside of NEXUS was missing, so the test proves nothing.</summary>
+sealed class SkippedException(string why) : Exception(why);
 
 sealed class OneProfile(TunnelProfile p, WireGuardConfig c) : IProfileSource
 {

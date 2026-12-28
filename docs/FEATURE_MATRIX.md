@@ -41,9 +41,9 @@
 | Blocklists for dangerous sites and ads | Yes | Unit, system | Need Private DNS |
 | Packet size (MTU) | Yes | System | Direct line tested, through a tunnel not yet |
 | **[Network Intelligence](NANI_DESIGN.md)** | | | |
-| Condition of the line, 24 hour chart | Yes | Unit, system | Without the ping, often unknown during a pure download |
+| Condition of the line, 24 hour chart | Yes | Unit, system (quiet line) | Without the ping, often unknown during a pure download |
 | Recommendations with reason and expected effect | Yes | Unit, system | Fixed rules, no learning model |
-| Holding back the program that fills the line, measured and undone | Yes | Unit, system | Automatic only if you choose that level. Needs Traffic Management |
+| Holding back the program that fills the line, measured and undone | Unverified | Unit | Automatic only if you choose that level. Needs Traffic Management |
 | Changing the order of DNS providers, with undo | Unverified | Unit | Never automatic |
 | **Tools** | | | |
 | Website diagnosis and repair | Yes | Unit | |
