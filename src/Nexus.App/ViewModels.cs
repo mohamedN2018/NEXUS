@@ -86,7 +86,7 @@ public sealed partial class MonitorVm : PageVm
     [ObservableProperty] string _search = "";
     [ObservableProperty] bool _paused;
     [ObservableProperty] Row<ConnectionInfo>? _selected;
-    public MonitorVm(ShellVm s) : base(s, "Network Monitor", "\uE9D9") =>
+    public MonitorVm(ShellVm s) : base(s, "Live connections", "\uE9D9") =>
         Rows = View(_rows, c => Search.Length == 0 || Has(c.ProcessName, Search) || Has(c.RemoteAddress, Search) || Has(c.Domain, Search) || c.RemotePort.ToString() == Search);
     partial void OnSearchChanged(string value) => Rows.Refresh();
     public override Task LoadAsync() => TickAsync();

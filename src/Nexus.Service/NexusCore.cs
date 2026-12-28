@@ -77,6 +77,8 @@ public sealed class NexusCore(
             log.LogWarning("Recovered from an unclean stop: {Undone} restored, {Failed} failed", undone, failed);
             notifier.Publish(NotificationKind.NetworkRestored, "Network settings restored", "NEXUS stopped unexpectedly last time. Your original settings were restored.");
         }
+        foreach (var id in (string[])["control-device", "control-admin"]) repo.DeleteSecret(id); // The gateway of versions before 2.0 is gone, so its keys go too. Its profile stays as an ordinary one.
+        repo.Delete("control", "current");
         _settings = repo.LoadSettings();
         _rules = [.. repo.LoadAll<FirewallRule>("rule")];
         _routing = [.. repo.LoadAll<RoutingRule>("routing")];

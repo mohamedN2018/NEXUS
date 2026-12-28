@@ -83,7 +83,7 @@ public class TranslationTests
         {
             string text = File.ReadAllText(f);
             foreach (Match m in Regex.Matches(text, @"PageVm\(s, ""([^""]+)""|, _\) => ""([^""]+)"",|: base\(s, ""([^""]+)""|, ""([A-Z][^""]*\.)""\);|LinkSetting\([^""]*""[^""]*"", \w+, \w+, ""([^""]+)""|NumberSetting\([^""]*""[^""]*"", \w+, \w+, [\w.]+, ""([^""]+)""")) used.Add(Regex.Unescape(m.Groups.Values.Skip(1).First(g => g.Success).Value));
-            foreach (Match m in Regex.Matches(text, @"SectionVm\(""([^""]+)"", ""([^""]+)""")) { used.Add(m.Groups[1].Value); used.Add(m.Groups[2].Value); }
+            foreach (Match m in Regex.Matches(text, @"new\(""([^""]+)"", ""\\u")) used.Add(m.Groups[1].Value); // Sections of the menu
             foreach (Match m in Regex.Matches(text, @"(?:Loc\.T|\bT|Confirm|Bad)\(")) used.UnionWith(Literals(text, m.Index + m.Length));
         }
         used.UnionWith(["Basic", "Advanced", "Expert", "Open"]); // From an enum, and from a function that makes several rows.

@@ -88,7 +88,7 @@ public static class SecurityAssessment
         Add("nexus-firewall", CheckArea.Protection, s.NexusFirewall ? CheckLevel.Good : CheckLevel.Warning, s.NexusFirewall ? "The NEXUS firewall works" : "The NEXUS firewall does not work", s.NexusFirewall ? "" : "Blocked programs are not blocked now.", PageId.Firewall);
         Add("threat-list", CheckArea.Protection, s.ThreatList && s.DnsThroughNexus ? CheckLevel.Good : CheckLevel.Advice,
             !s.ThreatList ? "Known dangerous sites are not blocked" : s.DnsThroughNexus ? "Known dangerous sites are blocked" : "The list of dangerous sites has no effect",
-            !s.ThreatList ? "You can turn on a list of phishing and malware sites." : s.DnsThroughNexus ? "" : "It works through Private DNS. Turn Private DNS on.", !s.ThreatList ? 20 : s.DnsThroughNexus ? null : 5);
+            !s.ThreatList ? "You can turn on a list of phishing and malware sites." : s.DnsThroughNexus ? "" : "It works through Private DNS. Turn Private DNS on.", !s.ThreatList ? PageId.Blocklists : s.DnsThroughNexus ? null : PageId.Vpn);
 
         if (s.RemoteDesktop is { } rdp) Add("rdp", CheckArea.Network, rdp ? open ? CheckLevel.Warning : CheckLevel.Advice : CheckLevel.Good, rdp ? "Remote Desktop is on" : "Remote Desktop is off", rdp ? "Others can try passwords from the network. Turn it off if you do not use it." : "");
         if (s.Smb1 == true) Add("smb1", CheckArea.Network, CheckLevel.Warning, "The old file sharing protocol SMB 1 is installed", "It is unsafe. Remove it under Windows features unless an old device needs it.");
@@ -208,13 +208,13 @@ public static class PrivacyReport
                 new("Your real address", vpn ? split ? Seen.Partly : Seen.No : Seen.Yes, vpn ? split ? "Sites that your rules send beside the tunnel see it." : "Sites see the address of the tunnel server." : "Every site sees the address of your connection."),
                 new("Your account and cookies", Seen.Yes, "No tunnel changes this. A site that knows you still knows you."),
                 new("Your browser and its properties", Seen.Yes, "They can be enough to recognise the browser. The button above shows yours."),
-                new("The number of your network card (MAC)", Seen.No, s.Ipv6ShowsHardware && !vpn ? "Not directly. But your IPv6 address contains it, see Security Center." : "It does not leave your own network."),
+                new("The number of your network card (MAC)", Seen.No, s.Ipv6ShowsHardware && !vpn ? "Not directly. But your IPv6 address contains it, see Protection." : "It does not leave your own network."),
             ]),
             new(Party.LocalNetwork, true,
             [
                 .. onTheWay.Take(3),
                 new("The name of this PC and its network card (MAC)", Seen.Yes, "Every device tells the network both when it connects."),
-                s.Listeners.Count > 0 ? new("Open services of this PC", Seen.Partly, "As far as the firewall lets others through. See Security Center.") : new("Open services of this PC", Seen.No, "No program waits for connections."),
+                s.Listeners.Count > 0 ? new("Open services of this PC", Seen.Partly, "As far as the firewall lets others through. See Protection.") : new("Open services of this PC", Seen.No, "No program waits for connections."),
             ]),
         ];
     }

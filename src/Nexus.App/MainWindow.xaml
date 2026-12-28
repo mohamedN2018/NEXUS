@@ -34,16 +34,7 @@
               <DockPanel Margin="0,5,0,0" ToolTip="{Binding ProtectionText}"><TextBlock Style="{StaticResource Icon}" Width="26" Text="{Binding ProtectionOk, Converter={StaticResource F}, ConverterParameter=shield}" Foreground="{Binding ProtectionOk, Converter={StaticResource F}, ConverterParameter=status}"/><TextBlock FontSize="12" Foreground="{DynamicResource NxMuted}" Text="{Binding ProtectionText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProtectionText}" Visibility="{Binding Narrow, Converter={StaticResource F}, ConverterParameter=gone}"/></DockPanel>
             </StackPanel>
           </StackPanel>
-          <ListBox ItemsSource="{Binding Menu}" SelectedItem="{Binding MenuSection}" IsSynchronizedWithCurrentItem="False" BorderThickness="0" Padding="0" Background="Transparent" AutomationProperties.Name="{l:T 'Navigation'}" ItemTemplate="{StaticResource MenuItemView}" ItemContainerStyle="{StaticResource MenuEntry}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-            <ListBox.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate>
-              <Grid><TextBlock x:Name="G" Text="{Binding Name}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource NxMuted}" Margin="12,9,0,3"/><Border x:Name="S" Height="1" Background="{DynamicResource NxLine}" Margin="10,4" Visibility="Collapsed"/></Grid>
-              <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding DataContext.Narrow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter TargetName="G" Property="Visibility" Value="Collapsed"/><Setter TargetName="S" Property="Visibility" Value="Visible"/></DataTrigger>
-                <DataTrigger Binding="{Binding DataContext.Low, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter TargetName="G" Property="Visibility" Value="Collapsed"/><Setter TargetName="S" Property="Visibility" Value="Visible"/></DataTrigger>
-              </DataTemplate.Triggers>
-            </DataTemplate></GroupStyle.HeaderTemplate>
-              <GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><StackPanel><ContentPresenter/><ItemsPresenter/></StackPanel></ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle></GroupStyle></ListBox.GroupStyle>
-          </ListBox>
+          <ListBox ItemsSource="{Binding Menu}" SelectedItem="{Binding MenuSection}" IsSynchronizedWithCurrentItem="False" BorderThickness="0" Padding="0" Background="Transparent" AutomationProperties.Name="{l:T 'Navigation'}" ItemTemplate="{StaticResource MenuItemView}" ItemContainerStyle="{StaticResource MenuEntry}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
         </DockPanel>
       </Border>
       <!-- Page -->
@@ -55,11 +46,11 @@
             <Button Style="{StaticResource IconButton}" Command="{Binding ToggleHelpCommand}" AutomationProperties.Name="{l:T 'Explain this page (F1)'}"><TextBlock Text="&#xE897;"/></Button>
           </StackPanel>
           <StackPanel>
-            <TextBlock FontSize="12" Foreground="{DynamicResource NxMuted}" Text="{Binding Trail}"/>
+            <TextBlock FontSize="12" Foreground="{DynamicResource NxMuted}" Text="{Binding Trail}" Visibility="{Binding Trail, Converter={StaticResource F}, ConverterParameter=vis}"/>
             <DockPanel>
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,5,12,0" VerticalAlignment="Center" ToolTip="{Binding Section.Status.Reason, Converter={StaticResource F}, ConverterParameter=tip, FallbackValue={x:Null}}" Visibility="{Binding Section.Status, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}">
-                <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="{Binding Section.Status.State, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Section.Status.State, Converter={StaticResource F}, ConverterParameter=status}"/>
-                <TextBlock Margin="6,0,0,0" Foreground="{DynamicResource NxMuted}" Text="{Binding Section.Status.State, Converter={StaticResource F}, ConverterParameter=loc}"/>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,5,12,0" VerticalAlignment="Center" ToolTip="{Binding PageStatus.Reason, Converter={StaticResource F}, ConverterParameter=tip, FallbackValue={x:Null}}" Visibility="{Binding PageStatus, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}">
+                <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="{Binding PageStatus.State, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding PageStatus.State, Converter={StaticResource F}, ConverterParameter=status}"/>
+                <TextBlock Margin="6,0,0,0" Foreground="{DynamicResource NxMuted}" Text="{Binding PageStatus.State, Converter={StaticResource F}, ConverterParameter=loc}"/>
               </StackPanel>
               <TextBlock Style="{StaticResource Title}" Text="{Binding Heading}"/>
             </DockPanel>

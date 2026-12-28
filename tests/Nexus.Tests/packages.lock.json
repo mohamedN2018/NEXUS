@@ -473,12 +473,6 @@
           "Nexus.Application": "[1.4.0, )"
         }
       },
-      "nexus.engine.controlplane": {
-        "type": "Project",
-        "dependencies": {
-          "Nexus.Application": "[1.4.0, )"
-        }
-      },
       "nexus.engine.dns": {
         "type": "Project",
         "dependencies": {
@@ -533,7 +527,6 @@
         "dependencies": {
           "Microsoft.Extensions.Hosting.WindowsServices": "[10.0.*, )",
           "Nexus.Engine.Connectivity": "[1.4.0, )",
-          "Nexus.Engine.ControlPlane": "[1.4.0, )",
           "Nexus.Engine.Dns": "[1.4.0, )",
           "Nexus.Engine.Firewall": "[1.4.0, )",
           "Nexus.Engine.Gaming": "[1.4.0, )",

@@ -53,7 +53,7 @@
           </StackPanel>
         </Border>
         <TextBlock Style="{StaticResource Note}" Margin="0,8,0,0" Text="{Binding Source, Mode=OneTime}"/>
-        <TextBlock Style="{StaticResource Note}" Margin="0" Text="{l:T 'Requests of other extensions and of Chrome itself are not reported by Chrome. Their connections are in Network Monitor.'}"/>
+        <TextBlock Style="{StaticResource Note}" Margin="0" Text="{l:T 'Requests of other extensions and of Chrome itself are not reported by Chrome. They appear under Live connections.'}"/>
       </StackPanel>
       <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="14,8" Margin="0,0,0,10" Visibility="{Binding Listening, Converter={StaticResource F}, ConverterParameter=vis}">
         <StackPanel>

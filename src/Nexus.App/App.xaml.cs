@@ -40,7 +40,7 @@ public partial class App : System.Windows.Application
         _client = new NexusClient(pipe, allowOwnUser: Arg(e, "--pipe") is not null);
         _client.Notified += n => Dispatcher.BeginInvoke(() => Toast(n));
         _client.Start();
-        int page = int.TryParse(Arg(e, "--page"), out var p) ? p : 0;
+        int page = Enum.TryParse<PageId>(Arg(e, "--page"), true, out var p) ? (int)p : 0; // A name or, as before version 2, a number.
         if (prefs.Browser) _browser.TryTurnOn();
         BuildTray();
         Open(prefs, page, show: !e.Args.Contains("--tray"));

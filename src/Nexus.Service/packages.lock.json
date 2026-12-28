@@ -371,12 +371,6 @@
           "Nexus.Application": "[1.4.0, )"
         }
       },
-      "nexus.engine.controlplane": {
-        "type": "Project",
-        "dependencies": {
-          "Nexus.Application": "[1.4.0, )"
-        }
-      },
       "nexus.engine.dns": {
         "type": "Project",
         "dependencies": {

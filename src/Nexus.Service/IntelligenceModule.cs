@@ -333,7 +333,7 @@ public sealed class IntelligenceModule(NexusCore core, TrafficModule traffic, Us
         var list = new List<AppliedPolicy>();
         if (traffic.Enforcing)
             foreach (var p in traffic.Policies.Where(p => p.IsEffective(now)))
-                list.Add(new(p.Source switch { PolicySource.User => "Your speed rule", PolicySource.Quota => "Data allowance", PolicySource.Gaming => "Gaming Accelerator", _ => "Network Intelligence" }, p.Name, p.Reason, p.DownBps, p.UpBps, p.Source switch { PolicySource.Quota => 11, PolicySource.Gaming => 15, _ => 12 }));
+                list.Add(new(p.Source switch { PolicySource.User => "Your speed rule", PolicySource.Quota => "Data allowance", PolicySource.Gaming => "Gaming Accelerator", _ => "Network Intelligence" }, p.Name, p.Reason, p.DownBps, p.UpBps, p.Source switch { PolicySource.Quota => PageId.Usage, PolicySource.Gaming => PageId.Gaming, _ => PageId.Traffic }));
         foreach (var q in usage.Status.Where(q => q.ActiveAction == QuotaAction.Block)) list.Add(new("Data allowance", q.Policy.Name, "Internet blocked until the period ends", null, null, PageId.Usage));
         if (tunnel.Plan?.KillSwitch == true) list.Add(new("Kill switch", tunnel.Status.ProfileName ?? "", "Nothing leaves outside the tunnel", null, null, PageId.Vpn));
         if (core.Settings.VpnOnlyApps.Count > 0) list.Add(new("VPN-only programs", string.Join(", ", core.Settings.VpnOnlyApps.Select(Path.GetFileNameWithoutExtension)), "Blocked without a tunnel", null, null, PageId.VpnOnly));

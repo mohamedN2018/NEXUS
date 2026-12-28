@@ -57,7 +57,7 @@
    ["Select a program, then choose {Block} or {Pause 15 min}.", "حدد برنامجًا، ثم اختر {Block} أو {Pause 15 min}."],
    ["Select it and choose {Allow}. A pause ends by itself.", "حدده واختر {Allow}. الإيقاف المؤقت ينتهي وحده."],
    ["The column {Access} shows the state. Refused attempts are listed under {Firewall} → {Recently blocked}.", "عمود {Access} يوضح الحالة. والمحاولات المرفوضة في {Firewall} ← {Recently blocked}."],
-   ["A program still connects: another program may do its network work, for example an updater. Look for it under {Network Monitor}.", "البرنامج ما زال يتصل؟ ربما يتصل برنامج آخر بدلًا منه، مثل برنامج التحديث. ابحث عنه في {Network Monitor}."]
+   ["A program still connects: another program may do its network work, for example an updater. Look for it under {Live connections}.", "البرنامج ما زال يتصل؟ ربما يتصل برنامج آخر بدلًا منه، مثل برنامج التحديث. ابحث عنه في {Live connections}."]
   ],
   "Sites": [
    ["Websites that NEXUS checks for you at a fixed interval.", "مواقع يفحصها NEXUS من أجلك على فترات ثابتة."],
@@ -286,30 +286,6 @@
    ["Choose {Manual}. {Undo} takes back a single action.", "اختر {Manual}. و{Undo} يلغي إجراءً واحدًا."],
    ["{What NEXUS did} shows the delay before and after each action. A limit that did not help is removed.", "{What NEXUS did} يعرض التأخير قبل كل إجراء وبعده. والحد الذي لم ينفع يُزال."],
    ["Not enough data: turn on the ping, or use the internet for some minutes.", "لا توجد بيانات كافية؟ فعّل القياس بالنبضات، أو استخدم الإنترنت بضع دقائق."]
-  ],
-  "Gateway": [
-   ["Connects this PC to a NEXUS server that you or your company runs.", "تربط هذا الجهاز بخادم NEXUS تشغّله أنت أو شركتك."],
-   ["After somebody approves this PC in the panel, it gets a WireGuard tunnel through that server, with its speed limits and allowance.", "بعد أن يوافق أحد على هذا الجهاز في اللوحة يحصل على نفق WireGuard عبر ذلك الخادم، مع حدود السرعة والاستهلاك الخاصة به."],
-   ["Two keys are made on this PC and never leave it. The panel gets only their public halves.", "يُنشأ مفتاحان على هذا الجهاز ولا يغادرانه أبدًا. وتحصل اللوحة على الجزء العام منهما فقط."],
-   ["Nothing until you choose the tunnel mode with this profile.", "لا شيء حتى تختار وضع النفق مع هذا الملف."],
-   ["A NEXUS control panel, its address, and a code for this PC. You do not need any of this to use NEXUS at home.", "لوحة تحكم NEXUS وعنوانها ورمز لهذا الجهاز. ولا تحتاج إلى شيء من هذا لاستخدام NEXUS في البيت."],
-   ["The operator of the server can see where your traffic goes. The panel learns the name of this PC and its data volume, never sites or programs. A server on your own line hides nothing.", "يستطيع مشغّل الخادم أن يرى وجهة بياناتك. وتعرف اللوحة اسم هذا الجهاز وحجم بياناته، ولا تعرف المواقع ولا البرامج أبدًا. والخادم الموجود على خطك نفسه لا يخفي شيئًا."],
-   ["Enter the address and the code, and press {Register}.", "أدخل العنوان والرمز واضغط {Register}."],
-   ["Choose {Standard} under {Local VPN}. {Leave the panel} removes this PC there and its keys here.", "اختر {Standard} تحت {Local VPN}. و{Leave the panel} يحذف هذا الجهاز هناك ومفاتيحه هنا."],
-   ["The state changes to connected, and your public address becomes that of the server.", "تتغير الحالة إلى متصل، ويصبح عنوانك العام هو عنوان الخادم."],
-   ["The state says what is missing, for example an approval. If the panel cannot be reached, a running tunnel goes on.", "تذكر الحالة ما ينقص، مثل الموافقة. وإذا تعذر الوصول إلى اللوحة يستمر النفق العامل."]
-  ],
-  "VpnDevices": [
-   ["The devices of all users of your control panel, for the person who manages it.", "أجهزة كل مستخدمي لوحة التحكم، لمن يديرها."],
-   ["You see each device with its owner, state and data, and can approve, suspend or revoke it.", "ترى كل جهاز مع صاحبه وحالته وبياناته، ويمكنك الموافقة عليه أو تعليقه أو إلغاؤه."],
-   ["This PC asks the panel over HTTPS with an access token, which is stored encrypted.", "يسأل هذا الجهاز اللوحة عبر HTTPS برمز وصول محفوظ مشفّرًا."],
-   ["The devices of the panel. This PC itself is on the page {Gateway Management}.", "أجهزة اللوحة. أما هذا الجهاز نفسه ففي صفحة {Gateway Management}."],
-   ["An access token from the panel, under “App tokens”. Its role decides whether you may change something.", "رمز وصول من اللوحة، تحت “App tokens”. ودوره يحدد هل يجوز لك التغيير."],
-   ["A revoked device can come back only with a new code. Whoever has the token can do what you can do, so remove it from a PC that you give away.", "الجهاز الملغى لا يعود إلا برمز جديد. ومن يملك رمز الوصول يستطيع فعل ما تستطيعه، فاحذفه من أي جهاز تعطيه لغيرك."],
-   ["Enter the address of the panel and the token.", "أدخل عنوان اللوحة ورمز الوصول."],
-   ["Press {Remove token}. Then delete the token in the panel too.", "اضغط {Remove token}. ثم احذف الرمز في اللوحة أيضًا."],
-   ["The list of devices appears.", "تظهر قائمة الأجهزة."],
-   ["The panel refuses the token: it may have expired or been deleted. Create a new one there.", "اللوحة ترفض الرمز؟ ربما انتهت مدته أو حُذف. أنشئ رمزًا جديدًا هناك."]
   ]
  },
  "impacts": {
@@ -555,50 +531,6 @@
    ["Remove the tick, or add a single site under {Always reachable}.", "أزل العلامة، أو أضف موقعًا واحدًا تحت {Always reachable}."],
    ["Turn on", "تفعيل"]
   ],
-  "gateway.use": [
-   ["Change the gateway?", "تغيير البوابة؟"],
-   ["The tunnel is built again through the other server.", "يُبنى النفق من جديد عبر الخادم الآخر."],
-   ["It is nearer, less busy, or in another place.", "لأنه أقرب أو أقل ازدحامًا أو في مكان آخر."],
-   ["All programs. Sites see the address of the other server.", "كل البرامج. وترى المواقع عنوان الخادم الآخر."],
-   ["They are cut once.", "تنقطع مرة واحدة."],
-   ["Depends on the other server. The list shows its measured delay.", "حسب الخادم الآخر. وتعرض القائمة تأخيره المقاس."],
-   ["The kill switch, if it is on, stays in force meanwhile.", "مفتاح القطع، إذا كان مفعّلًا، يبقى ساريًا أثناء ذلك."],
-   ["Choose the former gateway again.", "اختر البوابة السابقة من جديد."],
-   ["Change it", "تغييرها"]
-  ],
-  "gateway.rotate": [
-   ["Make a new key for this PC?", "إنشاء مفتاح جديد لهذا الجهاز؟"],
-   ["This PC makes a new key. The old one ends within a minute.", "ينشئ هذا الجهاز مفتاحًا جديدًا. وينتهي القديم خلال دقيقة."],
-   ["Somebody could have copied the old key.", "ربما نسخ أحد المفتاح القديم."],
-   ["Only this PC.", "هذا الجهاز فقط."],
-   ["If its tunnel is on, they are cut once.", "إذا كان نفقه يعمل فإنها تنقطع مرة واحدة."],
-   ["No difference.", "لا فرق."],
-   ["The new key never leaves this PC. The panel gets only its public half.", "لا يغادر المفتاح الجديد هذا الجهاز أبدًا. وتحصل اللوحة على الجزء العام فقط."],
-   ["The old key does not come back. You can make another new one.", "لا يعود المفتاح القديم. ويمكنك إنشاء مفتاح جديد آخر."],
-   ["Make a new key", "إنشاء مفتاح جديد"]
-  ],
-  "gateway.leave": [
-   ["Remove this PC from the panel?", "حذف هذا الجهاز من اللوحة؟"],
-   ["The panel forgets this PC, and its keys here are deleted.", "تنسى اللوحة هذا الجهاز، وتُحذف مفاتيحه هنا."],
-   ["You do not use this gateway any more, or you give the PC away.", "لم تعد تستخدم هذه البوابة، أو ستعطي الجهاز لغيرك."],
-   ["Only this PC.", "هذا الجهاز فقط."],
-   ["The tunnel must be off before.", "يجب إيقاف النفق أولًا."],
-   ["No difference without the tunnel.", "لا فرق بدون النفق."],
-   ["Without its keys, nobody can use the access of this PC.", "بدون مفاتيحه لا يستطيع أحد استخدام وصول هذا الجهاز."],
-   ["Not possible. To come back you need a new code.", "غير ممكن. وتحتاج إلى رمز جديد للعودة."],
-   ["Remove it", "حذفه"]
-  ],
-  "device.revoke": [
-   ["Revoke this device?", "إلغاء هذا الجهاز؟"],
-   ["The device loses its access for ever.", "يفقد الجهاز وصوله نهائيًا."],
-   ["It was lost, or its user left.", "فُقد الجهاز، أو غادر صاحبه."],
-   ["The user of this device.", "مستخدم هذا الجهاز."],
-   ["Its tunnel ends within a minute.", "ينتهي نفقه خلال دقيقة."],
-   ["No difference for others.", "لا فرق للآخرين."],
-   ["Nobody can use its key any more.", "لا يستطيع أحد استخدام مفتاحه بعدها."],
-   ["Not possible. It can only come back with a new code. To stop it for a while, choose {Suspend}.", "غير ممكن. ولا يعود إلا برمز جديد. ولإيقافه مؤقتًا اختر {Suspend}."],
-   ["Revoke it", "إلغاؤه"]
-  ],
   "restore": [
    ["Restore the original network settings?", "استعادة إعدادات الشبكة الأصلية؟"],
    ["Tunnels, private DNS and speed limits are turned off, and the DNS setting of Windows from before comes back. The rules for split tunnelling, the website changes and the list of programs that may only use a tunnel are deleted.", "تتوقف الأنفاق وDNS الخاص وحدود السرعة، ويعود إعداد DNS السابق في Windows. وتُحذف قواعد تقسيم النفق وتغييرات المواقع وقائمة البرامج المسموح لها بالنفق فقط."],
@@ -685,7 +617,7 @@
   ],
   "history": [
    ["Keep connection history", "حفظ سجل الاتصالات"],
-   ["Stores which program connected where, for {Reports & History}.", "يحفظ أي برنامج اتصل بأي مكان، لصفحة {Reports & History}."],
+   ["Stores which program connected where, for {History}.", "يحفظ أي برنامج اتصل بأي مكان، لصفحة {History}."],
    ["Everybody who signs in to this PC can see it in NEXUS. It never leaves this PC.", "يستطيع كل من يسجل الدخول إلى هذا الجهاز رؤيته في NEXUS. ولا يغادر الجهاز أبدًا."]
   ],
   "queries": [
@@ -747,11 +679,6 @@
    ["Split tunneling", "تقسيم النفق"],
    ["Rules that send one program or site through the tunnel or past it.", "قواعد ترسل برنامجًا أو موقعًا واحدًا عبر النفق أو خارجه."],
    ["", ""]
-  ],
-  "gateway": [
-   ["Own gateway", "بوابة خاصة"],
-   ["For people who run a NEXUS server or were given a code for one.", "لمن يشغّل خادم NEXUS أو حصل على رمز له."],
-   ["Not needed at home.", "غير مطلوبة في البيت."]
   ],
   "engine": [
    ["Speed limits and priorities", "حدود السرعة والأولويات"],
@@ -834,7 +761,7 @@
   ],
   "3": [
    ["Protection", "الحماية"],
-   ["At first NEXUS only watches. You can choose more at any time under {Privacy & VPN}.", "في البداية يراقب NEXUS فقط. ويمكنك اختيار حماية أكبر في أي وقت من {Privacy & VPN}."],
+   ["At first NEXUS only watches. You can choose more at any time under {Privacy}.", "في البداية يراقب NEXUS فقط. ويمكنك اختيار حماية أكبر في أي وقت من {Privacy}."],
    ["{Private DNS}: your provider cannot read the site names you ask for. Needs nothing. On some lines a few sites may not open.", "{Private DNS}: لا يقرأ مزوّد الإنترنت أسماء المواقع التي تطلبها. لا يحتاج إلى شيء. وعلى بعض الخطوط قد لا تفتح مواقع قليلة."],
    ["{Tunnel}: everything goes through your own WireGuard server. NEXUS does not sell or provide one.", "{Tunnel}: يمر كل شيء عبر خادم WireGuard الخاص بك. ولا يبيع NEXUS خادمًا ولا يوفره."],
    ["No mode makes you anonymous, and a tunnel does not make games faster.", "لا يجعلك أي وضع مجهولًا، ولا يسرّع النفق الألعاب."]
@@ -842,7 +769,7 @@
   "4": [
    ["Security check", "فحص الأمان"],
    ["NEXUS checks this PC by itself and changes nothing. The most important findings:", "يفحص NEXUS هذا الجهاز وحده ولا يغيّر شيئًا. أهم ما وُجد:"],
-   ["The full list is under {Security Center}. The first check can take a minute.", "القائمة الكاملة تحت {Security Center}. وقد يستغرق الفحص الأول دقيقة."]
+   ["The full list is under {Protection}. The first check can take a minute.", "القائمة الكاملة تحت {Protection}. وقد يستغرق الفحص الأول دقيقة."]
   ],
   "5": [
    ["Ready", "جاهز"],
