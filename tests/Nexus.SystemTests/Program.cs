@@ -114,12 +114,101 @@ await Test("firewall rules", async s =>
     Check(await Reach("1.0.0.1", 443), "another address is allowed");
     await Eventually(() => CanConnect("1.1.1.1", 443), "temporary rule ends by itself", 12);
 
-    var settings = await s.Get<NexusSettings>("settings");
-    await s.Do("settings.save", settings with { FirewallPolicy = FirewallPolicy.AllowlistOnly, AllowedApps = [self] });
+    // What is online now stays allowed, so that the test cuts only curl off.
+    await s.Do("firewall.policy", new PolicyRequest(FirewallPolicy.AllowlistOnly));
+    await s.Do("firewall.allow", new AllowRequest(curl, false));
+    await s.Do("firewall.allow", new AllowRequest(self, true));
     Check(Curl(Ip1).Code != 0, "allowlist mode blocks an unlisted application");
     Check(await Reach("1.1.1.1", 443), "allowlist mode lets a listed application through");
     s.Kill();
     Check(CurlOk(Ip1), "filters disappear when the service is killed");
+});
+
+await Test("ask first", async s =>
+{
+    string fresh = Path.Combine(outDir, "never-seen.exe");
+    File.Copy(curl, fresh, true);
+    int Run() => Svc.Run(fresh, "-m", "6", "-k", "-sS", "-o", "NUL", Ip1).Code;
+    async Task<ConnectionQuestion?> Question() => (await s.Get<DashboardSnapshot>("snapshot")).Questions.FirstOrDefault(q => q.Path.Equals(fresh, StringComparison.OrdinalIgnoreCase));
+    // An antivirus can hold a file that it has never seen for ten seconds and more, before it starts.
+    await Eventually(() => Task.FromResult(Run() == 0), "the new program connects before", 45);
+    await s.Do("firewall.policy", new PolicyRequest(FirewallPolicy.Ask));
+    await s.Do("firewall.allow", new AllowRequest(self, true));
+    await s.Do("firewall.allow", new AllowRequest(fresh, false)); // The first check above made it known.
+    var allowed = (await s.Get<NexusSettings>("settings")).AllowedApps;
+    Say($"    allowed from the start: {allowed.Count} programs");
+    Check(allowed.Count > 0 && await Reach("1.1.1.1", 443), "programs that were online before go on working");
+    Check((await Dns.GetHostAddressesAsync("www.wikipedia.org")).Length > 0, "names resolve");
+    Check(Svc.Run(Path.Combine(Environment.SystemDirectory, "ping.exe"), "-n", "3", "1.1.1.1").Out.Contains("TTL=", StringComparison.OrdinalIgnoreCase), "a ping, which the Windows kernel sends, works");
+    Check(Run() != 0, "the new program is stopped");
+    await Eventually(async () => await Question() is not null, "and a question appears", 6);
+    Say($"    {await Question()}");
+    await s.Do("ask.answer", new AnswerRequest(fresh, true, AnswerFor.Hour));
+    Check(Run() == 0 && await Question() is null, "after a yes for an hour it connects");
+    foreach (var r in (await s.Get<List<FirewallRule>>("rules")).Where(r => r.ApplicationPath == fresh)) await s.Do("rule.delete", new IdRequest(r.Id));
+    Check(Run() != 0, "without the hour it is stopped again");
+    await Eventually(async () => { Run(); return await Question() is not null; }, "and asks again", 20);
+    await s.Do("ask.answer", new AnswerRequest(fresh, true, AnswerFor.Always));
+    Check(Run() == 0, "after a yes for ever it connects");
+    await s.Do("app.access", new SetAccessRequest(fresh, AppAccess.Blocked, null));
+    Check(Run() != 0, "a block wins over the list");
+    s.Kill();
+    Check(Run() == 0, "nothing is blocked when the service is killed");
+    File.Delete(fresh);
+});
+
+await Test("internet lock", async s =>
+{
+    Say("    the internet of this PC is off for some seconds");
+    var router = physical.Gateway.ToString();
+    await s.Do("lock.set", new LockRequest(true));
+    Check(!await CanConnect("1.1.1.1", 443) && Curl(Ip2).Code != 0, "no program reaches the internet");
+    Check(await Task.Run(() => new Ping().Send(router, 2000).Status) == IPStatus.Success, "the router still answers");
+    s.Kill();
+    Check(await Reach("1.1.1.1", 443), "a killed service leaves no lock behind");
+    await s.StartAsync();
+    await Eventually(async () => !await CanConnect("1.1.1.1", 443), "the lock is back after a restart", 15);
+    await s.Do("lock.set", new LockRequest(true, 0.1));
+    Check(!await CanConnect("1.1.1.1", 443), "a lock with a time works");
+    await Eventually(() => CanConnect("1.1.1.1", 443), "and ends by itself", 15);
+    Check((await s.Get<DashboardSnapshot>("snapshot")).Lock is null, "NEXUS shows it as ended");
+});
+
+await Test("countries and dangerous addresses", async s =>
+{
+    async Task<double> Delay() { var all = new List<double>(); for (int i = 0; i < 25; i++) { var t = Stopwatch.StartNew(); if (await CanConnect("1.0.0.1", 443)) all.Add(t.Elapsed.TotalMilliseconds); } all.Sort(); return all[all.Count / 2]; }
+    string here = Nexus.Engine.Browser.GeoIp.Default.Find("1.1.1.1")!.Country!, other = Nexus.Engine.Browser.GeoIp.Default.Find("8.8.8.8")!.Country!;
+    Say($"    1.1.1.1 is in {here}, 8.8.8.8 in {other}");
+    var only = new AddressSettings { Rules = [new(Guid.NewGuid(), curl, [here])] };
+    await s.Do("addresses.save", only);
+    Check(Curl(Ip1).Code != 0 && await Reach("1.1.1.1", 443), "one program cannot reach a country, others can");
+    await s.Do("addresses.save", only with { Allowed = ["1.1.1.1/32"] });
+    Check(CurlOk(Ip1), "an allowed address stays reachable");
+    if (here != other) { await s.Do("addresses.save", only); Check(await Reach("8.8.8.8", 443) && Svc.Run(curl, "-m", "6", "-k", "-sS", "-o", "NUL", "https://8.8.8.8").Code == 0, "another country is not affected"); }
+
+    await s.Do("addresses.save", new AddressSettings());
+    double quiet = await Delay();
+    foreach (var codes in new string[][] { ["RU"], ["RU", "CN", "IR", "KP", "BR", "IN", "ID", "VN", "UA", "PL"], ["US", "GB", "DE", "FR", "CA", "JP", "KR", "IT", "ES", "NL"] })
+    {
+        // The last group would cut this PC off, so it is only for curl.
+        var t = Stopwatch.StartNew();
+        await s.Do("addresses.save", new AddressSettings { Rules = [new(Guid.NewGuid(), codes[0] == "US" ? curl : null, codes)] }, 120);
+        double ms = t.Elapsed.TotalMilliseconds;
+        Say($"    {codes.Length} countries: {(await s.Get<AddressStatus>("addresses")).Ranges} ranges in {ms:0} ms, a connection takes {await Delay():0.0} ms ({quiet:0.0} ms without)");
+    }
+    var off = Stopwatch.StartNew();
+    await s.Do("addresses.save", new AddressSettings(), 120);
+    Say($"    off in {off.ElapsedMilliseconds} ms");
+
+    // 203.0.113.0/24 is reserved for documentation. Windows refuses at once, while an address that does not exist only times out.
+    Directory.CreateDirectory(Path.Combine(s.Data, "lists"));
+    await File.WriteAllLinesAsync(Path.Combine(s.Data, "lists", "drop_v4.json"), ["""{"cidr":"203.0.113.0/24","sblid":"SBL1","rir":"apnic"}""", """{"type":"metadata","records":1}"""]);
+    await s.Do("addresses.save", new AddressSettings { Dangerous = true });
+    var wait = Stopwatch.StartNew();
+    Check(!await CanConnect("203.0.113.9", 443) && wait.ElapsedMilliseconds < 2000, "a listed address is refused at once");
+    await Eventually(async () => (await s.Get<SecurityStatus>("security")).Alerts.Any(a => a is { Kind: AlertKind.DangerousAddress, Subject: "203.0.113.9" }), "and an alert names it", 8);
+    s.Kill();
+    Check(CurlOk(Ip1), "nothing is blocked when the service is killed");
 });
 
 await Test("private dns", async s =>

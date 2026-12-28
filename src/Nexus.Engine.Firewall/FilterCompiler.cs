@@ -6,7 +6,10 @@ using Nexus.Domain;
 namespace Nexus.Engine.Firewall;
 
 public enum FilterLayer { OutboundV4, OutboundV6, InboundV4, InboundV6 }
-public enum FilterGroup { Rules, KillSwitch, DnsGuard, Ipv6Block, AppIpv6Block, Quota, VpnOnly }
+public enum FilterGroup { Rules, KillSwitch, DnsGuard, Ipv6Block, AppIpv6Block, Quota, VpnOnly, Lock, Addresses }
+
+/// <summary>Addresses that one program, or every program, must not reach.</summary>
+public sealed record AddressBlock(string Name, string? ApplicationPath, IReadOnlyList<AddressRange> Ranges);
 
 /// <summary>One WFP filter in a form that can be tested without administrator rights.</summary>
 public sealed record FilterSpec
@@ -18,6 +21,8 @@ public sealed record FilterSpec
     public required byte Weight { get; init; }
     public string? AppPath { get; init; }
     public Cidr? Remote { get; init; }
+    /// <summary>Any of these ranges. One filter with many ranges costs Windows much less than one filter for each.</summary>
+    public IReadOnlyList<AddressRange>? Ranges { get; init; }
     public (ushort From, ushort To)? RemotePort { get; init; }
     public byte? Protocol { get; init; }
     public ulong? InterfaceLuid { get; init; }
@@ -62,9 +67,17 @@ public static class FilterCompiler
                 });
             }
         }
+        if (policy == FirewallPolicy.Ask)
+        {
+            foreach (var l in Out)
+                foreach (var app in allowedApps.Concat(WindowsItself).Append(serviceExe).Distinct(StringComparer.OrdinalIgnoreCase)) list.Add(new FilterSpec { Name = "Allowed program", Layer = l, Permit = true, Weight = 8, AppPath = app });
+            list.AddRange(LocalNetwork(Out).Select(f => f with { Weight = 6 })); // Below the rules, so that a blocked program stays blocked there too.
+            list.AddRange(NeighborDiscovery());
+            list.AddRange(BlockAll(Out, Unanswered));
+        }
         if (policy == FirewallPolicy.AllowlistOnly)
         {
-            var svchost = Path.Combine(Environment.SystemDirectory, "svchost.exe");
+            var svchost = WindowsItself[0];
             foreach (var l in Out)
             {
                 foreach (var app in allowedApps.Append(serviceExe)) list.Add(new FilterSpec { Name = "Allowlist", Layer = l, Permit = true, Weight = 8, AppPath = app });
@@ -75,6 +88,35 @@ public static class FilterCompiler
             list.AddRange(BlockAll(Out, "Not on the allowlist"));
         }
         if (list.Count > 0) list.AddRange(Loopback(All));
+        return list;
+    }
+
+    /// <summary>Reason of a block that leads to a question.</summary>
+    public const string Unanswered = "Waiting for your answer";
+    /// <summary>The Windows kernel, which carries file sharing and ping, has this name instead of a file.</summary>
+    public const string Kernel = "System";
+    /// <summary>Services of Windows: names, addresses, time, updates. Asking about them would only cut the PC off.</summary>
+    public static readonly IReadOnlyList<string> WindowsItself = [Path.Combine(Environment.SystemDirectory, "svchost.exe"), Path.Combine(Environment.SystemDirectory, "lsass.exe"), Kernel];
+
+    /// <summary>The internet is off for every program. The local network and the router stay reachable.</summary>
+    public static List<FilterSpec> Lock() => [.. QuotaBlock(null).Select(f => f.Permit ? f : f with { Name = "Internet lock" })];
+
+    /// <summary>Blocks address ranges for one program, or for all when it is null. Private addresses are never in them, because the local network passes first.</summary>
+    public static List<FilterSpec> Addresses(IReadOnlyList<AddressBlock> blocks, IReadOnlyList<string> allowed)
+    {
+        var list = new List<FilterSpec>();
+        foreach (var b in blocks)
+            foreach (var l in Out)
+            {
+                bool six = l == FilterLayer.OutboundV6;
+                // Windows accepts long lists, but smaller pieces are checked faster and one damaged piece does not spoil the rest.
+                foreach (var part in b.Ranges.Where(r => (r.From.AddressFamily == AddressFamily.InterNetworkV6) == six).Chunk(1000))
+                    list.Add(new FilterSpec { Name = b.Name, Layer = l, Permit = false, Weight = 5, AppPath = b.ApplicationPath, Ranges = part });
+            }
+        if (list.Count == 0) return list;
+        list.AddRange(Loopback(Out));
+        list.AddRange(LocalNetwork(Out));
+        list.AddRange(from a in allowed select C(a) into c from l in Out where Fits(c, l) select new FilterSpec { Name = "Allowed address", Layer = l, Permit = true, Weight = 12, Remote = c });
         return list;
     }
 

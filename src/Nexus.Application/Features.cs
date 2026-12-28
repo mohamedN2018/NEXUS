@@ -153,3 +153,66 @@ public sealed record IntelligenceStatus
 
 public sealed record AdviceRequest(string Id);
 public sealed record NetworkHistoryRequest(int Hours = 24);
+
+// ---- Ask before the first connection, and the internet lock --------------------------------------------------------------
+
+/// <summary>A program wants to connect for the first time. Its first attempt was blocked; it connects by itself again after a yes.</summary>
+public sealed record ConnectionQuestion
+{
+    public required string Path { get; init; }
+    public required string Name { get; init; }
+    /// <summary>From a signature that Windows checked. Null: there is none, or it is not valid.</summary>
+    public string? Publisher { get; init; }
+    public required string Address { get; init; }
+    public string? Domain { get; init; }
+    public required int Port { get; init; }
+    public required string Protocol { get; init; }
+    public required DateTimeOffset At { get; init; }
+    /// <summary>The file was allowed before and is another one now.</summary>
+    public bool Changed { get; init; }
+    public int Attempts { get; init; } = 1;
+}
+
+/// <summary>Run: until the program ends.</summary>
+public enum AnswerFor { Always, Hour, Run }
+public sealed record AnswerRequest(string Path, bool Allow, AnswerFor For);
+public sealed record PolicyRequest(FirewallPolicy Policy);
+public sealed record AllowRequest(string Path, bool Allowed);
+
+/// <summary>Until is null while the lock stays on until somebody ends it.</summary>
+public sealed record InternetLock(DateTimeOffset Since, DateTimeOffset? Until);
+/// <summary>Null minutes: until it is ended.</summary>
+public sealed record LockRequest(bool On, double? Minutes = null);
+
+// ---- Countries and dangerous addresses -----------------------------------------------------------------------------------
+
+/// <summary>Countries that one program, or every program when it is null, must not reach. The country is an estimate from the data that ships with NEXUS.</summary>
+public sealed record CountryRule(Guid Id, string? ApplicationPath, IReadOnlyList<string> Countries, bool Enabled = true);
+
+public sealed record AddressSettings
+{
+    public const int MaxCountries = 60;
+    public IReadOnlyList<CountryRule> Rules { get; init; } = [];
+    /// <summary>The public list of networks that belong to criminals (Spamhaus DROP).</summary>
+    public bool Dangerous { get; init; }
+    /// <summary>Addresses that stay reachable.</summary>
+    public IReadOnlyList<string> Allowed { get; init; } = [];
+
+    public string? Validate() =>
+        Rules.Count > 50 ? "At most 50 rules are supported."
+        : Rules.Any(r => r.Countries.Count == 0 || r.Countries.Any(c => c.Length != 2 || !c.All(char.IsAsciiLetterUpper))) ? "Choose at least one country."
+        : Rules.Any(r => r.ApplicationPath is not null && !AppPath.IsLocal(r.ApplicationPath)) ? "Application path must be a full path."
+        : Rules.Where(r => r.Enabled).SelectMany(r => r.Countries).Distinct().Count() > MaxCountries ? "At most 60 countries can be blocked at the same time."
+        : Allowed.Count > 500 || Allowed.Any(a => !Cidr.TryParse(a, out _)) ? "IP address or range is not valid." : null;
+}
+
+public sealed record AddressStatus
+{
+    public required AddressSettings Settings { get; init; }
+    /// <summary>Ranges that Windows checks now. Zero while nothing is blocked.</summary>
+    public int Ranges { get; init; }
+    public int ListEntries { get; init; }
+    public DateTimeOffset? ListUpdated { get; init; }
+    public string? Error { get; init; }
+    public long Blocked { get; init; }
+}

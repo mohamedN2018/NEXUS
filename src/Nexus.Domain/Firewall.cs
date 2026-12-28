@@ -5,7 +5,11 @@ namespace Nexus.Domain;
 
 public enum RuleAction { Block, Allow }
 public enum RuleDirection { Outbound, Inbound, Both }
-public enum FirewallPolicy { AllowByDefault, AllowlistOnly }
+/// <summary>Ask: like the allowlist, but a program that is not on it leads to a question, and the local network stays open.</summary>
+public enum FirewallPolicy { AllowByDefault, AllowlistOnly, Ask }
+
+/// <summary>Neighbouring addresses of one family, both ends included.</summary>
+public readonly record struct AddressRange(IPAddress From, IPAddress To);
 
 /// <summary>Days use bit 0 = Sunday, matching <see cref="DayOfWeek"/>. A window whose end is before its start crosses midnight.</summary>
 public sealed record RuleSchedule(int DaysMask, TimeOnly From, TimeOnly To)
@@ -94,6 +98,16 @@ public readonly record struct Cidr(IPAddress Address, int PrefixLength)
             b[i] &= (byte)(0xFF << (8 - bits));
         }
         return new IPAddress(b);
+    }
+
+    public AddressRange Range
+    {
+        get
+        {
+            var b = Address.GetAddressBytes();
+            for (int i = 0; i < b.Length; i++) b[i] |= (byte)(0xFF >> Math.Clamp(PrefixLength - i * 8, 0, 8));
+            return new(Address, new IPAddress(b));
+        }
     }
 
     public override string ToString() => $"{Address}/{PrefixLength}";

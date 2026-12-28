@@ -526,6 +526,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Hosting.WindowsServices": "[10.0.*, )",
+          "Nexus.Engine.Browser": "[1.4.0, )",
           "Nexus.Engine.Connectivity": "[1.4.0, )",
           "Nexus.Engine.Dns": "[1.4.0, )",
           "Nexus.Engine.Firewall": "[1.4.0, )",

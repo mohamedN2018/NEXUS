@@ -119,7 +119,7 @@ public static class SecurityAssessment
     }
 }
 
-public enum AlertKind { Impostor, BrokenSignature, HiddenExtension, RunsFromTemp, UnsignedDownload, ManyTargets, DangerousSite }
+public enum AlertKind { Impostor, BrokenSignature, HiddenExtension, RunsFromTemp, UnsignedDownload, ManyTargets, DangerousSite, ChangedProgram, NewDevice, RouterChanged, DnsChanged, NewPort, DangerousAddress }
 
 /// <summary>Something unusual with its reason. It is a hint and no proof that a program is harmful.</summary>
 public sealed record SecurityAlert
@@ -132,7 +132,7 @@ public sealed record SecurityAlert
     public string Detail { get; init; } = "";
     /// <summary>The user knows it. The same alert does not come again.</summary>
     public bool Known { get; init; }
-    public CheckLevel Level => Kind is AlertKind.UnsignedDownload or AlertKind.DangerousSite ? CheckLevel.Info : CheckLevel.Warning;
+    public CheckLevel Level => Kind is AlertKind.UnsignedDownload or AlertKind.DangerousSite or AlertKind.DangerousAddress or AlertKind.NewDevice ? CheckLevel.Info : CheckLevel.Warning;
 }
 
 public enum Signature { Valid, None, Broken, Untrusted, Unknown }
@@ -142,6 +142,10 @@ public static class ProgramRules
 {
     static readonly HashSet<string> System = new(["svchost.exe", "lsass.exe", "csrss.exe", "services.exe", "winlogon.exe", "smss.exe", "wininit.exe", "spoolsv.exe", "explorer.exe", "taskhostw.exe", "dwm.exe", "conhost.exe", "dllhost.exe", "rundll32.exe", "runtimebroker.exe", "searchindexer.exe"], StringComparer.OrdinalIgnoreCase);
     static readonly string[] Documents = [".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".jpg", ".jpeg", ".png", ".gif", ".txt", ".mp4", ".mp3", ".zip", ".rar", ".htm", ".html"];
+
+    static readonly HashSet<string> ScriptHosts = new(["powershell.exe", "powershell_ise.exe", "cmd.exe", "wscript.exe", "cscript.exe", "mshta.exe", "rundll32.exe", "regsvr32.exe", "certutil.exe", "bitsadmin.exe", "curl.exe", "ftp.exe", "ssh.exe", "scp.exe", "sftp.exe", "msbuild.exe", "installutil.exe", "wmic.exe", "msiexec.exe", "tar.exe", "finger.exe", "tftp.exe"], StringComparer.OrdinalIgnoreCase);
+    /// <summary>Tools of Windows that do what others tell them. Harmful programs like to use them, so they are asked about like any other program.</summary>
+    public static bool RunsScripts(string path) => ScriptHosts.Contains(global::System.IO.Path.GetFileName(path));
 
     public static bool InTemp(string path) => Has(path, @"\AppData\Local\Temp\") || Has(path, @"\Windows\Temp\") || Has(path, @"\$Recycle.Bin\");
     static bool InDownloads(string path) => Has(path, @"\Downloads\");

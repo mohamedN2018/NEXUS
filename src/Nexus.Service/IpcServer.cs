@@ -44,7 +44,7 @@ public sealed class IpcServer(NexusCore core, INotifier notifier, IpcOptions opt
         m.Read("samples", c.Monitor.Samples);
         m.Read("connections", c.Monitor.Connections);
         m.Read("apps", c.Monitor.Applications);
-        m.Do<SetAccessRequest>("app.access", c.SetAccess);
+        m.Act<SetAccessRequest>("app.access", async (r, ct) => { await c.SetAccessAsync(r, ct); return null; });
         m.ReadArg<HistoryQuery>("history.connections", c.Repository.QueryConnections);
         m.ReadArg<HistoryQuery>("history.dns", c.Repository.QueryDns);
         m.ReadArg<HistoryQuery>("history.blocked", c.Repository.QueryBlocked);
@@ -68,8 +68,8 @@ public sealed class IpcServer(NexusCore core, INotifier notifier, IpcOptions opt
         m.Act("publicip.refresh", async _ => await c.RefreshPublicIpAsync());
 
         m.Read("settings", () => c.Settings);
-        // Both have their own commands. A page that was opened earlier must not take them back.
-        m.Act<NexusSettings>("settings.save", async (s, ct) => { await c.UpdateSettingsAsync(now => s with { TrafficControl = now.TrafficControl, VpnOnlyApps = now.VpnOnlyApps }, ct); return c.Settings; });
+        // These have their own commands. A page that was opened earlier must not take them back.
+        m.Act<NexusSettings>("settings.save", async (s, ct) => { await c.UpdateSettingsAsync(now => s with { TrafficControl = now.TrafficControl, VpnOnlyApps = now.VpnOnlyApps, FirewallPolicy = now.FirewallPolicy, AllowedApps = now.AllowedApps }, ct); return c.Settings; });
         m.Act<SetModeRequest>("mode.set", async (r, ct) => { await c.SetModeAsync(r.Mode, ct); return null; });
         m.Act("network.restore", async _ => { await c.RestoreNetworkAsync(); return null; });
 

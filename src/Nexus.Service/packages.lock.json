@@ -364,6 +364,12 @@
       "nexus.domain": {
         "type": "Project"
       },
+      "nexus.engine.browser": {
+        "type": "Project",
+        "dependencies": {
+          "Nexus.Application": "[1.4.0, )"
+        }
+      },
       "nexus.engine.connectivity": {
         "type": "Project",
         "dependencies": {

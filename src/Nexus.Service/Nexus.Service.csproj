@@ -19,6 +19,7 @@
     <ProjectReference Include="..\Nexus.Engine.Connectivity\Nexus.Engine.Connectivity.csproj" />
     <ProjectReference Include="..\Nexus.Engine.Gaming\Nexus.Engine.Gaming.csproj" />
     <ProjectReference Include="..\Nexus.Engine.Security\Nexus.Engine.Security.csproj" />
+    <ProjectReference Include="..\Nexus.Engine.Browser\Nexus.Engine.Browser.csproj" />
     <InternalsVisibleTo Include="Nexus.Tests" />
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.*" />
     <None Include="..\..\third_party\wintun\wintun.dll" CopyToOutputDirectory="PreserveNewest" Link="wintun.dll" />

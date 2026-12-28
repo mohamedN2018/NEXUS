@@ -15,11 +15,13 @@ public sealed record GeoInfo(string? Country, string? Owner, bool Local = false)
 /// </summary>
 public sealed class GeoIp
 {
-    static readonly Lazy<GeoIp> Shared = new(() =>
+    static readonly Lazy<GeoIp> Shared = new(Load);
+    /// <summary>A copy of its own, for somebody who needs the data once and not all the time.</summary>
+    public static GeoIp Load()
     {
         using var s = typeof(GeoIp).Assembly.GetManifestResourceStream("geo.nxg")!;
         return new GeoIp(s);
-    });
+    }
     public static GeoIp Default => Shared.Value;
 
     readonly string[] _countries, _owners;
@@ -69,6 +71,36 @@ public sealed class GeoIp
         ulong key = six ? BinaryPrimitives.ReadUInt64BigEndian(b) : BinaryPrimitives.ReadUInt32BigEndian(b);
         int c = (six ? _c6 : _c4).Find(key), o = (six ? _o6 : _o4).Find(key);
         return new(c == 0 ? null : _countries[c - 1], o == 0 ? null : _owners[o - 1]);
+    }
+
+    /// <summary>All countries with their codes, for a list to choose from.</summary>
+    public static IEnumerable<string> Codes => CountryNames.Value.Keys;
+
+    /// <summary>All addresses that probably belong to one of the countries. Neighbouring ranges are joined.</summary>
+    public List<Nexus.Domain.AddressRange> Ranges(IReadOnlyCollection<string> codes)
+    {
+        var wanted = codes.Select(c => Array.IndexOf(_countries, c) + 1).Where(i => i > 0).ToHashSet();
+        var list = new List<Nexus.Domain.AddressRange>();
+        foreach (var (t, six) in new[] { (_c4, false), (_c6, true) })
+            for (int i = 0; i < t.Starts.Length; i++)
+            {
+                if (!wanted.Contains(t.Values[i])) continue;
+                int end = i;
+                while (end + 1 < t.Starts.Length && wanted.Contains(t.Values[end + 1])) end++;
+                ulong from = t.Starts[i], to = end + 1 < t.Starts.Length ? t.Starts[end + 1] - 1 : six ? ulong.MaxValue : uint.MaxValue;
+                list.Add(new(Address(from, six, false), Address(to, six, true)));
+                i = end;
+            }
+        return list;
+    }
+
+    static IPAddress Address(ulong key, bool six, bool last)
+    {
+        Span<byte> b = stackalloc byte[six ? 16 : 4];
+        if (!six) { BinaryPrimitives.WriteUInt32BigEndian(b, (uint)key); return new(b); }
+        b.Fill(last ? (byte)255 : (byte)0);
+        BinaryPrimitives.WriteUInt64BigEndian(b, key);
+        return new(b);
     }
 
     static readonly Lazy<Dictionary<string, (string English, string Arabic)>> CountryNames = new(() =>

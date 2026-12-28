@@ -127,7 +127,7 @@ public sealed class SecurityModule(NexusCore core, MonitoringEngine monitor, Dns
     void StartUpdate() => _ = Task.Run(async () => { try { await UpdateAsync(false, CancellationToken.None); } catch (Exception e) { log.LogWarning("Blocklist update failed: {Reason}", e.Message); } });
 
     /// <summary>Uses NEXUS' own resolver and the route of the current mode, so the download does not go beside a tunnel.</summary>
-    HttpClient Http() => new(new SocketsHttpHandler
+    internal HttpClient Http() => new(new SocketsHttpHandler
     {
         UseProxy = false, AutomaticDecompression = DecompressionMethods.All,
         ConnectCallback = async (c, ct) =>
@@ -262,7 +262,7 @@ public sealed class SecurityModule(NexusCore core, MonitoringEngine monitor, Dns
     }
 
     /// <summary>Stores an alert once. The same thing is only reported again after the pause, and never when the user knows it.</summary>
-    void Raise(AlertKind kind, string subject, string detail, TimeSpan pause)
+    internal void Raise(AlertKind kind, string subject, string detail, TimeSpan pause)
     {
         var id = $"{kind}:{subject.ToLowerInvariant()}";
         var now = time.GetUtcNow();

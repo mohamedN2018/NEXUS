@@ -19,12 +19,14 @@ sealed unsafe partial class Wfp : IDisposable
     static readonly Guid Provider = Guid.NewGuid();
     static readonly Dictionary<FilterGroup, (Guid Key, ushort Weight, string Name)> Sublayers = new()
     {
+        [FilterGroup.Lock] = (Guid.NewGuid(), 0xF800, "NEXUS Internet Lock"),
         [FilterGroup.KillSwitch] = (Guid.NewGuid(), 0xF000, "NEXUS Kill Switch"),
         [FilterGroup.Ipv6Block] = (Guid.NewGuid(), 0xE800, "NEXUS IPv6 Leak Protection"),
         [FilterGroup.DnsGuard] = (Guid.NewGuid(), 0xE000, "NEXUS DNS Leak Protection"),
         [FilterGroup.VpnOnly] = (Guid.NewGuid(), 0xDC00, "NEXUS VPN-only Programs"),
         [FilterGroup.Quota] = (Guid.NewGuid(), 0xD800, "NEXUS Data Allowance"),
         [FilterGroup.AppIpv6Block] = (Guid.NewGuid(), 0xD400, "NEXUS Speed Limits"),
+        [FilterGroup.Addresses] = (Guid.NewGuid(), 0xD200, "NEXUS Countries and Dangerous Addresses"),
         [FilterGroup.Rules] = (Guid.NewGuid(), 0xD000, "NEXUS Firewall Rules"),
     };
     static readonly Dictionary<FilterLayer, Guid> Layers = new()
@@ -92,17 +94,27 @@ sealed unsafe partial class Wfp : IDisposable
 
     ulong? Add(FilterGroup group, FilterSpec s)
     {
-        byte* cond = stackalloc byte[40 * 6];
-        new Span<byte>(cond, 240).Clear();
+        int ranges = s.Ranges?.Count ?? 0;
+        // Six fixed conditions, then one of 40 bytes with 64 bytes of data for each range.
+        byte* cond = (byte*)NativeMemory.AllocZeroed((nuint)(40 * (6 + ranges) + 64 * ranges));
         byte* mem = stackalloc byte[96]; // Backing storage for values passed by pointer.
         new Span<byte>(mem, 96).Clear();
+        char* kernel = stackalloc char[8];
+        (FilterCompiler.Kernel + "\0").CopyTo(new Span<char>(kernel, 8));
         int n = 0;
         nint appId = 0;
         void Cond(byte* c, Guid field, uint match, uint type, ulong value) { byte* e = c + 40 * n++; *(Guid*)e = field; *(uint*)(e + 16) = match; *(uint*)(e + 24) = type; *(ulong*)(e + 32) = value; }
         try
         {
             if (s.LoopbackOnly) Cond(cond, CondFlags, 6 /* FLAGS_ALL_SET */, 3, 1);
-            if (s.AppPath is not null)
+            if (s.AppPath == FilterCompiler.Kernel)
+            {
+                // Its name is no file, so Windows cannot look it up: a blob with the name itself.
+                *(uint*)(mem + 72) = (uint)(FilterCompiler.Kernel.Length + 1) * 2;
+                *(char**)(mem + 80) = kernel;
+                Cond(cond, CondApp, 0, 12, (ulong)(mem + 72));
+            }
+            else if (s.AppPath is not null)
             {
                 uint rc = FwpmGetAppIdFromFileName0(s.AppPath, out appId);
                 if (rc is 2 or 3 or 15 or 21 or 53 or 55 or 67 or 1005 or 1006 or 1167) return null; // An uninstalled program, or one on a missing drive, has no traffic to filter. The caller renews the filters when it returns.
@@ -136,6 +148,24 @@ sealed unsafe partial class Wfp : IDisposable
                     Cond(cond, CondRemoteAddress, 0, 0x101, (ulong)a);
                 }
             }
+            for (int i = 0; i < ranges; i++)
+            {
+                byte* r = cond + 40 * (6 + ranges) + 64 * i; // FWP_RANGE0 with the two addresses behind it.
+                var (from, to) = s.Ranges![i];
+                if (from.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                {
+                    *(uint*)r = *(uint*)(r + 16) = 3;
+                    *(uint*)(r + 8) = BinaryPrimitives.ReadUInt32BigEndian(from.GetAddressBytes());
+                    *(uint*)(r + 24) = BinaryPrimitives.ReadUInt32BigEndian(to.GetAddressBytes());
+                }
+                else
+                {
+                    *(uint*)r = *(uint*)(r + 16) = 11;
+                    from.TryWriteBytes(new Span<byte>(r + 32, 16), out _); *(byte**)(r + 8) = r + 32;
+                    to.TryWriteBytes(new Span<byte>(r + 48, 16), out _); *(byte**)(r + 24) = r + 48;
+                }
+                Cond(cond, CondRemoteAddress, 5, 0x102, (ulong)r);
+            }
             if (s.InterfaceLuid is { } luid) { *(ulong*)(mem + 64) = luid; Cond(cond, CondInterface, 0, 4, (ulong)(mem + 64)); }
 
             byte* f = stackalloc byte[200];
@@ -156,7 +186,7 @@ sealed unsafe partial class Wfp : IDisposable
                 return id;
             }
         }
-        finally { if (appId != 0) FwpmFreeMemory0(ref appId); }
+        finally { NativeMemory.Free(cond); if (appId != 0) FwpmFreeMemory0(ref appId); }
     }
 
     /// <summary>FWP_E_TIMEOUT: another program held the lock for changes too long.</summary>

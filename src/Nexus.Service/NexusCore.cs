@@ -134,7 +134,31 @@ public sealed class NexusCore(
     string _ruleFiles = "";
     /// <summary>Windows can only filter a program whose file is there, so filters are renewed when a drive or program comes back.</summary>
     string RuleFiles() => string.Concat(_rules.Select(r => r.ApplicationPath).Concat(_settings.AllowedApps).OfType<string>().Select(p => File.Exists(p) ? '1' : '0'));
-    void ApplyFilters(IReadOnlyList<FirewallRule> rules, NexusSettings s) { firewall.Apply(rules, s.FirewallPolicy, s.AllowedApps); _ruleFiles = RuleFiles(); }
+    void ApplyFilters(IReadOnlyList<FirewallRule> rules, NexusSettings s) { firewall.Apply(rules, s.FirewallPolicy, [.. s.AllowedApps.Union(_forNow, StringComparer.OrdinalIgnoreCase)]); _ruleFiles = RuleFiles(); }
+
+    /// <summary>Programs that may connect until they end. Kept in memory only.</summary>
+    volatile IReadOnlyList<string> _forNow = [];
+    public void AllowForNow(IReadOnlyList<string> apps) { _forNow = apps; if (_firewallOk) ApplyFilters(_rules, _settings); }
+
+    public Task SetPolicyAsync(FirewallPolicy policy, IReadOnlyList<string> allow, CancellationToken ct) => ChangeAllowedAsync(s => s with { FirewallPolicy = policy, AllowedApps = [.. s.AllowedApps.Union(allow, StringComparer.OrdinalIgnoreCase)] }, "Firewall policy", policy.ToString(), ct);
+    public Task SetAllowedAsync(string path, bool allowed, CancellationToken ct) => ChangeAllowedAsync(s => s with { AllowedApps = [.. s.AllowedApps.Where(a => !a.Equals(path, StringComparison.OrdinalIgnoreCase)), .. allowed ? (string[])[path] : []] }, "Allowed programs", $"{(allowed ? "Added" : "Removed")}: {path}", ct);
+    /// <summary>The list of allowed programs changes without touching DNS or a tunnel.</summary>
+    Task ChangeAllowedAsync(Func<NexusSettings, NexusSettings> change, string what, string detail, CancellationToken ct) => ChangeAsync(() =>
+    {
+        var next = change(_settings);
+        if (next.Validate() is { } err) throw new NexusException(err);
+        if (!_firewallOk) throw new NexusException(firewall.Status.Error ?? "The firewall is not available.");
+        ApplyFilters(_rules, next);
+        SaveSettings(next);
+        repo.AddAudit(what, detail);
+        return Task.CompletedTask;
+    }, ct);
+    /// <summary>What a program needs a yes for.</summary>
+    public Func<IReadOnlyList<ConnectionQuestion>>? Questions { get; set; }
+    public Func<InternetLock?>? Lock { get; set; }
+    /// <summary>The user wants everything back that NEXUS changed.</summary>
+    public event Action? Restoring;
+    public void PushSnapshot() { if (_watchers > 0) SnapshotReady?.Invoke(Snapshot()); }
 
     void ApplyDomainRules() => dns.SetBlockedDomains(_rules.Where(r => r.Domain is not null && r.Action == RuleAction.Block && r.IsEffective(time.GetUtcNow())).Select(r => r.Domain!).ToList());
     void ApplyOverrides() => dns.SetOverrides(_overrides.Where(o => o.ResolverId is not null).ToDictionary(o => o.Host, o => o.ResolverId!));
@@ -219,6 +243,7 @@ public sealed class NexusCore(
             ActiveConnections = connections, ActiveApplications = applications, RetransmitPercent = monitor.RetransmitPercent, SitesUp = up, SitesTotal = known.Count,
             HealthScore = HealthScore.ForNetwork(_internet, d.AverageLatencyMs, monitor.RetransmitPercent, known.Count == 0 ? null : up * 100.0 / known.Count),
             Capabilities = new Capabilities(monitor.HasEtw, _firewallOk, _firewallOk, identity.Elevated, monitor.EtwError), Features = Features(), Condition = Condition?.Invoke() ?? NetworkCondition.Unknown,
+            Questions = Questions?.Invoke() ?? [], Lock = Lock?.Invoke(),
         };
     }
 
@@ -360,7 +385,10 @@ public sealed class NexusCore(
         try { await ResetNetworkAsync(); firewall.ReleaseKillSwitch(); }
         finally { _mode.Release(); }
         _pendingMode = false;
-        SaveSettings(_settings with { Mode = PrivacyMode.Standard, TrafficControl = false, VpnOnlyApps = [] });
+        var next = _settings with { Mode = PrivacyMode.Standard, TrafficControl = false, VpnOnlyApps = [], FirewallPolicy = FirewallPolicy.AllowByDefault };
+        if (_firewallOk) ApplyFilters(_rules, next);
+        SaveSettings(next);
+        Restoring?.Invoke();
         NotifyModules();
         foreach (var o in _overrides.ToList()) repo.Delete("override", o.Host);
         foreach (var r in _routing.ToList()) repo.Delete("routing", r.Id.ToString());
@@ -491,10 +519,22 @@ public sealed class NexusCore(
     {
         var id = AccessRuleId(path);
         var r = _rules.FirstOrDefault(x => x.Id == id);
-        return r is null || !r.IsEffective(time.GetUtcNow()) ? (AppAccess.Allowed, null) : r.ExpiresAt is { } e ? (AppAccess.Paused, e) : (AppAccess.Blocked, null);
+        bool open = _settings.FirewallPolicy == FirewallPolicy.AllowByDefault || AppPath.InFolder(Environment.SystemDirectory, path) || _forNow.Concat(_settings.AllowedApps).Contains(path, StringComparer.OrdinalIgnoreCase) || path.Equals(identity.ExePath, StringComparison.OrdinalIgnoreCase)
+            || _rules.Any(x => x.Action == RuleAction.Allow && path.Equals(x.ApplicationPath, StringComparison.OrdinalIgnoreCase) && x.IsEffective(time.GetUtcNow()));
+        return r is null || !r.IsEffective(time.GetUtcNow()) ? (open ? AppAccess.Allowed : AppAccess.Blocked, null) : r.ExpiresAt is { } e ? (AppAccess.Paused, e) : (AppAccess.Blocked, null);
     }
 
-    public void SetAccess(SetAccessRequest r)
+    static Guid AllowRuleId(string path) => new(MD5.HashData(Encoding.UTF8.GetBytes("allow:" + path.ToLowerInvariant())));
+    public void AllowForAnHour(string path) => SaveRule(new FirewallRule { Id = AllowRuleId(path), Name = $"Allowed for an hour: {Path.GetFileNameWithoutExtension(path)}", Action = RuleAction.Allow, ApplicationPath = path, ExpiresAt = time.GetUtcNow().AddHours(1), CreatedAt = time.GetUtcNow() });
+
+    public async Task SetAccessAsync(SetAccessRequest r, CancellationToken ct)
+    {
+        SetAccess(r);
+        // Where only chosen programs may connect, "allowed" means that it is one of them.
+        if (r.Access == AppAccess.Allowed && _settings.FirewallPolicy != FirewallPolicy.AllowByDefault) await SetAllowedAsync(r.ApplicationPath, true, ct);
+    }
+
+    void SetAccess(SetAccessRequest r)
     {
         var path = r.ApplicationPath;
         if (!AppPath.IsLocal(path) || !File.Exists(path)) throw new NexusException("The application file was not found.");

@@ -3,6 +3,8 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Security;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.Win32;
@@ -95,6 +97,29 @@ public static unsafe partial class SignatureCheck
 
     /// <summary>The whole file is read for the check, so very large ones are left out.</summary>
     const long MaxBytes = 300_000_000;
+
+    /// <summary>Name in the signature when Windows accepts it, otherwise null.</summary>
+    public static string? Publisher(string path)
+    {
+        if (Read(path) != Signature.Valid) return null;
+        try
+        {
+#pragma warning disable SYSLIB0057 // There is no newer way to read the certificate of a signed program.
+            using var c = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
+#pragma warning restore SYSLIB0057
+            return c.GetNameInfo(X509NameType.SimpleName, false) is { Length: > 0 } n ? n : null;
+        }
+        catch (CryptographicException) { return null; }
+    }
+
+    static readonly SecurityIdentifier Installer = new("S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464");
+    /// <summary>Part of Windows: in its folder, and only the Windows installer may change it. Programs that run scripts of others are not covered, because anybody can use them.</summary>
+    public static bool IsWindows(string path)
+    {
+        if (!AppPath.InFolder(Environment.GetFolderPath(Environment.SpecialFolder.Windows), path) || ProgramRules.RunsScripts(path)) return false;
+        try { return new FileInfo(path).GetAccessControl(AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier)) is SecurityIdentifier o && o == Installer; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException) { return false; }
+    }
 
     public static Signature Read(string path)
     {

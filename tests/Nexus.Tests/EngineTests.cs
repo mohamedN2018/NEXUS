@@ -208,6 +208,37 @@ public class FirewallTests
     }
 
     [Fact]
+    public void Asking_blocks_unknown_programs_and_keeps_windows_and_the_local_network()
+    {
+        var f = FilterCompiler.Rules([new() { Name = "b", ApplicationPath = @"C:\bad.exe" }], FirewallPolicy.Ask, [@"C:\ok.exe"], Svc, Now);
+        Assert.All(f.Where(x => x is { Permit: false, AppPath: null }), x => Assert.Equal((FilterCompiler.Unanswered, 0), (x.Name, (int)x.Weight)));
+        foreach (var app in new[] { @"C:\ok.exe", Svc, FilterCompiler.Kernel, FilterCompiler.WindowsItself[0] }) Assert.Equal(2, f.Count(x => x.Permit && x.AppPath == app));
+        Assert.True(f.First(x => x.Name == "Local network").Weight < f.First(x => x.AppPath == @"C:\bad.exe").Weight); // A blocked program stays blocked there too.
+        Assert.DoesNotContain(f, x => x.Layer is FilterLayer.InboundV4 && !x.Permit && x.AppPath is null);
+    }
+
+    [Fact]
+    public void The_lock_leaves_only_the_local_network()
+    {
+        var f = FilterCompiler.Lock();
+        foreach (var l in Enum.GetValues<FilterLayer>()) Assert.Single(f, x => x.Layer == l && !x.Permit && x is { AppPath: null, Remote: null, Protocol: null });
+        Assert.All(f.Where(x => x.Permit), x => Assert.True(x.LoopbackOnly || x.Remote is not null || x.RemotePort is not null));
+    }
+
+    [Fact]
+    public void Address_blocks_are_split_by_family_and_into_pieces()
+    {
+        static AddressRange R(string c) => Cidr.TryParse(c, out var x) ? x.Range : throw new ArgumentException(c);
+        Assert.Equal(new AddressRange(IPAddress.Parse("10.1.0.0"), IPAddress.Parse("10.1.3.255")), R("10.1.0.0/22"));
+        Assert.Equal(IPAddress.Parse("2001:db8:ffff:ffff:ffff:ffff:ffff:ffff"), R("2001:db8::/32").To);
+        Assert.Empty(FilterCompiler.Addresses([], ["1.1.1.1"]));
+        var f = FilterCompiler.Addresses([new("Blocked country", @"C:\a.exe", [.. Enumerable.Range(0, 1500).Select(i => R($"20.{i / 256}.{i % 256}.0/24")), R("2001:db8::/32")])], ["1.1.1.1"]);
+        Assert.Equal([1000, 500, 1], f.Where(x => !x.Permit).Select(x => x.Ranges!.Count));
+        Assert.All(f.Where(x => !x.Permit), x => Assert.Equal(@"C:\a.exe", x.AppPath));
+        Assert.True(f.Single(x => x.Name == "Allowed address").Weight > f.First(x => !x.Permit).Weight);
+    }
+
+    [Fact]
     public void Kill_switch_blocks_everything_except_named_exceptions()
     {
         var ep = new IPEndPoint(IPAddress.Parse("203.0.113.5"), 51820);

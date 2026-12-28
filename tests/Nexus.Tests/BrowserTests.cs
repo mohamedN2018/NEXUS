@@ -9,6 +9,19 @@ namespace Nexus.Tests;
 
 public class GeoTests
 {
+    [Fact]
+    public void The_ranges_of_a_country_hold_exactly_its_addresses()
+    {
+        var geo = GeoIp.Default;
+        var egypt = geo.Ranges(["EG"]);
+        Assert.InRange(egypt.Count, 50, 5000);
+        foreach (var r in egypt) { Assert.Equal("EG", geo.Find(r.From).Country); Assert.Equal("EG", geo.Find(r.To).Country); }
+        Assert.Contains(egypt, r => r.From.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6);
+        Assert.True(geo.Ranges(["EG", "SA"]).Count <= egypt.Count + geo.Ranges(["SA"]).Count);
+        Assert.Empty(geo.Ranges(["??"]));
+        Assert.All(GeoIp.Codes, c => Assert.Equal(2, c.Length));
+    }
+
     [Theory]
     [InlineData("8.8.8.8", "US", "Google")]
     [InlineData("1.1.1.1", null, "Cloudflare")] // Answers from many countries; only the owner is certain.

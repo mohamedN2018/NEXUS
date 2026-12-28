@@ -3,12 +3,52 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nexus.Application;
 using Nexus.Domain;
+using Nexus.Service;
 using Nexus.Engine.Security;
 
 namespace Nexus.Tests;
 
 public class SecurityTests
 {
+    [Fact]
+    public void The_address_list_leaves_out_mistakes_and_private_networks()
+    {
+        var all = Nexus.Engine.Security.AddressList.Parse("""
+            {"cidr":"1.10.16.0/20","sblid":"SBL1","rir":"apnic"}
+            {"cidr":"192.168.0.0/16"}
+            {"cidr":"1.1.1.0/24"}
+            {"cidr":"0.0.0.0/0"}
+            {"cidr":"64.0.0.0/2"}
+            {"cidr":"2001:678:254::/48","sblid":"SBL2","rir":"ripencc"}
+            {"cidr":17}
+            [1,2]
+            not json
+            {"type":"metadata","timestamp":1,"copyright":"(c) 2026 The Spamhaus Project SLU"}
+            """);
+        Assert.Equal(["1.10.16.0/20", "2001:678:254::/48"], all.Select(c => c.ToString()));
+    }
+
+    [Fact]
+    public void Only_the_same_publisher_or_the_same_content_is_the_same_program()
+    {
+        ProgramTrust P(string? publisher, string? hash) => new(@"C:\a.exe", publisher, DateTime.UtcNow, 1, hash);
+        Assert.True(AskModule.Same(P("Maker", null), P("Maker", null)));
+        Assert.False(AskModule.Same(P("Maker", null), P("Other", null)));
+        Assert.False(AskModule.Same(P("Maker", null), P(null, "AA")));
+        Assert.True(AskModule.Same(P(null, "AA"), P(null, "AA")));
+        Assert.False(AskModule.Same(P(null, "AA"), P(null, "BB")));
+        Assert.False(AskModule.Same(P(null, "AA"), P("Maker", null))); // A signature that appears is no proof that the maker is the same.
+        Assert.False(AskModule.Same(P(null, null), P(null, null)));
+    }
+
+    [Fact]
+    public void Tools_that_run_scripts_do_not_count_as_windows()
+    {
+        Assert.True(Nexus.Engine.Security.SignatureCheck.IsWindows(Path.Combine(Environment.SystemDirectory, "svchost.exe")));
+        Assert.False(Nexus.Engine.Security.SignatureCheck.IsWindows(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe")));
+        Assert.False(Nexus.Engine.Security.SignatureCheck.IsWindows(Environment.ProcessPath!));
+    }
+
     static readonly SystemState Healthy = new()
     {
         Firewall = Health.Good, Antivirus = Health.Good, Updates = Health.Good, NexusFirewall = true, RemoteDesktop = false, Smb1 = false, HostName = "PC",
