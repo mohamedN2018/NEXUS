@@ -20,6 +20,8 @@ Commands are in [BUILDING.md](BUILDING.md#tests), the latest results in [PROJECT
 
 - Logic that decides something is a pure function in `Nexus.Domain`, so that it can be tested without a network.
 - Every system test compares DNS and routes before and after. A difference is a failure, also if the test itself passed.
+- Before a release, the system tests run against the program files of the package. A development build has its files in other places, and has shown a fault that the package does not have.
+- A test that ends a service suddenly also ends its network trace. Two forgotten ones were enough to stop the traffic counts of every later service.
 - Limits are measured with real traffic, not read back from the settings.
 - `TranslationTests` fails when a text has no Arabic entry, an entry is no longer used, or a page, setting or risky change has no explanation.
 - Tests that need load use servers on this PC, or a public speed test with a fixed amount of data. No test scans or loads the systems of others.

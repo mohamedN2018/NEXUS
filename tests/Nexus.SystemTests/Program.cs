@@ -178,7 +178,17 @@ await Test("portable", async s =>
     {
         using var first = Launch();
         Check(first.WaitForExit(90_000) && first.ExitCode == 0, "the opened program hands over and ends");
-        return Process.GetProcessesByName("Nexus.Service").OrderBy(p => p.StartTime).First(p => p.MainModule!.FileName.StartsWith(data, StringComparison.OrdinalIgnoreCase));
+        // The copy may only just be starting, or its worker may not run yet. Then Windows does not tell the file of a program.
+        static string? FileOf(Process p) { try { return p.MainModule?.FileName; } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { return null; } }
+        Process? copy = null;
+        for (int i = 0; i < 100 && copy is null; i++)
+        {
+            copy = Process.GetProcessesByName("Nexus.Service").Where(p => FileOf(p)?.StartsWith(data, StringComparison.OrdinalIgnoreCase) == true).MinBy(p => p.StartTime);
+            if (copy is null) Thread.Sleep(100);
+        }
+        if (copy is null) throw new InvalidOperationException("the copy did not start");
+        _ = copy.SafeHandle; // Opened now, so that Windows still tells the exit code after the end.
+        return copy;
     }
     bool Task() => Svc.Run(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), "/Query", "/TN", task).Code == 0;
     bool Proxy() => NetState.Read().Dns.Contains("127.0.0.1", StringComparison.Ordinal);
@@ -188,10 +198,11 @@ await Test("portable", async s =>
     File.WriteAllText(Path.Combine(data, "network-journal.json"), """[{"Key":"dns:planted","Kind":"dns","Data":{"name":"Planted","v4":"203.0.113.1","v6":""},"At":"2026-01-01T00:00:00+00:00"}]""");
     Svc.Run(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c", "mklink", "/J", Path.Combine(data, "logs"), elsewhere);
     Svc.Run(Path.Combine(Environment.SystemDirectory, "icacls.exe"), Path.Combine(data, "network-journal.json"), "/grant", "*S-1-5-11:F");
-    var host = Host();
+    Process? host = null;
     using var c = new Svc(service, data);
     try
     {
+        host = Host();
         await c.AttachAsync(pipe);
         Check((await c.Get<DashboardSnapshot>("snapshot")).Capabilities.Firewall, "the portable copy runs with all rights");
         var who = new DirectoryInfo(data).GetAccessControl().GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<System.Security.AccessControl.FileSystemAccessRule>().Select(x => x.IdentityReference.Value).Distinct().Order();
@@ -220,13 +231,14 @@ await Test("portable", async s =>
         await Eventually(async () => (await c.Get<DashboardSnapshot>("snapshot")).Mode == PrivacyMode.PrivateDns && Proxy(), "the next start continues with the saved settings", 40);
         using (var second = Launch()) Check(second.WaitForExit(10_000) && second.ExitCode == 0 && !host.HasExited, "a second start does nothing");
         await c.Do(Portable.ExitCommand);
-        Check(host.WaitForExit(30_000) && host.ExitCode == 0, "Exit ends both parts");
+        Check(host.WaitForExit(30_000) && Svc.ExitCodeOf(host) == 0, "Exit ends both parts");
+        Check(!Portable.Running(pipe), "and nobody answers any more");
         Check(NetState.Read() == before && !Task(), "and everything is as before");
     }
     finally
     {
-        if (!host.HasExited) host.Kill();
-        c.KillServer();
+        // Also when the test ended before it knew them: nothing of it may go on running.
+        foreach (var p in Process.GetProcessesByName("Nexus.Service").OrderBy(p => p.StartTime)) try { if (p.MainModule!.FileName.StartsWith(data, StringComparison.OrdinalIgnoreCase)) p.Kill(); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
         Svc.Run(service, "--restore", "--data", data, "--pipe", pipe);
         if (Task()) Svc.Run(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), "/Delete", "/TN", task, "/F");
     }
@@ -313,9 +325,17 @@ await Test("speed limits", async s =>
     var snap = await s.Get<DashboardSnapshot>("snapshot");
     Check(snap.Tunnel is { State: TunnelState.Up, Nature: TunnelNature.LocalInterception }, "engine is up and calls itself local, not a VPN");
     Check(NetState.Read().Dns == before.Dns, "Windows DNS settings are untouched");
-    var slow = Curl(Down + "700000", "-m", "60");
-    Say($"    download with a 1 Mbit/s limit: {Mbit(slow.Out):0.00} Mbit/s");
-    Check(slow.Code == 0 && Mbit(slow.Out) is > 0.7 and < 1.1, "download limit is exact");
+    // No download may be faster than the limit. That it is reached as well needs a line without losses at that moment, so one of three has to.
+    // How exact the limit is gets measured on this PC in "engine performance".
+    bool reached = false;
+    for (int i = 0; i < 3 && !reached; i++)
+    {
+        var slow = Curl(Down + "700000", "-m", "60");
+        Say($"    download with a 1 Mbit/s limit: {Mbit(slow.Out):0.00} Mbit/s, {slow}");
+        Check(Mbit(slow.Out) < 1.1, "a download stays under its limit");
+        reached = slow.Code == 0 && Mbit(slow.Out) > 0.7;
+    }
+    Check(reached, "and uses it");
     var t = await s.Get<TrafficStatus>("traffic");
     Check(t.Policies[0].Effective, "the rule is reported as active");
     // The line's own upload speed varies, so this only shows that uploads arrive and stay under the limit.
@@ -898,10 +918,9 @@ sealed class Svc(string exe, string data, params string[] more) : IDisposable
     }
     public NamedPipeClientStream Connection => _c!;
     public int ServerId() => GetNamedPipeServerProcessId(_c!.SafePipeHandle, out uint id) ? (int)id : throw new IOException("Not connected.");
-    public void KillServer()
-    {
-        foreach (var p in Process.GetProcessesByName("Nexus.Service")) { try { if (p.Id == (_c is { IsConnected: true } ? ServerId() : -1)) p.Kill(); } catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { } p.Dispose(); }
-    }
+    /// <summary>.NET tells the exit code only of processes that this one has started.</summary>
+    public static int ExitCodeOf(Process p) => GetExitCodeProcess(p.SafeHandle, out uint code) ? (int)code : throw new System.ComponentModel.Win32Exception();
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)] static extern bool GetExitCodeProcess(Microsoft.Win32.SafeHandles.SafeProcessHandle process, out uint code);
     [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)] static extern bool GetNamedPipeServerProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint id);
 
     public async Task<T> Get<T>(string method, object? body = null, int seconds = 30)

@@ -30,7 +30,7 @@ powershell -File build\system-tests.ps1 -Filter "managed gateway"
 python server\tests\windows.py down
 ```
 
-The system tests use the real Windows filtering platform, DNS settings and tunnel drivers. They interrupt this PC's network for a few seconds at a time, take about five minutes, and compare the network configuration before and after every test. Run only some of them with `-Filter "split,firewall"`. Results are in `.artifacts\system\report.txt`. A line saying that a probe was cut off is normal with Avast: its firewall ends the first connection of an unknown program to each new port, and the test tries again.
+The system tests use the real Windows filtering platform, DNS settings and tunnel drivers. They interrupt this PC's network for a few seconds at a time, take about ten minutes, and compare the network configuration before and after every test. Run only some of them with `-Filter "split,firewall"`. Before a release, run them against the finished package with `-Service .artifacts\publish\Nexus.Service.exe`. Results are in `.artifacts\system\report.txt`. A line saying that a probe was cut off is normal with Avast: its firewall ends the first connection of an unknown program to each new port, and the test tries again.
 
 The installer test installs `dist\NEXUS.exe`, upgrades it (from an older version with `-From old\NEXUS.exe`, which also compares CPU and memory), kills the service three times, uninstalls it while Private DNS is on, and checks that DNS, routes, firewall rules and root certificates are unchanged. Results are in `.artifacts\installer\report.txt`.
 

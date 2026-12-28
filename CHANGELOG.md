@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.0 (2026-12-28)
+## 1.4.0 (2026-12-29)
 
 **Security: please update.** In the portable copy of 1.3.0, a program without administrator rights could replace a file of NEXUS and so get administrator rights at the next start. The part with administrator rights now runs from a copy that only administrators can change. A review found seven smaller problems. Six are fixed, and one concerns only a server that is not in use yet. All are listed in the [threat model](docs/THREAT_MODEL.md#risk-register).
 

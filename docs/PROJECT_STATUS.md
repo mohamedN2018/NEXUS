@@ -21,6 +21,9 @@ Updated with every milestone. The state of each single feature is in the [featur
 | 1.2 | S4 The real Windows service with the real server in Docker | Done, confirmed by the system tests "managed gateway" and "panel exception" |
 | 1.2 | S5 Deployment on the owner's server | Not done. The owner's server is on the same internet line as the PC, so a tunnel to it would hide nothing |
 | 1.3 | Portable copy without installation | Done, confirmed by a system test and by opening the real folder. Without a new setup program |
+| 1.4 | [Audit](PRODUCT_AUDIT.md), [threat model](THREAT_MODEL.md), fixes of the security review | Done. One finding is open; it concerns only a server that is not in use |
+| 1.4 | New interface: look, menu, help on every page, preview of effects, settings, search, small screens | Done, checked by the interface test. Not yet judged by other people or with a screen reader |
+| 1.4 | Locked packages, list of parts, checks for known weaknesses and secrets | Done, runs with every build |
 
 Planned features do not appear in the app until they work.
 
@@ -40,13 +43,40 @@ Two reviews of version 1.2 found 19 problems. All are fixed.
 
 Version 1.3: 347 of 347 unit and integration tests. The system tests "portable", "private dns" and "dns crash recovery" passed. The other system tests were not repeated, because their code did not change. The setup program of 1.3 was not tested and is not published. The fix for manual IPv6 DNS servers is not confirmed on a real adapter.
 
-Skipped in 1.1 and not repeated for 1.2: the system test "automation". It measured the quiet line, but it needs a download that fills the line for two minutes, and the public test servers slow this address down after a few seconds. Recognising and holding back the program that fills the line is therefore proven by unit tests only. It never happens by itself unless you choose the automatic level.
+### Version 1.4
+
+2026-12-29, same PC. The system tests ran against the program files of the published package, not a development build.
+
+| Tests | Result |
+|---|---|
+| Unit and integration | 362 of 362 |
+| Interface, six sizes, both languages and themes | No problem found |
+| System | 14 of 15 passed, "automation" was skipped |
+| Known weaknesses, secrets, licences, drivers | No problem found |
+
+- **Second runs.** "monitoring" failed while two network traces of earlier test runs were still open in Windows, and passed after they were closed. "speed limits" passed in the second run: on a line that loses packets, one download reached only 0.62 of 1 Mbit/s. "portable" first failed because of two mistakes in the test itself.
+- **Found by these runs and fixed:** after a crash, Windows can keep the old network adapter for half a minute, and tunnels did not start until then.
+- **Not repeated:** "managed gateway", because it needs the server in Docker and its code did not change. The setup program of 1.4 is neither tested nor published.
+- **Not tested:** opening the 1.4 package by a click and replacing 1.3.0 with it, contrast themes by eye, a screen reader.
+
+| Used resources, side by side with 1.3.0 for a minute | 1.3.0 | 1.4 |
+|---|---|---|
+| Service, share of one core | 3.4 % | 3.2 % |
+| Service, private memory | 39 MB | 41 MB |
+| Window with the overview open, share of one core | 1.3 % | 1.5 % |
+| Window, private memory | 117 MB | 119 MB |
+
+The window stood outside of the screen during this, so that nobody could click into it. Drawing may be missing in its figures. While somebody used the 1.4 window, it took 4 to 7 % of one core and up to 198 MB.
+
+### Automation
+
+Skipped in 1.1 and 1.4, and not repeated for 1.2: the system test "automation". It measured the quiet line, but it needs a download that fills the line for two minutes, and the public test servers slow this address down after a few seconds. In 1.4 they delivered 4 to 5 Mbit/s on a line of 20. Recognising and holding back the program that fills the line is therefore proven by unit tests only. It never happens by itself unless you choose the automatic level.
 
 | Packet engine, measured on this PC without the internet line | Target | Result |
 |---|---|---|
-| Download through the engine | 300 Mbit/s | 529 to 1241 Mbit/s |
-| Added delay (P95) | under 1 ms | 0.3 to 0.5 ms |
-| Download limit of 50 and 5 Mbit/s | exact | 49.8 and 5.00 |
+| Download through the engine | 300 Mbit/s | 411 to 1241 Mbit/s |
+| Added delay (P95) | under 1 ms | 0.3 to 1.0 ms |
+| Download limit of 50 and 5 Mbit/s | exact | 49.7 to 49.8 and 4.99 to 5.00 |
 | UDP download and TCP upload limit of 5 Mbit/s | exact | 4.98 and 5.00 |
 
 ## Decisions

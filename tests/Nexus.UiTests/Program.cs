@@ -58,6 +58,7 @@ static class Program
             window.Show();
             shell.Visible = true;
             Wait(() => shell.Snap is not null, 20);
+            if (Arg("--wait") is { } seconds) Pump(int.Parse(seconds) * 1000); // For a picture with a filled chart.
             foreach (var size in sizes)
             {
                 (window.Width, window.Height) = (size.Width, size.Height);
