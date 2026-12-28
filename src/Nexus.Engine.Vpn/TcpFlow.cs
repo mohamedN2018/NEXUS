@@ -36,7 +36,7 @@ sealed class TcpFlow : Stream
     public TcpFlow(IPacketDevice device, uint localIp, ushort localPort, uint remoteIp, ushort remotePort)
     {
         (_device, _localIp, _localPort, _remoteIp, _remotePort) = (device, localIp, localPort, remoteIp, remotePort);
-        _sndUna = _sndNxt = _iss;
+        _sndUna = _sndNxt = _recover = _iss;
     }
 
     public Task Established => _established.Task;

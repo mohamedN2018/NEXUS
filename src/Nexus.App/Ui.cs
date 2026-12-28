@@ -2,12 +2,14 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Nexus.Application;
 using Nexus.Domain;
+using Nexus.Engine.Browser;
 
 namespace Nexus.App;
 
@@ -38,17 +40,25 @@ public static class Ui
         return string.Create(CultureInfo.InvariantCulture, $"{(i == 0 ? v.ToString("0", CultureInfo.InvariantCulture) : v.ToString(v < 10 ? "0.0" : "0", CultureInfo.InvariantCulture))} {u[i]}");
     }
     public static string Rate(double? bitsPerSecond) => bitsPerSecond is { } b ? Bytes(b / 8) + "/s" : "—";
+    /// <summary>Line and limit speeds are sold and set in megabits, so they are shown that way.</summary>
+    public static string Mbit(double bps) => (bps / 1e6).ToString(bps < 1e7 ? "0.##" : bps < 1e8 ? "0.#" : "0", CultureInfo.InvariantCulture) + " Mbit/s";
     public static string Ms(double? ms) => ms is { } v ? v.ToString("0", CultureInfo.InvariantCulture) + " ms" : "—";
     public static Brush Brush(string key) => (Brush)System.Windows.Application.Current.Resources[key];
 
-    /// <summary>Writes CSV that spreadsheet programs cannot mistake for formulas.</summary>
+    /// <summary>Writes JSON, or CSV that spreadsheet programs cannot mistake for formulas.</summary>
     public static bool ExportCsv(string name, string[] header, IEnumerable<object?[]> rows)
     {
-        var d = new Microsoft.Win32.SaveFileDialog { FileName = $"{name}-{DateTime.Now:yyyyMMdd-HHmm}.csv", Filter = "CSV|*.csv" };
+        var d = new Microsoft.Win32.SaveFileDialog { FileName = $"{name}-{DateTime.Now:yyyyMMdd-HHmm}.csv", Filter = "CSV|*.csv|JSON|*.json" };
         if (d.ShowDialog() != true) return false;
+        if (d.FileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+        {
+            File.WriteAllText(d.FileName, JsonSerializer.Serialize(rows.Select(r => header.Zip(r).ToDictionary(x => x.First, x => x.Second)), Readable));
+            return true;
+        }
         File.WriteAllLines(d.FileName, rows.Prepend(header).Select(Line), new UTF8Encoding(true));
         return true;
     }
+    static readonly JsonSerializerOptions Readable = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     public static string Line(object?[] cells) => string.Join(',', cells.Select(c =>
     {
         var s = c switch { null => "", DateTimeOffset t => t.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), IFormattable f => f.ToString(null, CultureInfo.InvariantCulture), _ => c.ToString()! };
@@ -75,21 +85,29 @@ public sealed class FormatConverter : IValueConverter
             "vis" => v is null or false or "" or 0 ? Visibility.Collapsed : Visibility.Visible,
             "invis" => v is null or false or "" or 0 ? Visibility.Visible : Visibility.Collapsed,
             "not" => v is not true,
+            "country" => Place(v as GeoInfo ?? GeoIp.Default.Find(v as string)),
+            "owner" => (v as GeoInfo ?? GeoIp.Default.Find(v as string))?.Owner ?? "—",
+            "result" when v is BrowserRequest q => q.FromCache ? Loc.T("Cached") : q.Error ?? q.Status?.ToString(CultureInfo.InvariantCulture) ?? "—",
+            "mbit" => n is { } b ? Ui.Mbit(b) : "—",
+            "gone" => v is true ? Visibility.Collapsed : Visibility.Visible,
+            "tip" => v is string { Length: > 0 } r ? Loc.T(r) : null,
+            "alert" => v is FeatureState.Attention or FeatureState.Error ? Visibility.Visible : Visibility.Collapsed,
             "status" => Ui.Brush(v switch
             {
-                SiteStatus.Up or FixStepResult.Passed or TunnelState.Up or AppAccess.Allowed or RuleAction.Allow or true => "NxGood",
-                SiteStatus.Slow or TunnelState.Starting or TunnelState.Degraded or TunnelState.Stopping or AppAccess.Paused => "NxWarn",
-                SiteStatus.Down or FixStepResult.Failed or TunnelState.Down or AppAccess.Blocked or RuleAction.Block or false => "NxBad",
+                SiteStatus.Up or FixStepResult.Passed or TunnelState.Up or AppAccess.Allowed or RuleAction.Allow or FeatureState.Active or true => "NxGood",
+                SiteStatus.Slow or TunnelState.Starting or TunnelState.Degraded or TunnelState.Stopping or AppAccess.Paused or FeatureState.Attention or FeatureState.NeedsSetup => "NxWarn",
+                SiteStatus.Down or FixStepResult.Failed or TunnelState.Down or AppAccess.Blocked or RuleAction.Block or FeatureState.Error or false => "NxBad",
                 _ => "NxMuted",
             }),
             // Shape differs as well as colour, so state is readable without colour vision.
             "glyph" => v switch
             {
-                SiteStatus.Up or FixStepResult.Passed or true => "\uE73E", SiteStatus.Slow => "\uE823", SiteStatus.Down or FixStepResult.Failed or false => "\uE711",
+                SiteStatus.Up or FixStepResult.Passed or FeatureState.Active or FeatureState.Ready or true => "\uE73E", FeatureState.Attention or FeatureState.NeedsSetup => "\uE7BA", FeatureState.Error => "\uEA39", FeatureState.Off => "\uE738", SiteStatus.Slow => "\uE823", SiteStatus.Down or FixStepResult.Failed or false => "\uE711",
                 FixStepResult.Skipped => "\uE72A", _ => "\uE946",
             },
             _ => v,
         };
     }
+    static string Place(GeoInfo? g) => g switch { { Local: true } => Loc.T("Local network"), { Country: { } c } => GeoIp.Name(c, Loc.IsArabic), _ => "—" };
     public object ConvertBack(object? v, Type t, object? p, CultureInfo c) => (string?)p == "not" ? v is not true : Binding.DoNothing;
 }

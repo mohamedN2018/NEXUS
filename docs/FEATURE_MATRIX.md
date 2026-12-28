@@ -1,0 +1,34 @@
+# Feature matrix
+
+**Yes**: works and is tested. **Partly**: works with the limits named. **Unverified**: written and covered by unit tests, but not yet proven on the real network. **Planned**: not in the app yet.
+
+| Feature | State | Tested by | Notes |
+|---|---|---|---|
+| **Monitoring** | | | |
+| Live connections and traffic per program | Yes | Unit, system | Per-program traffic needs the service |
+| Chrome requests with kind, country, network owner | Yes | Unit, real Chrome 159 | Needs the extension. Country is an estimate |
+| Country and network owner per connection | Yes | Unit | |
+| Usage per program by day, week, month | Yes | Unit, system | Internet only. Without packet headers, so a few percent below the provider's figure |
+| Export as CSV or JSON | Yes | – | Checked by hand |
+| **Traffic** | | | |
+| Download and upload limit per program, temporary boost | Yes | Unit, system | This PC only. Limited programs use IPv4 |
+| Limit for a folder or the whole PC, daily times | Unverified | Unit | Same engine as the limit per program |
+| Priorities | Unverified | Unit | Need the speed of the line. Only traffic of this PC is ordered |
+| Limits for other devices at home | No | – | Impossible from one PC, unless their traffic goes through the 1.2 gateway |
+| **Allowances** | | | |
+| Warnings and actions | Yes | Unit, system | Local, not binding |
+| Block when used up, temporary exception | Yes | Unit, system | The local network stays open |
+| Slow down when used up | Unverified | Unit | Needs Traffic Management |
+| **Application control** | | | |
+| Block, pause, firewall rules, allowlist | Yes | Unit, system | |
+| VPN-only programs | Yes | Unit, system | Works while the service runs |
+| **Privacy and VPN** | | | |
+| Encrypted DNS, leak test | Yes | Unit, system | |
+| WireGuard, SOCKS5, HTTPS proxy, split tunnelling, kill switch | Yes | Unit, system | Browsing through a remote WireGuard server is not tested yet |
+| Privacy report from the real state | Partly | – | 1.0 has a fixed table. Planned in M4 |
+| **Tools** | | | |
+| Website diagnosis and repair | Yes | Unit | |
+| LAN devices | Yes | Unit | |
+| Gaming, route lab, security center, intelligence | Planned | – | M3 to M5 |
+| Own gateway: VPN, isolation, limit per device | Unverified | Local Docker | Not deployed. See [GATEWAY.md](GATEWAY.md) |
+| Device management in the app, binding limits | Planned | – | 1.2 |

@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
+using Nexus.Application;
 
 namespace Nexus.Engine.Firewall;
 
@@ -14,13 +15,17 @@ public sealed record DropEvent(ulong FilterId, string? AppPath, System.Net.IPAdd
 /// </summary>
 sealed unsafe partial class Wfp : IDisposable
 {
-    static readonly Guid Provider = new("6f0b9a52-3d1c-4c7e-9a41-0e6b1f5a7c01");
+    // New identifiers on every start: fixed ones would collide with another running copy, such as a test next to the installed service.
+    static readonly Guid Provider = Guid.NewGuid();
     static readonly Dictionary<FilterGroup, (Guid Key, ushort Weight, string Name)> Sublayers = new()
     {
-        [FilterGroup.KillSwitch] = (new("6f0b9a52-3d1c-4c7e-9a41-0e6b1f5a7c10"), 0xF000, "NEXUS Kill Switch"),
-        [FilterGroup.Ipv6Block] = (new("6f0b9a52-3d1c-4c7e-9a41-0e6b1f5a7c11"), 0xE800, "NEXUS IPv6 Leak Protection"),
-        [FilterGroup.DnsGuard] = (new("6f0b9a52-3d1c-4c7e-9a41-0e6b1f5a7c12"), 0xE000, "NEXUS DNS Leak Protection"),
-        [FilterGroup.Rules] = (new("6f0b9a52-3d1c-4c7e-9a41-0e6b1f5a7c13"), 0xD000, "NEXUS Firewall Rules"),
+        [FilterGroup.KillSwitch] = (Guid.NewGuid(), 0xF000, "NEXUS Kill Switch"),
+        [FilterGroup.Ipv6Block] = (Guid.NewGuid(), 0xE800, "NEXUS IPv6 Leak Protection"),
+        [FilterGroup.DnsGuard] = (Guid.NewGuid(), 0xE000, "NEXUS DNS Leak Protection"),
+        [FilterGroup.VpnOnly] = (Guid.NewGuid(), 0xDC00, "NEXUS VPN-only Programs"),
+        [FilterGroup.Quota] = (Guid.NewGuid(), 0xD800, "NEXUS Data Allowance"),
+        [FilterGroup.AppIpv6Block] = (Guid.NewGuid(), 0xD400, "NEXUS Speed Limits"),
+        [FilterGroup.Rules] = (Guid.NewGuid(), 0xD000, "NEXUS Firewall Rules"),
     };
     static readonly Dictionary<FilterLayer, Guid> Layers = new()
     {
@@ -165,7 +170,7 @@ sealed unsafe partial class Wfp : IDisposable
                 bool v6 = *(uint*)(e + 12) == 1;
                 var ip = v6 ? new System.Net.IPAddress(new ReadOnlySpan<byte>(e + 36, 16)) : new System.Net.IPAddress(BinaryPrimitives.ReverseEndianness(*(uint*)(e + 36)));
                 int blob = *(int*)(e + 64);
-                string? app = (flags & 0x20) != 0 && blob > 2 ? DosPath(Encoding.Unicode.GetString(*(byte**)(e + 72), blob - 2)) : null;
+                string? app = (flags & 0x20) != 0 && blob > 2 ? DevicePath.ToDos(Encoding.Unicode.GetString(*(byte**)(e + 72), blob - 2)) : null;
                 handler(new DropEvent(**(ulong**)(e + 112), app, ip, *(ushort*)(e + 54), *(e + 16)));
             }
             catch (Exception) { } // Never unwind into native code.
@@ -173,24 +178,6 @@ sealed unsafe partial class Wfp : IDisposable
         byte* sub = stackalloc byte[32];
         new Span<byte>(sub, 32).Clear();
         Check(FwpmNetEventSubscribe1(_engine, sub, Marshal.GetFunctionPointerForDelegate(_callback), 0, out _events), "Subscribe to events");
-    }
-
-    static readonly Lazy<Dictionary<string, string>> Volumes = new(() =>
-    {
-        var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var buf = new char[512];
-        foreach (var drive in Environment.GetLogicalDrives())
-        {
-            uint n = QueryDosDevice(drive[..2], buf, (uint)buf.Length);
-            if (n > 0) d[new string(buf, 0, Array.IndexOf(buf, '\0'))] = drive[..2];
-        }
-        return d;
-    });
-
-    static string DosPath(string device)
-    {
-        foreach (var (dev, drive) in Volumes.Value) if (device.StartsWith(dev + "\\", StringComparison.OrdinalIgnoreCase)) return drive + device[dev.Length..];
-        return device;
     }
 
     static void Check(uint rc, string what)
@@ -220,5 +207,4 @@ sealed unsafe partial class Wfp : IDisposable
     [LibraryImport("fwpuclnt.dll")] private static partial void FwpmFreeMemory0(ref nint p);
     [LibraryImport("fwpuclnt.dll")] private static partial uint FwpmNetEventSubscribe1(nint engine, byte* sub, nint callback, nint context, out nint handle);
     [LibraryImport("fwpuclnt.dll")] private static partial uint FwpmNetEventUnsubscribe0(nint engine, nint handle);
-    [LibraryImport("kernel32.dll", EntryPoint = "QueryDosDeviceW", StringMarshalling = StringMarshalling.Utf16)] private static partial uint QueryDosDevice(string name, [Out] char[] target, uint max);
 }

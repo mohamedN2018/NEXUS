@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using Nexus.Application;
 using Nexus.Domain;
 
 namespace Nexus.Engine.Monitoring;
@@ -9,46 +10,57 @@ public enum FlowEventKind { Sent, Received, Connected, Accepted, Disconnected, R
 
 public readonly record struct FlowEvent(FlowEventKind Kind, FlowKey Key, uint Bytes);
 public sealed record DnsClientEvent(int Pid, string Name, uint Type, uint Status, string Results);
+public sealed record ProcessStartEvent(int Pid, string Path);
 
 /// <summary>
-/// Real-time ETW session on two documented manifest providers: Microsoft-Windows-Kernel-Network (byte counts per
-/// process, no payload) and Microsoft-Windows-DNS-Client (completed queries). Needs administrator or SYSTEM.
+/// Real-time ETW session on three documented manifest providers: Microsoft-Windows-Kernel-Network (byte counts per
+/// process, no payload), Microsoft-Windows-DNS-Client (completed queries) and Microsoft-Windows-Kernel-Process (the
+/// file of a program that starts, without its command line). Needs administrator or SYSTEM.
 /// </summary>
 public sealed unsafe partial class EtwNetworkTrace : IDisposable
 {
-    const string SessionName = "NEXUS-Network-Trace";
+    public const string DefaultSession = "NEXUS-Network-Trace";
+    /// <summary>A second service with its own pipe, as in tests, must not end the trace of the installed one.</summary>
+    public static string SessionFor(string pipe) => pipe == IpcProtocol.PipeName ? DefaultSession : $"{DefaultSession}-{pipe}";
     static readonly Guid KernelNetwork = new("7dd42a49-5329-4832-8dfd-43d979153a88");
     static readonly Guid DnsClient = new("1c95126e-7eea-49a9-a3fe-a378b03ddb4d");
+    static readonly Guid KernelProcess = new("22fb2cd6-0e7b-422b-a0c7-2fad1fd0e716");
 
+    readonly string _name;
     readonly Action<FlowEvent> _onFlow;
     readonly Action<DnsClientEvent> _onDns;
+    readonly Action<ProcessStartEvent>? _onProcess;
     readonly EventRecordCallback _callback; // Kept in a field so the GC cannot collect it while ETW holds the pointer.
     ulong _session, _consumer;
     Thread? _thread;
 
-    public EtwNetworkTrace(Action<FlowEvent> onFlow, Action<DnsClientEvent> onDns)
+    public EtwNetworkTrace(Action<FlowEvent> onFlow, Action<DnsClientEvent> onDns, string session = DefaultSession, Action<ProcessStartEvent>? onProcess = null)
     {
+        _name = session;
         _onFlow = onFlow;
         _onDns = onDns;
+        _onProcess = onProcess;
         _callback = OnRecord;
     }
 
     public void Start()
     {
-        StopSession(); // A crashed run leaves its session behind; ETW sessions outlive processes.
+        StopSession(_name); // A crashed run leaves its session behind; ETW sessions outlive processes.
         var props = Properties();
         fixed (byte* p = props)
         {
-            uint rc = StartTrace(out _session, SessionName, p);
+            uint rc = StartTrace(out _session, _name, p);
             // "Already exists" after StopSession means that we lack the rights to stop it.
             Check(rc == 183 ? 5 : rc, "StartTrace");
             try
             {
+                // First, so that a program is known before its traffic arrives.
+                if (_onProcess is not null) Check(EnableTraceEx2(_session, KernelProcess, 1, 4, 0x10, 0, 0, 0), "Enable Kernel-Process");
                 Check(EnableTraceEx2(_session, KernelNetwork, 1, 4, 0x30, 0, 0, 0), "Enable Kernel-Network");
                 Check(EnableTraceEx2(_session, DnsClient, 1, 4, 0, 0, 0, 0), "Enable DNS-Client");
                 byte* log = stackalloc byte[448];
                 new Span<byte>(log, 448).Clear();
-                fixed (char* name = SessionName)
+                fixed (char* name = _name)
                 {
                     *(char**)(log + 8) = name;
                     *(uint*)(log + 28) = 0x100 | 0x10000000; // REAL_TIME | EVENT_RECORD
@@ -57,7 +69,7 @@ public sealed unsafe partial class EtwNetworkTrace : IDisposable
                 }
                 if (_consumer == ulong.MaxValue) throw new Win32Exception(Marshal.GetLastPInvokeError(), "OpenTrace failed");
             }
-            catch { StopSession(); throw; }
+            catch { StopSession(_name); throw; }
         }
         _thread = new Thread(() => { ulong h = _consumer; ProcessTrace(&h, 1, 0, 0); }) { IsBackground = true, Name = "ETW" };
         _thread.Start();
@@ -90,6 +102,7 @@ public sealed unsafe partial class EtwNetworkTrace : IDisposable
             var provider = *(Guid*)(rec + 24);
             if (provider == KernelNetwork) { if (ParseFlow(id, data) is { } f) _onFlow(f); }
             else if (provider == DnsClient && id == 3008 && ParseDns(*(int*)(rec + 12), data) is { } d) _onDns(d);
+            else if (provider == KernelProcess && id == 1 && ParseProcessStart(*(rec + 42), data) is { } s) _onProcess?.Invoke(s);
         }
         catch (Exception) { }
     }
@@ -137,6 +150,17 @@ public sealed unsafe partial class EtwNetworkTrace : IDisposable
         return new DnsClientEvent(pid, name, type, status, ReadString(ref d) ?? "");
     }
 
+    /// <summary>Event 1. Version 3 added sequence numbers, token fields and a security identifier of variable length before the name.</summary>
+    public static ProcessStartEvent? ParseProcessStart(byte version, ReadOnlySpan<byte> d)
+    {
+        int name = version switch { 0 => 20, 1 or 2 => 24, _ => 48 };
+        if (version >= 3) { if (d.Length < name + 8) return null; name += 8 + 4 * d[name + 1]; }
+        if (d.Length < name + 2) return null;
+        int pid = BinaryPrimitives.ReadInt32LittleEndian(d);
+        d = d[name..];
+        return ReadString(ref d) is { } path && path.StartsWith('\\') ? new ProcessStartEvent(pid, DevicePath.ToDos(path)) : null;
+    }
+
     static string? ReadString(ref ReadOnlySpan<byte> d)
     {
         var chars = MemoryMarshal.Cast<byte, char>(d);
@@ -148,14 +172,14 @@ public sealed unsafe partial class EtwNetworkTrace : IDisposable
     }
 
     /// <summary>A killed service leaves its trace session running in Windows. Start, --restore and uninstall end it.</summary>
-    public static void StopSession() { var p = Properties(); fixed (byte* b = p) ControlTrace(0, SessionName, b, 1); }
+    public static void StopSession(string session = DefaultSession) { var p = Properties(); fixed (byte* b = p) ControlTrace(0, session, b, 1); }
 
     static void Check(uint rc, string what) { if (rc != 0) throw new Win32Exception((int)rc, $"{what} failed: {new Win32Exception((int)rc).Message}"); }
 
     public void Dispose()
     {
         if (_session == 0) return;
-        StopSession();
+        StopSession(_name);
         if (_consumer is not 0 and not ulong.MaxValue) CloseTrace(_consumer);
         _thread?.Join(3000);
         _session = 0;

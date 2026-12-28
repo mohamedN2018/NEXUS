@@ -25,16 +25,16 @@ public sealed class TimeChart : FrameworkElement
     }
 
     string Format(double v) => Unit switch { "ms" => Ui.Ms(v), "bytes" => Ui.Bytes(v), _ => Ui.Rate(v) };
+    FormattedText Text(string s, string brush, double size = 11, bool bold = false) => Text(this, s, brush, size, bold);
 
-    FormattedText Text(string s, string brush, double size = 11, bool bold = false) => new(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-        new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal), size, Ui.Brush(brush), VisualTreeHelper.GetDpi(this).PixelsPerDip);
+    internal static FormattedText Text(Visual owner, string s, string brush, double size = 11, bool bold = false) => new(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+        new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal), size, Ui.Brush(brush), VisualTreeHelper.GetDpi(owner).PixelsPerDip);
 
     /// <summary>Rounds the axis up to 1, 2 or 5 × a power of the unit base, so tick labels are readable.</summary>
-    double NiceMax(double max)
+    internal static double NiceMax(double max, string kind)
     {
-        double k = Unit switch { "ms" => 1000, "bytes" => 1024, _ => 1024 * 8 }, unit = Unit == "rate" ? 8 : 1;
-        if (Unit != "ms") { while (max >= unit * 1024) unit *= 1024; }
-        else _ = k;
+        double unit = kind == "rate" ? 8 : 1;
+        if (kind != "ms") while (max >= unit * 1024) unit *= 1024;
         double x = max / unit, p = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(x, 1e-9))));
         foreach (var m in new[] { 1, 2, 5, 10 }) if (x <= m * p) return m * p * unit;
         return max;
@@ -46,7 +46,7 @@ public sealed class TimeChart : FrameworkElement
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h)); // Makes the whole area hit-testable.
         var all = Series?.SelectMany(s => s.Points).ToList();
         if (all is null || all.Count < 2 || w < 80 || h < 50) { var t = Text(Loc.T("Collecting data…"), "NxMuted", 12); dc.DrawText(t, new Point((w - t.Width) / 2, (h - t.Height) / 2)); return; }
-        double max = NiceMax(Math.Max(all.Max(p => p.Value ?? 0), Unit == "ms" ? 10 : 8 * 1024));
+        double max = NiceMax(Math.Max(all.Max(p => p.Value ?? 0), Unit == "ms" ? 10 : 8 * 1024), Unit);
         const double left = 64, bottom = 20, top = 8, right = 8;
         double pw = w - left - right, ph = h - top - bottom;
         DateTime t0 = all.Min(p => p.At), t1 = all.Max(p => p.At);

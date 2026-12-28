@@ -135,7 +135,8 @@ sealed class LocalServer : IDisposable
     });
 
     /// <summary>Real SOCKS5 server (CONNECT and UDP ASSOCIATE), optionally with a password.</summary>
-    public static LocalServer Socks5(string? user = null, string? pass = null, int listenPort = 0) => new(async (srv, s, _, ct) =>
+    /// <param name="map">Sends connections for a made-up test address to a server on this PC.</param>
+    public static LocalServer Socks5(string? user = null, string? pass = null, int listenPort = 0, Func<string, int, (string Host, int Port)>? map = null) => new(async (srv, s, _, ct) =>
     {
         var h = new byte[2];
         await s.ReadExactlyAsync(h, ct);
@@ -169,15 +170,20 @@ sealed class LocalServer : IDisposable
             using var outside = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
             int rp = ((IPEndPoint)relay.Client.LocalEndPoint!).Port;
             await s.WriteAsync(new byte[] { 5, 0, 0, 1, 127, 0, 0, 1, (byte)(rp >> 8), (byte)rp }, ct);
+            UdpReceiveResult? last = null;
+            var answers = Task.Run(async () => { while (true) { var back = await outside.ReceiveAsync(ct); if (last is { } to) await relay.SendAsync((byte[])[.. to.Buffer.AsSpan(0, 10), .. back.Buffer], to.RemoteEndPoint, ct); } }, ct);
             while (true)
             {
                 var d = await relay.ReceiveAsync(ct);
-                await outside.SendAsync(d.Buffer.AsMemory(10), new IPEndPoint(new IPAddress(d.Buffer.AsSpan(4, 4)), (d.Buffer[8] << 8) | d.Buffer[9]), ct);
-                var back = await outside.ReceiveAsync(ct);
-                await relay.SendAsync((byte[])[.. d.Buffer.AsSpan(0, 10), .. back.Buffer], d.RemoteEndPoint, ct);
+                last = d;
+                (string Host, int Port) to = (new IPAddress(d.Buffer.AsSpan(4, 4)).ToString(), (d.Buffer[8] << 8) | d.Buffer[9]);
+                if (map is not null) to = map(to.Host, to.Port);
+                await outside.SendAsync(d.Buffer.AsMemory(10), new IPEndPoint(IPAddress.Parse(to.Host), to.Port), ct);
             }
         }
-        using var up = new TcpClient();
+        if (map is not null) (host, port) = map(host, port);
+        using var up = new TcpClient { NoDelay = true };
+        ((NetworkStream)s).Socket.NoDelay = true;
         try { await up.ConnectAsync(host, port, ct); } catch (SocketException) { await s.WriteAsync(new byte[] { 5, 5, 0, 1, 0, 0, 0, 0, 0, 0 }, ct); return; }
         await s.WriteAsync(new byte[] { 5, 0, 0, 1, 0, 0, 0, 0, 0, 0 }, ct);
         await Task.WhenAny(s.CopyToAsync(up.GetStream(), ct), up.GetStream().CopyToAsync(s, ct));

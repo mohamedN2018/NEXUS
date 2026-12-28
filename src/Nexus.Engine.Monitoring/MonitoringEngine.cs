@@ -19,6 +19,8 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
         public DateTimeOffset First, Last;
         public long Sent, Received;
         public bool InTable;
+        /// <summary>Remote end is on the internet, not on the local network.</summary>
+        public bool Internet;
     }
 
     sealed class App
@@ -27,6 +29,7 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
         public string? Path;
         public long Sent, Received, LastSent, LastReceived;
         public double Up, Down;
+        public long NetSent, NetReceived, StoredSent, StoredReceived;
         public int Active;
         public DateTimeOffset First, Last;
     }
@@ -45,10 +48,13 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
     readonly ProcessResolver _processes = new();
     EtwNetworkTrace? _trace;
     HashSet<UInt128> _localAddresses = [];
+    int? _relayPid;
+    HashSet<(UInt128, ushort)> _carriers = [];
     Dictionary<uint, (ulong In, ulong Out)> _interfaces = [];
     DateTimeOffset _lastTick, _lastInterfaceScan;
     long _segments, _retransmits, _lastSegments, _lastRetransmits;
 
+    public string TraceSession { get; init; } = EtwNetworkTrace.DefaultSession;
     public bool HasEtw => _trace is not null;
     public string? EtwError { get; private set; }
     public double DownloadBps { get; private set; }
@@ -65,7 +71,7 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
     public void Start(IEnumerable<KnownApp> known)
     {
         foreach (var k in known) _known.Add(k.Key);
-        var trace = new EtwNetworkTrace(OnFlow, OnDns);
+        var trace = new EtwNetworkTrace(OnFlow, OnDns, TraceSession, OnProcessStart);
         try { trace.Start(); _trace = trace; EtwError = null; }
         catch (System.ComponentModel.Win32Exception ex)
         {
@@ -73,6 +79,9 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
             log.LogWarning("ETW unavailable: {Reason}", ex.Message);
         }
     }
+
+    /// <summary>Events arrive up to a second late. A program that has already ended by then can only be named from its start.</summary>
+    public void OnProcessStart(ProcessStartEvent e) => _processes.Started(e.Pid, e.Path);
 
     public void OnFlow(FlowEvent e)
     {
@@ -87,7 +96,7 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
             if (!_flows.TryGetValue(k, out var f))
             {
                 if (e.Kind == FlowEventKind.Disconnected || _flows.Count >= MaxFlows) return;
-                _flows[k] = f = new Flow { Key = k, Process = _processes.Resolve(k.Pid), First = now };
+                _flows[k] = f = new Flow { Key = k, Process = _processes.Resolve(k.Pid), First = now, Internet = IsInternet(k.Remote) };
             }
             f.Last = now;
             switch (e.Kind)
@@ -95,17 +104,65 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
                 case FlowEventKind.Sent:
                     f.Sent += e.Bytes;
                     if (k.Protocol == TransportProtocol.Tcp) _segments += Math.Max(1, e.Bytes / 1460);
-                    if (!IsLocalOnly(k)) AppFor(f.Process, now).Sent += e.Bytes;
+                    Count(f, now, e.Bytes, 0);
                     break;
                 case FlowEventKind.Received:
                     f.Received += e.Bytes;
-                    if (!IsLocalOnly(k)) AppFor(f.Process, now).Received += e.Bytes;
+                    Count(f, now, 0, e.Bytes);
                     break;
                 case FlowEventKind.Disconnected:
                     Close(f, now);
                     _flows.Remove(k);
                     break;
             }
+        }
+    }
+
+    void Count(Flow f, DateTimeOffset now, uint sent, uint received)
+    {
+        if (IsLocalOnly(f.Key) || IsCarrier(f.Key)) return;
+        var a = AppFor(f.Process, now);
+        a.Sent += sent;
+        a.Received += received;
+        if (!f.Internet) return;
+        a.NetSent += sent;
+        a.NetReceived += received;
+    }
+
+    /// <summary>
+    /// Names the connections that carry other programs' traffic. Those bytes were already counted for the program that
+    /// sent them, and would otherwise appear twice.
+    /// </summary>
+    public void SetCarriers(int? relayPid, IEnumerable<IPEndPoint> tunnelServers)
+    {
+        lock (_gate) (_relayPid, _carriers) = (relayPid, tunnelServers.Select(e => (FlowKey.FromAddress(e.Address), (ushort)e.Port)).ToHashSet());
+    }
+
+    bool IsCarrier(in FlowKey k) => k.Pid == _relayPid || (_carriers.Count > 0 && _carriers.Contains((k.Remote, k.RemotePort)));
+
+    public static bool IsInternet(UInt128 remote)
+    {
+        if (remote == 0) return false;
+        var ip = FlowKey.ToAddress(remote);
+        if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6) return !IPAddress.IsLoopback(ip) && !ip.IsIPv6LinkLocal && !ip.IsIPv6UniqueLocal && !ip.IsIPv6Multicast;
+        uint v = (uint)remote;
+        return v >> 24 is not (0 or 10 or 127 or >= 224) && v >> 20 != 0xAC1 && v >> 16 is not (0xC0A8 or 0xA9FE);
+    }
+
+    /// <summary>Internet traffic of every program since the last call, for storage.</summary>
+    public List<AppUsage> DrainUsage()
+    {
+        lock (_gate)
+        {
+            var list = new List<AppUsage>();
+            foreach (var a in _apps.Values)
+            {
+                if (a.NetReceived == a.StoredReceived && a.NetSent == a.StoredSent) continue;
+                // Programs that ended before Windows could name them have no useful identity of their own.
+                list.Add(new AppUsage(a.Path ?? (a.Name.StartsWith("PID ", StringComparison.Ordinal) ? "Unknown" : a.Name), a.NetReceived - a.StoredReceived, a.NetSent - a.StoredSent));
+                (a.StoredReceived, a.StoredSent) = (a.NetReceived, a.NetSent);
+            }
+            return list.GroupBy(x => x.App, StringComparer.OrdinalIgnoreCase).Select(g => new AppUsage(g.Key, g.Sum(x => x.Down), g.Sum(x => x.Up))).ToList();
         }
     }
 
@@ -198,7 +255,7 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
             if (!_flows.TryGetValue(row.Key, out var f))
             {
                 if (_flows.Count >= MaxFlows) continue;
-                _flows[row.Key] = f = new Flow { Key = row.Key, Process = _processes.Resolve(row.Key.Pid), First = now };
+                _flows[row.Key] = f = new Flow { Key = row.Key, Process = _processes.Resolve(row.Key.Pid), First = now, Internet = IsInternet(row.Key.Remote) };
             }
             f.State = row.State;
             f.InTable = true;

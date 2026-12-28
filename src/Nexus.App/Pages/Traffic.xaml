@@ -1,0 +1,147 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Nexus.App">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Styles.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate DataType="{x:Type l:TrafficVm}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,12,0">
+        <Border Style="{StaticResource Card}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Margin="16,0,0,0" Command="{Binding SwitchCommand}">
+              <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                  <Setter Property="Content" Value="{l:T 'Turn on'}"/>
+                  <Style.Triggers><DataTrigger Binding="{Binding Status.Enabled}" Value="True"><Setter Property="Content" Value="{l:T 'Turn off'}"/></DataTrigger></Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
+            <StackPanel>
+              <TextBlock Style="{StaticResource Head}" Text="{l:T 'Speed limits and priorities'}"/>
+              <TextBlock Style="{StaticResource Note}" Text="{l:T 'Windows cannot limit downloads per program. While this is on, NEXUS carries this PC’s traffic through its own packet engine and slows down the programs you choose. It is not a VPN: your address and path stay the same.'}"/>
+              <TextBlock Style="{StaticResource Note}" Text="{l:T 'The limits work for this PC only. Programs with a limit use IPv4, because the engine does not carry IPv6.'}"/>
+              <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource NxBad}" Text="{Binding Status.Error, Converter={StaticResource F}, ConverterParameter=loc}" Visibility="{Binding Status.Error, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Rules'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'No rules yet. Add the first one below.'}" Visibility="{Binding Rules.Count, Converter={StaticResource F}, ConverterParameter=invis}"/>
+            <Border Style="{StaticResource Banner}" Visibility="{Binding NeedsLink, Converter={StaticResource Vis}}"><TextBlock TextWrapping="Wrap" Text="{l:T 'Priorities start working after you enter the speed of your line below.'}"/></Border>
+            <DataGrid ItemsSource="{Binding Rules}" SelectedItem="{Binding Selected}" MaxHeight="320" Visibility="{Binding Rules.Count, Converter={StaticResource F}, ConverterParameter=vis}">
+              <DataGrid.Columns>
+                <DataGridTemplateColumn Header="{l:T 'Name'}" SortMemberPath="Data.Policy.Name" Width="*" MinWidth="120">
+                  <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource Cell}" Text="{Binding Data.Policy.Name}" ToolTip="{Binding Data.Policy.Path}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="{l:T 'Download limit'}" Binding="{Binding Data.Policy.DownBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.Policy.DownBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Upload limit'}" Binding="{Binding Data.Policy.UpBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.Policy.UpBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Priority'}" Binding="{Binding Data.Policy.Priority, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Policy.Priority" Width="110" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Download now'}" Binding="{Binding Data.DownBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.DownBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Upload now'}" Binding="{Binding Data.UpBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.UpBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Set by'}" Binding="{Binding Data.Policy.Source, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Policy.Source" Width="100" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTemplateColumn Header="{l:T 'State'}" Width="150">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <TextBlock VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="{l:T 'Waiting'}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource NxMuted}"/>
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Data.Effective}" Value="True"><Setter Property="Text" Value="{l:T 'Active'}"/><Setter Property="Foreground" Value="{DynamicResource NxGood}"/></DataTrigger>
+                              <DataTrigger Binding="{Binding Data.Limiting}" Value="True"><Setter Property="Text" Value="{l:T 'Slowing down now'}"/></DataTrigger>
+                              <DataTrigger Binding="{Binding Data.Boosted}" Value="True"><Setter Property="Text" Value="{l:T 'Full speed for now'}"/><Setter Property="Foreground" Value="{DynamicResource NxWarn}"/></DataTrigger>
+                              <DataTrigger Binding="{Binding Data.Policy.Enabled}" Value="False"><Setter Property="Text" Value="{l:T 'Off'}"/><Setter Property="Foreground" Value="{DynamicResource NxMuted}"/></DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+              </DataGrid.Columns>
+            </DataGrid>
+            <WrapPanel Margin="0,10,0,0" Visibility="{Binding Rules.Count, Converter={StaticResource F}, ConverterParameter=vis}">
+              <Button Content="{l:T 'Full speed for 15 min'}" Command="{Binding BoostCommand}" CommandParameter="15" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'Full speed for 1 hour'}" Command="{Binding BoostCommand}" CommandParameter="60" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'Limit again now'}" Command="{Binding BoostCommand}" CommandParameter="0" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'Edit'}" Command="{Binding EditCommand}" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'Turn on or off'}" Command="{Binding ToggleCommand}" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'Delete'}" Command="{Binding DeleteCommand}" Margin="0,0,8,4"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock>
+              <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Head}">
+                  <Setter Property="Text" Value="{l:T 'New rule'}"/>
+                  <Style.Triggers><DataTrigger Binding="{Binding Editing}" Value="True"><Setter Property="Text" Value="{l:T 'Edit rule'}"/></DataTrigger></Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'For'}"/><ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" ItemTemplate="{StaticResource LocItem}" Width="110"/></StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Target}" Value="Device"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Path'}"/><TextBox Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" Width="280" FlowDirection="LeftToRight"/></StackPanel>
+                <Button Content="{l:T 'Choose…'}" Command="{Binding PickCommand}" Margin="0,8,10,0" VerticalAlignment="Center"/>
+              </StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Download (Mbit/s)'}"/><TextBox Text="{Binding Down, UpdateSourceTrigger=PropertyChanged}" Width="120" FlowDirection="LeftToRight"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Upload (Mbit/s)'}"/><TextBox Text="{Binding Up, UpdateSourceTrigger=PropertyChanged}" Width="120" FlowDirection="LeftToRight"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Priority'}"/><ComboBox ItemsSource="{Binding Priorities}" SelectedItem="{Binding Priority}" Width="140"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Daily from'}"/><TextBox Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" Width="80" FlowDirection="LeftToRight"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'until'}"/><TextBox Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" Width="80" FlowDirection="LeftToRight"/></StackPanel>
+            </WrapPanel>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'Leave a speed empty for no limit. 8 Mbit/s is 1 MB per second. Choose a folder for programs that change their file with every update. All connections of a rule share its limit.'}"/>
+            <WrapPanel>
+              <Button Content="{l:T 'Save rule'}" Command="{Binding SaveCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'Cancel'}" Command="{Binding ClearCommand}" Margin="0,0,8,4" Visibility="{Binding Editing, Converter={StaticResource Vis}}"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Speed of your line'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'Needed only for priorities. Enter what a speed test shows, not what the contract promises. NEXUS keeps a little below it, so that the queue forms here and not in the router, where important traffic would wait behind downloads.'}"/>
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Download (Mbit/s)'}"/><TextBox Text="{Binding LinkDown, UpdateSourceTrigger=PropertyChanged}" Width="120" FlowDirection="LeftToRight"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Upload (Mbit/s)'}"/><TextBox Text="{Binding LinkUp, UpdateSourceTrigger=PropertyChanged}" Width="120" FlowDirection="LeftToRight"/></StackPanel>
+              <Button Content="{l:T 'Save'}" Command="{Binding SaveLinkCommand}" Margin="0,8,8,0" VerticalAlignment="Center"/>
+            </WrapPanel>
+            <TextBlock Style="{StaticResource Note}" Text="{Binding Peak}" Visibility="{Binding Peak, Converter={StaticResource F}, ConverterParameter=vis}"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type l:VpnOnlyVm}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,12,0">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Programs that may only use the tunnel'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'Windows blocks these programs whenever their traffic would not go through a tunnel, also while a tunnel reconnects. The block works while the NEXUS service runs.'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'No programs yet.'}" Visibility="{Binding Programs.Count, Converter={StaticResource F}, ConverterParameter=invis}"/>
+            <ItemsControl ItemsSource="{Binding Programs}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,4">
+                    <Button DockPanel.Dock="Right" Padding="8,2" Content="{l:T 'Remove'}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Data.Path}"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource Icon}" Text="{Binding Data.Online, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Data.Online, Converter={StaticResource F}, ConverterParameter=status}"/>
+                      <TextBlock Margin="6,0,0,0"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{l:T 'Blocked: no tunnel is up'}"/><Style.Triggers><DataTrigger Binding="{Binding Data.Online}" Value="True"><Setter Property="Text" Value="{l:T 'Uses the tunnel'}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                    </StackPanel>
+                    <TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Data.Path}" ToolTip="{Binding Data.Path}"/>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="{l:T 'Add a program…'}" Command="{Binding AddCommand}" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

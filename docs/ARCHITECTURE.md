@@ -12,7 +12,14 @@ Nexus.Service.exe  (Windows service, LocalSystem)
    ├─ Firewall       Windows Filtering Platform, dynamic session
    ├─ Tunnels        WireGuardNT, or Wintun + packet engine → SOCKS5 / HTTPS proxy / direct
    ├─ Connectivity   website checks, diagnosis, Fix Connection
+   ├─ Modules        traffic management, data usage and allowances
    └─ Storage        SQLite, DPAPI, network journal
+```
+
+Chrome Requests uses a separate path that never touches the service:
+
+```
+Chrome extension → Nexus.BrowserBridge.exe (started by Chrome) → pipe NEXUS.Browser.v1.<user SID> → Nexus.exe, memory only
 ```
 
 The app holds no privileges and no secrets. Everything that needs rights happens in the service.
@@ -25,7 +32,10 @@ The app holds no privileges and no secrets. Everything that needs rights happens
 | `Nexus.Application` | Interfaces, settings, IPC contract |
 | `Nexus.Infrastructure` | SQLite, DPAPI, journal and restorer, logs |
 | `Nexus.Engine.*` | Monitoring, Dns, Firewall, Vpn, Connectivity |
-| `Nexus.Service` | Host, coordinator (`NexusCore`), pipe server, service registration |
+| `Nexus.Engine.Browser` | Chrome request list, country and network data, kinds of sites, pipe receiver |
+| `Nexus.BrowserBridge` | Passes messages from Chrome to the app and stores nothing |
+| `browser-extension` | Chrome extension: observes requests, changes nothing |
+| `Nexus.Service` | Host, coordinator (`NexusCore`), feature modules (`IServiceModule`), pipe server, service registration |
 | `Nexus.App` | WPF user interface |
 
 ## Never leave the network broken
@@ -57,6 +67,20 @@ The path is chosen by application rule first, then the most specific domain rule
 
 The service pins its own sockets to the physical adapter (`IP_UNICAST_IF`) so that they do not loop into the tunnel. The interface always shows whether a path is an external VPN, an external proxy, or only local routing.
 
+## Speed limits
+
+`BandwidthShaper` sits in the packet engine. Every flow has to pass all limits that apply to it, and then its priority class. Waiting data fills the buffers behind it, so the sender slows down as on a slower line and nothing is lost. For UDP the socket buffer drops packets instead.
+
+- `PolicyArbiter` decides which limits apply. For one program the user's most exact rule counts. Allowances and the limit for the whole PC apply in addition. Automatic rules never touch a program that has a rule of the user.
+- Priorities need the speed of the line. Low priority keeps at least 5 percent, so that downloads do not fail.
+- Changed limits apply to open connections at once. Only turning the engine on or off cuts connections.
+- The engine carries IPv4. IPv6 is blocked for limited programs, so that it is no way around the limit.
+- In this mode Windows keeps its DNS settings.
+
+## Data usage
+
+ETW reports the bytes of each process, up to a second late. Windows also reports the file of every program that starts, so that traffic of programs that have already ended still gets the right name. Command lines are not read, and starts are kept in memory only. Only internet addresses count. Traffic that the service or WireGuard carries for other programs is left out, because it was counted at the program already. Totals are stored per hour and program, and allowances use local time, including days without a midnight when the clock changes.
+
 ## DNS
 
 Queries go to the first healthy provider. Providers are contacted by fixed IP with normal certificate validation, so no plain DNS lookup is needed. Names of the local network, private reverse zones and single-label names go only to the network's own DNS servers. Answers are cached for their TTL.
@@ -66,6 +90,8 @@ Windows is pointed at the proxy only after the proxy has resolved a test name.
 ## Security
 
 - **Pipe:** remote callers are denied. Interactive users may read. Changes need membership of the Administrators group, or full elevation when that option is on. Frames are limited in size and validated.
+- **Chrome requests:** the pipe belongs to the signed-in user alone, and the bridge checks its owner before it sends anything. The service, which every account can read from, never gets the data. Queries, fragments and credentials in addresses are removed in the extension and again in the app.
+- **Country data:** shipped with NEXUS (DB-IP Lite, IPtoASN), so no address is sent to a lookup service.
 - **Data folder:** only SYSTEM and Administrators have access.
 - **Secrets:** private keys and proxy passwords are DPAPI-encrypted and never sent back to the app.
 - **Drivers:** only the signed WireGuard LLC files are loaded, from the program folder, after a SHA-256 check, and only after consent.
@@ -86,6 +112,17 @@ By default, any program that runs under an administrator account can send comman
 - Encrypted Client Hello hides the site name. Domain routing then relies on DNS answers, which are ambiguous when sites share an address.
 - Connections that open and close between two samples may be missing from the live list. Their traffic is still counted.
 
+- Chrome Requests lists what Chrome reports to extensions: not its own requests, not those of other extensions, and not incognito windows. The list holds the latest 20,000 requests while NEXUS runs.
+- Countries are estimates from the address. They age until the next NEXUS version brings new data.
+
+**Limits and allowances**
+- They work only while the NEXUS service runs, and an administrator can change them.
+- They cover this PC only. NEXUS cannot slow down or count other devices.
+- Counts leave out packet headers, so the provider's figure is usually 3 to 5 percent higher.
+- IPv6 blocking for limited programs is tested in the rule compiler only, because the development network has no IPv6.
+- Turning Traffic Management on or off cuts open connections once.
+- Other programs that limit speed, such as NetLimiter, see engine traffic twice: at the program and at NEXUS. Their limit for the whole PC then lets only about half the speed through.
+
 **Tunnels**
 - With a proxy or routing rules, only IPv4 is carried. IPv6 is blocked while such a tunnel is active, and programs fall back to IPv4.
 - HTTPS proxies carry TCP only, so QUIC falls back to TCP.
@@ -98,6 +135,7 @@ By default, any program that runs under an administrator account can send comman
 - x64 only.
 
 **Not tested**
+- Priorities, daily times, folder and whole-PC limits, and slowing down a used-up allowance on the real network. They are covered by unit tests against the in-memory engine.
 - Browsing through a remote WireGuard server. The handshake, routing and encrypted transfer were tested against a second WireGuard adapter on the same PC, which has no internet exit.
 - A restart of the PC while a tunnel is active. A killed service was tested instead.
 - Clean Windows installations, other PCs, and other firewall products than Windows Firewall and Avast.

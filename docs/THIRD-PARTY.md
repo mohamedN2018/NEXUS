@@ -10,6 +10,8 @@
 | [SQLite](https://sqlite.org/) | transitive | Database | Public domain |
 | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) | 8 | View models | MIT |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) | 6.7 | Installer | Inno Setup License |
+| [DB-IP Lite](https://db-ip.com) | December 2026 | Country of an address. IP Geolocation by DB-IP | CC BY 4.0 |
+| [IPtoASN](https://iptoasn.com/) | December 2026 | Owner of a network | Public domain (PDDL 1.0) |
 | [Wireshark manuf list](https://www.wireshark.org/) | December 2026 | Device manufacturer names (IEEE OUI data) | Data from the IEEE registry, compiled by Wireshark |
 
 Both driver libraries are the unmodified, signed files from their authors. NEXUS checks their SHA-256 before loading them.

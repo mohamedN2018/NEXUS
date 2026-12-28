@@ -106,6 +106,10 @@ public sealed class FirewallEngine(string serviceExe, TimeProvider time, ILogger
     public void SetDnsLeakGuard(string? allowedApp) => Swap(FilterGroup.DnsGuard, allowedApp is null ? [] : FilterCompiler.DnsGuard(allowedApp));
     public void SetIpv6Block(bool enabled) => Swap(FilterGroup.Ipv6Block, enabled ? FilterCompiler.Ipv6Block() : []);
 
+    public void SetIpv6BlockFor(IReadOnlyList<string>? apps) => Swap(FilterGroup.AppIpv6Block, FilterCompiler.Ipv6BlockFor(apps));
+    public void SetQuotaBlock(IReadOnlyList<string>? apps) => Swap(FilterGroup.Quota, FilterCompiler.QuotaBlock(apps));
+    public void SetVpnOnly(IReadOnlyList<VpnOnlyRule> rules) => Swap(FilterGroup.VpnOnly, FilterCompiler.VpnOnly(rules));
+
     void OnDrop(DropEvent e)
     {
         BlockedConnection? report = null;

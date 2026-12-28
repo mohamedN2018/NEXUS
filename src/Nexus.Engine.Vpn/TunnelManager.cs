@@ -16,6 +16,10 @@ public sealed record TunnelPlan
     public IReadOnlyList<RoutingRule> Rules { get; init; } = [];
     public bool KillSwitch { get; init; }
     public bool AllowLan { get; init; } = true;
+    /// <summary>Runs the packet engine even without routing rules, because speed limits are enforced there.</summary>
+    public bool Shape { get; init; }
+    /// <summary>False when only speeds are controlled: name lookups then keep using the servers that Windows is set to.</summary>
+    public bool AnswerDns { get; init; } = true;
 }
 
 public interface IProfileSource
@@ -74,6 +78,20 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
     bool _killSwitch;
 
     public TunnelHooks? Hooks { get; set; }
+    public BandwidthShaper Shaper { get; } = new(time);
+    /// <summary>True while traffic passes the packet engine, which is where speed limits take effect.</summary>
+    public bool EngineRunning => _stack is not null;
+    /// <summary>Interfaces that lead to an external tunnel for traffic of the given program; empty when there is none.</summary>
+    public IReadOnlyList<ulong> TunnelInterfacesFor(string app)
+    {
+        if (_plan is not { } plan || _state is not (TunnelState.Up or TunnelState.Degraded)) return [];
+        // Without a domain, because only a decision that holds for every destination is safe here.
+        if (_tun is null) return _nature == TunnelNature.ExternalWireGuard ? [.. _links.Values.Select(l => l.Adapter.Luid)] : [];
+        if (plan.Rules.Any(r => r is { Match: RouteMatch.Domain, Target: RouteTarget.Direct }) && !plan.Rules.Any(r => r.Match == RouteMatch.Application && r.Pattern.Equals(app, StringComparison.OrdinalIgnoreCase))) return [];
+        return RoutePolicy.Decide(plan.Rules, plan.ProfileId, app, null).Target == RouteTarget.Profile ? [_tun.Luid] : [];
+    }
+    /// <summary>Servers whose packets carry the traffic of other programs.</summary>
+    public IReadOnlyList<IPEndPoint> CarrierEndpoints => [.. _links.Values.Select(l => l.Endpoint)];
     public event Action? Changed;
     public bool IsActive => _plan is not null;
     public TunnelPlan? Plan => _plan;
@@ -139,7 +157,7 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
         var needed = plan.Rules.Where(r => r.Target == RouteTarget.Profile).Select(r => r.ProfileId!.Value).Append(plan.ProfileId ?? Guid.Empty).Where(g => g != Guid.Empty).Distinct()
             .Select(g => profiles.Find(g) ?? throw new NexusException("The selected profile no longer exists.")).ToList();
         var main = plan.ProfileId is { } id ? needed.First(p => p.Id == id) : null;
-        bool direct = main?.Kind == ProfileKind.WireGuard && plan.Rules.Count == 0;
+        bool direct = main?.Kind == ProfileKind.WireGuard && plan.Rules.Count == 0 && !plan.Shape;
         _nature = main is null ? TunnelNature.LocalInterception : main.Kind == ProfileKind.WireGuard ? TunnelNature.ExternalWireGuard : TunnelNature.ExternalProxy;
 
         foreach (var p in needed.Where(p => p.Kind == ProfileKind.WireGuard)) await AddLinkAsync(p, direct, ct).ConfigureAwait(false);
@@ -237,7 +255,7 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
         _tun = new WintunDevice("NEXUS Local Tunnel", TunId);
         NetConfig.SetInterface(_tun.Luid, false, 1, 1500);
         NetConfig.AddAddress(_tun.Luid, TunAddress, 30);
-        _stack = new TunStack(_tun, TunAddress, (app, domain) => RoutePolicy.Decide(plan.Rules, plan.ProfileId, app, domain), ConnectAsync, OpenUdpAsync, hooks, log);
+        _stack = new TunStack(_tun, TunAddress, (app, domain) => RoutePolicy.Decide(plan.Rules, plan.ProfileId, app, domain), ConnectAsync, OpenUdpAsync, hooks, log, Shaper, plan.AnswerDns);
         _stack.Start();
         _tun.Start(_stack.OnPacket);
         foreach (var r in DefaultV4) NetConfig.AddRoute(_tun.Luid, r, IPAddress.Any, 0);
@@ -282,7 +300,8 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
         }
         catch (OperationCanceledException) { return; }
 
-        notifier.Publish(NotificationKind.TunnelDown, "Tunnel connection lost", plan.KillSwitch ? "The kill switch is blocking traffic while NEXUS reconnects." : "NEXUS is reconnecting. Traffic may use the normal connection until then.");
+        // Local interception protects nothing, so there is nothing to warn about: traffic just takes the normal way meanwhile.
+        if (plan.ProfileId is not null) notifier.Publish(NotificationKind.TunnelDown, "Tunnel connection lost", plan.KillSwitch ? "The kill switch is blocking traffic while NEXUS reconnects." : "NEXUS is reconnecting. Traffic may use the normal connection until then.");
         _ = Task.Run(() => RecoverAsync(plan, ct), CancellationToken.None);
     }
 
@@ -306,7 +325,7 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
                     _since = time.GetUtcNow();
                     _error = null;
                     Set(TunnelState.Up);
-                    notifier.Publish(NotificationKind.TunnelUp, "Tunnel reconnected", "Traffic is using the tunnel again.");
+                    if (plan.ProfileId is not null) notifier.Publish(NotificationKind.TunnelUp, "Tunnel reconnected", "Traffic is using the tunnel again.");
                     _ = WatchAsync(plan, stopped);
                     return;
                 }

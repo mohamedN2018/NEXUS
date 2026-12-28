@@ -1,0 +1,43 @@
+# Project status
+
+Updated with every milestone. The state of each single feature is in the [feature matrix](FEATURE_MATRIX.md).
+
+## Milestones
+
+| Version | Milestone | State |
+|---|---|---|
+| 1.0 | Monitoring, DNS, firewall, tunnels, website repair, installer | Released |
+| 1.1 | M0 Foundation: sections, policy arbiter, database version 2 | Done |
+| 1.1 | M1 Data usage and local allowances | Done, confirmed by system tests |
+| 1.1 | M2 Traffic management and VPN-only programs | Done, confirmed by system tests. Engine speed is above the target, see below |
+| 1.1 | Chrome Requests, country and network owner | Done, checked with Chrome 159 |
+| 1.1 | M3 Gaming: detection, measurements, profiles, route lab | Planned |
+| 1.1 | M4 Privacy report, security center | Planned |
+| 1.1 | M5 Network intelligence: explained recommendations | Planned |
+| 1.1 | M6 Security review, upgrade test, release | Planned |
+| 1.2 | [WireGuard gateway](GATEWAY.md) container | Tested in local Docker, not deployed |
+| 1.2 | Control panel, device management, binding allowances | Planned |
+
+Planned features do not appear in the app until they work.
+
+## Test results
+
+2026-12-28, Windows 11, Intel i5-14600K: all 239 unit and integration tests, all 10 system tests and all 8 gateway tests pass.
+
+| Packet engine, measured on this PC without the internet line | Target | Result |
+|---|---|---|
+| Download through the engine | 300 Mbit/s | 529 to 1058 Mbit/s |
+| Added delay (P95) | under 1 ms | 0.3 to 0.5 ms |
+| Download limit of 50 and 5 Mbit/s | exact | 49.8 and 5.00 |
+| UDP download and TCP upload limit of 5 Mbit/s | exact | 4.98 and 5.00 |
+
+## Decisions
+
+- **No kernel driver of our own.** Windows has no interface that limits downloads per program. NEXUS uses its packet engine with the signed Wintun driver instead. A custom driver would need Microsoft's signature.
+- **One place decides.** `PolicyArbiter` combines all speed rules. The user's rule for a program always wins over automation, and allowances and the limit for the whole PC always apply. Blocking happens below it, in the firewall.
+- **One switch for the engine.** Turning the engine on or off cuts open connections, so features never do this by themselves.
+- **Allowances are local.** They are a help for one PC and can be changed by an administrator. Binding limits need the gateway of version 1.2.
+
+## Known limitations
+
+They are listed in the [architecture document](ARCHITECTURE.md#known-limitations).

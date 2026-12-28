@@ -1,0 +1,97 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Nexus.App">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Styles.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate DataType="{x:Type l:BrowserVm}">
+    <DockPanel>
+      <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,10" Visibility="{Binding On, Converter={StaticResource F}, ConverterParameter=invis}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource Head}" Text="{l:T 'See every request Chrome makes'}"/>
+          <TextBlock Style="{StaticResource Note}" Text="{l:T 'For each request you see its address, the kind of site, the country, the server address and who runs that network.'}"/>
+          <TextBlock Style="{StaticResource Note}" Text="{l:T 'Only you can see the list. It stays in the memory of this window, other accounts on this PC cannot read it, and it is forgotten when NEXUS closes.'}"/>
+          <TextBlock Style="{StaticResource Note}" Text="{l:T 'A small extension reports the addresses. HTTPS is not decrypted. Passwords, cookies, page content and everything after “?” in an address are never read into NEXUS, and incognito windows are left out.'}"/>
+          <Button Content="{l:T 'Turn on'}" Command="{Binding TurnOnCommand}" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+        </StackPanel>
+      </Border>
+      <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,10" Visibility="{Binding NeedsSetup, Converter={StaticResource F}, ConverterParameter=vis}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource Head}" Text="{l:T 'Add the extension to Chrome (once)'}"/>
+          <WrapPanel><TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,6" Text="{l:T '1. Open this address in Chrome and turn on “Developer mode”:'}"/><TextBlock Text="chrome://extensions" FlowDirection="LeftToRight" FontFamily="Consolas" VerticalAlignment="Center" Margin="0,0,10,6"/><Button Content="{l:T 'Copy address'}" Command="{Binding CopyExtensionsPageCommand}" Margin="0,0,0,6"/></WrapPanel>
+          <WrapPanel><TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,6" Text="{l:T '2. Choose “Load unpacked” and select this folder:'}"/><Button Content="{l:T 'Copy folder path'}" Command="{Binding CopyFolderCommand}" Margin="0,0,8,6"/><Button Content="{l:T 'Show folder'}" Command="{Binding OpenFolderCommand}" Margin="0,0,0,6"/></WrapPanel>
+          <TextBlock Text="{Binding Folder}" FlowDirection="LeftToRight" HorizontalAlignment="Left" FontFamily="Consolas" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
+          <TextBlock Style="{StaticResource Note}" Text="{l:T '3. Open or reload any page. The requests appear here within a few seconds.'}"/>
+          <Button Content="{l:T 'Turn off'}" Command="{Binding TurnOffCommand}" HorizontalAlignment="Left"/>
+        </StackPanel>
+      </Border>
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding Listening, Converter={StaticResource F}, ConverterParameter=vis}">
+        <WrapPanel>
+          <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Margin="0,0,8,0"/><TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" Width="200" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Search'}" ToolTip="{l:T 'Search'}"/>
+          <ComboBox ItemsSource="{Binding Countries}" SelectedItem="{Binding Country}" DisplayMemberPath="Label" Width="170" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Country'}"/>
+          <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" DisplayMemberPath="Label" Width="170" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Kind of site'}"/>
+          <CheckBox Content="{l:T 'Pause updates'}" IsChecked="{Binding Paused}" Margin="0,2,12,4"/>
+          <Button Content="{l:T 'Export'}" Command="{Binding ExportCommand}" Margin="0,0,8,4"/>
+          <Button Content="{l:T 'Clear list'}" Command="{Binding ClearCommand}" Margin="0,0,8,4"/>
+          <Button Content="{l:T 'Turn off'}" Command="{Binding TurnOffCommand}" Margin="0,0,0,4"/>
+        </WrapPanel>
+      </DockPanel>
+      <StackPanel DockPanel.Dock="Bottom" Visibility="{Binding Listening, Converter={StaticResource F}, ConverterParameter=vis}">
+        <Border Style="{StaticResource Card}" Margin="0,10,0,0" Visibility="{Binding Selected, Converter={StaticResource F}, ConverterParameter=vis}">
+          <StackPanel>
+            <TextBox Text="{Binding Selected.Data.Address, Mode=OneWay}" IsReadOnly="True" FlowDirection="LeftToRight" BorderThickness="0" Background="Transparent" Padding="0" FontFamily="Consolas" TextWrapping="Wrap" MaxHeight="60" AutomationProperties.Name="{l:T 'Address'}"/>
+            <TextBlock Style="{StaticResource Small}" Margin="0,2,0,6" Text="{l:T 'The part after “?” is not kept.'}" Visibility="{Binding Selected.Data.Shortened, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}"/>
+            <UniformGrid Columns="5">
+              <StackPanel Margin="0,0,10,4"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Open site'}"/><TextBlock Style="{StaticResource Cell}" Margin="0" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Selected.Data.Site}"/></StackPanel>
+              <StackPanel Margin="0,0,10,4"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Country'}"/><TextBlock Style="{StaticResource Cell}" Margin="0" Text="{Binding Selected.Data.Geo, Converter={StaticResource F}, ConverterParameter=country}"/></StackPanel>
+              <StackPanel Margin="0,0,10,4"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Server IP'}"/><TextBlock Style="{StaticResource Cell}" Margin="0" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Selected.Data.Ip, Converter={StaticResource F}, ConverterParameter=dash}"/></StackPanel>
+              <StackPanel Margin="0,0,10,4"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Network owner'}"/><TextBlock Style="{StaticResource Cell}" Margin="0" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Selected.Data.Geo, Converter={StaticResource F}, ConverterParameter=owner}"/></StackPanel>
+              <StackPanel Margin="0,0,10,4"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Result'}"/><TextBlock Style="{StaticResource Cell}" Margin="0" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Selected.Data, Converter={StaticResource F}, ConverterParameter=result}"/></StackPanel>
+              <StackPanel Margin="0,0,10,4"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Method'}"/><TextBlock Style="{StaticResource Cell}" Margin="0" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Selected.Data.Method}"/></StackPanel>
+              <StackPanel Margin="0,0,10,4"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Duration'}"/><TextBlock Style="{StaticResource Cell}" Margin="0" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Selected.Data.DurationMs, Converter={StaticResource F}, ConverterParameter=ms}"/></StackPanel>
+              <StackPanel Margin="0,0,10,4"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Encrypted'}"/><TextBlock Style="{StaticResource Cell}" Margin="0" Text="{Binding Selected.Data.Encrypted, Converter={StaticResource F}, ConverterParameter=loc}"/></StackPanel>
+              <StackPanel Margin="0,0,10,4"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Another site than the open one'}"/><TextBlock Style="{StaticResource Cell}" Margin="0" Text="{Binding Selected.Data.ThirdParty, Converter={StaticResource F}, ConverterParameter=loc}"/></StackPanel>
+            </UniformGrid>
+          </StackPanel>
+        </Border>
+        <TextBlock Style="{StaticResource Note}" Margin="0,8,0,0" Text="{Binding Source, Mode=OneTime}"/>
+        <TextBlock Style="{StaticResource Note}" Margin="0" Text="{l:T 'Requests of other extensions and of Chrome itself are not reported by Chrome. Their connections are in Network Monitor.'}"/>
+      </StackPanel>
+      <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="14,8" Margin="0,0,0,10" Visibility="{Binding Listening, Converter={StaticResource F}, ConverterParameter=vis}">
+        <StackPanel>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Style="{StaticResource Icon}" Text="{Binding Link, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Link, Converter={StaticResource F}, ConverterParameter=status}"/>
+            <TextBlock Margin="8,0,18,0" FontWeight="SemiBold"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{l:T 'Waiting for Chrome'}"/><Style.Triggers><DataTrigger Binding="{Binding Connected}" Value="True"><Setter Property="Text" Value="{l:T 'Chrome is connected'}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+            <TextBlock Text="{Binding Summary}"/>
+          </StackPanel>
+          <TextBlock Style="{StaticResource Note}" Margin="0,4,0,0" Text="{Binding Exposure}"/>
+        </StackPanel>
+      </Border>
+      <Grid Visibility="{Binding Listening, Converter={StaticResource F}, ConverterParameter=vis}">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="195"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <ListBox ItemsSource="{Binding SiteRows}" SelectedItem="{Binding Site}" BorderThickness="0" Background="Transparent" Margin="0,0,10,0" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{l:T 'Sites'}">
+          <ListBox.ItemTemplate><DataTemplate>
+            <DockPanel Margin="2,4">
+              <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource NxMuted}" Text="{Binding Data.Requests}"/>
+              <StackPanel>
+                <TextBlock TextTrimming="CharacterEllipsis" FlowDirection="LeftToRight" TextAlignment="{l:LtrStart}"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{Binding Data.Site}"/><Style.Triggers><DataTrigger Binding="{Binding Data.Site}" Value=""><Setter Property="Text" Value="{l:T 'All sites'}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                <TextBlock Foreground="{DynamicResource NxMuted}" FontSize="11" Text="{Binding Data.Category, Converter={StaticResource F}, ConverterParameter=loc}"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Data.Site}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+              </StackPanel>
+            </DockPanel>
+          </DataTemplate></ListBox.ItemTemplate>
+          <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Data.Site}"/></Style></ListBox.ItemContainerStyle>
+        </ListBox>
+        <DataGrid Grid.Column="1" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="{l:T 'Time'}" Binding="{Binding Data.At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.At" Width="72" ElementStyle="{StaticResource Cell}"/>
+            <DataGridTextColumn Header="{l:T 'Address'}" Binding="{Binding Data.Short}" SortMemberPath="Data.Address" Width="*" MinWidth="150" ElementStyle="{StaticResource Ltr}"/>
+            <DataGridTextColumn Header="{l:T 'Type'}" Binding="{Binding Data.Kind, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Kind" Width="66" ElementStyle="{StaticResource Cell}"/>
+            <DataGridTextColumn Header="{l:T 'Kind of site'}" Binding="{Binding Data.Category, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Category" Width="100" ElementStyle="{StaticResource Cell}"/>
+            <DataGridTextColumn Header="{l:T 'Country'}" Binding="{Binding Data.Geo, Converter={StaticResource F}, ConverterParameter=country}" SortMemberPath="Data.Country" Width="104" ElementStyle="{StaticResource Cell}"/>
+            <DataGridTextColumn Header="{l:T 'Server IP'}" Binding="{Binding Data.Ip, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Ip" Width="112" ElementStyle="{StaticResource Ltr}"/>
+            <DataGridTextColumn Header="{l:T 'Owner'}" Binding="{Binding Data.Geo, Converter={StaticResource F}, ConverterParameter=owner}" SortMemberPath="Data.Owner" Width="104" ElementStyle="{StaticResource Ltr}"/>
+            <DataGridTextColumn Header="{l:T 'Result'}" Binding="{Binding Data, Converter={StaticResource F}, ConverterParameter=result}" SortMemberPath="Data.Status" Width="64" ElementStyle="{StaticResource Cell}"/>
+          </DataGrid.Columns>
+        </DataGrid>
+      </Grid>
+    </DockPanel>
+  </DataTemplate>
+</ResourceDictionary>

@@ -12,6 +12,7 @@ public partial class App : System.Windows.Application
     Mutex? _single;
     EventWaitHandle? _show, _exit;
     NexusClient? _client;
+    readonly BrowserRecorder _browser = new();
     MainWindow? _window;
     ShellVm? _shell;
     Forms.NotifyIcon? _tray;
@@ -20,9 +21,9 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
         string pipe = Arg(e, "--pipe") ?? IpcProtocol.PipeName;
-        if (Arg(e, "--startup") is { } startup) { Nexus.App.Startup.Enabled = startup == "on"; Shutdown(); return; }
+        if (Arg(e, "--startup") is { } startup) { Nexus.App.Startup.Enabled = startup == "on"; if (startup == "off") Nexus.Engine.Browser.BrowserSetup.Unregister(); Shutdown(); return; }
         using (var exit = new EventWaitHandle(false, EventResetMode.AutoReset, "NEXUS.App.Exit." + pipe, out bool nobody))
-            if (e.Args.Contains("--exit")) { if (!nobody) { exit.Set(); Thread.Sleep(1500); } Shutdown(); return; } // Used by setup before it replaces files.
+            if (e.Args.Contains("--exit")) { if (pipe == IpcProtocol.PipeName) Nexus.Engine.Browser.BrowserSetup.Unregister(); if (!nobody) { exit.Set(); Thread.Sleep(1500); } Shutdown(); return; } // Used by setup before it replaces files. Chrome must not start the bridge meanwhile; the next start of NEXUS registers it again.
         _single = new Mutex(true, "NEXUS.App." + pipe, out bool first);
         _show = new EventWaitHandle(false, EventResetMode.AutoReset, "NEXUS.App.Show." + pipe);
         if (!first) { _show.Set(); Shutdown(); return; }
@@ -35,6 +36,7 @@ public partial class App : System.Windows.Application
         if (Arg(e, "--lang") is { } lang) prefs = prefs with { Arabic = lang == "ar" };
         if (Arg(e, "--theme") is { } theme) prefs = prefs with { Light = theme == "light" };
         int page = int.TryParse(Arg(e, "--page"), out var p) ? p : 0;
+        if (prefs.Browser) _browser.TryTurnOn();
         BuildTray();
         Open(prefs, page, show: !e.Args.Contains("--tray"));
         _exit = new EventWaitHandle(false, EventResetMode.AutoReset, "NEXUS.App.Exit." + pipe);
@@ -52,7 +54,7 @@ public partial class App : System.Windows.Application
         Palette(prefs.Light);
         var old = _window;
         _shell?.Detach();
-        _shell = new ShellVm(_client!, prefs, page);
+        _shell = new ShellVm(_client!, _browser, prefs, page);
         _shell.LookChanged += () => Dispatcher.BeginInvoke(() => Open(_shell.Prefs, Array.IndexOf(_shell.Pages.ToArray(), _shell.Current), true));
         _window = new MainWindow(_shell);
         if (old is not null) { (_window.Left, _window.Top, _window.Width, _window.Height, _window.WindowStartupLocation) = (old.Left, old.Top, old.Width, old.Height, WindowStartupLocation.Manual); }
@@ -84,5 +86,5 @@ public partial class App : System.Windows.Application
 
     void Toast(Notification n) => _tray?.ShowBalloonTip(5000, Loc.T(n.Title), n.Detail.Length > 0 ? Loc.T(n.Detail) : " ", n.Kind is NotificationKind.TunnelDown or NotificationKind.WebsiteDown or NotificationKind.DnsLeak or NotificationKind.Error ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
 
-    protected override void OnExit(ExitEventArgs e) { _tray?.Dispose(); _client?.Dispose(); base.OnExit(e); }
+    protected override void OnExit(ExitEventArgs e) { _tray?.Dispose(); _client?.Dispose(); _browser.Dispose(); base.OnExit(e); }
 }

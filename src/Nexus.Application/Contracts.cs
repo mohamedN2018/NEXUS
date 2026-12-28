@@ -119,6 +119,13 @@ public sealed record NexusSettings
     public bool KillSwitchAllowLan { get; init; } = true;
     public bool DriverConsent { get; init; }
     public bool RequireElevationForChanges { get; init; }
+    /// <summary>Master switch of Traffic Management: runs the packet engine, so that speed limits can be enforced.</summary>
+    public bool TrafficControl { get; init; }
+    /// <summary>Usable speed of the internet line. Priorities need it; null means unknown.</summary>
+    public long? LinkDownBps { get; init; }
+    public long? LinkUpBps { get; init; }
+    /// <summary>These programs may only connect through an external tunnel.</summary>
+    public IReadOnlyList<string> VpnOnlyApps { get; init; } = [];
 
     public string? Validate()
     {
@@ -126,8 +133,9 @@ public sealed record NexusSettings
         if (MonitorIntervalMs is < 500 or > 10000) return "Monitoring interval must be 500-10000 ms.";
         if (SlowSiteMs is < 200 or > 30000) return "Slow-site threshold must be 200-30000 ms.";
         if (ResolverOrder.Count is 0 or > 32) return "Choose at least one DNS provider.";
+        if (LinkDownBps is < 1_000_000 or > TrafficPolicy.MaxBps || LinkUpBps is < 250_000 or > TrafficPolicy.MaxBps) return "Enter the real speed of your internet line.";
         foreach (var r in CustomResolvers) if (r.Validate() is { } err) return err;
-        if (AllowedApps.Any(a => !Path.IsPathFullyQualified(a))) return "Application path must be a full path.";
+        if (AllowedApps.Concat(VpnOnlyApps).Any(a => !Path.IsPathFullyQualified(a))) return "Application path must be a full path.";
         return null;
     }
 }
@@ -199,9 +207,16 @@ public interface IFirewallEngine
     void SetDnsLeakGuard(string? allowedApp);
     /// <summary>Stops IPv6 from bypassing an IPv4-only tunnel.</summary>
     void SetIpv6Block(bool enabled);
+    /// <summary>Stops internet IPv6 for the listed programs, or for all when null, whose traffic would otherwise pass beside the IPv4-only packet engine.</summary>
+    void SetIpv6BlockFor(IReadOnlyList<string>? apps);
+    /// <summary>Blocks internet traffic of the listed programs, or of every program when the list is null. An empty list ends it.</summary>
+    void SetQuotaBlock(IReadOnlyList<string>? apps);
+    /// <summary>Limits programs to the given tunnel interfaces. Without an interface they are offline.</summary>
+    void SetVpnOnly(IReadOnlyList<VpnOnlyRule> rules);
     event Action<BlockedConnection>? Blocked;
 }
 
+public sealed record VpnOnlyRule(string ApplicationPath, IReadOnlyList<ulong> InterfaceLuids);
 public sealed record BlockedConnection(DateTimeOffset At, string? Application, string RemoteAddress, int RemotePort, string Protocol, string Reason);
 
 public interface IRepository
@@ -229,10 +244,20 @@ public interface IRepository
     IReadOnlyList<AuditEntry> QueryAudit(int limit);
     void AddUsage(DateTimeOffset hour, long down, long up);
     IReadOnlyList<UsageBucket> QueryUsage(DateTimeOffset since);
+    /// <summary>Internet traffic of each program in one hour. LAN traffic is not included.</summary>
+    void AddAppUsage(DateTimeOffset hour, IReadOnlyList<AppUsage> items);
+    IReadOnlyList<AppUsage> QueryAppUsage(DateTimeOffset since, DateTimeOffset until);
+    IReadOnlyList<UsageBucket> QueryAppUsageByHour(DateTimeOffset since, DateTimeOffset until, string? app);
+    DateTimeOffset? FirstAppUsage();
+    /// <summary>Time series of any module, such as game sessions or automatic actions.</summary>
+    void AddRecord<T>(string kind, DateTimeOffset at, T value);
+    IReadOnlyList<T> QueryRecords<T>(string kind, DateTimeOffset since, int limit);
     void Trim(int days);
 }
 
 public sealed record UsageBucket(DateTimeOffset Hour, long Down, long Up);
+/// <summary>App is the program file, or a name when Windows does not tell the file.</summary>
+public sealed record AppUsage(string App, long Down, long Up);
 public sealed record AuditEntry(DateTimeOffset At, string Action, string Detail);
 public sealed record HistoryQuery(string? Search = null, DateTimeOffset? Since = null, int Limit = 500);
 public sealed record KnownApp(string Key, string Name, DateTimeOffset FirstSeen);
@@ -257,7 +282,13 @@ public sealed record DashboardSnapshot
     public int SitesTotal { get; init; }
     public int? HealthScore { get; init; }
     public required Capabilities Capabilities { get; init; }
+    public IReadOnlyList<FeatureStatus> Features { get; init; } = [];
 }
+
+/// <summary>Ready: works when used. Active: doing something now. NeedsSetup: waits for the user. Attention: works, but the user should look.</summary>
+public enum FeatureState { Ready, Active, Off, NeedsSetup, Attention, Error }
+/// <summary>Real state of one section of the interface, decided by the service.</summary>
+public sealed record FeatureStatus(string Id, FeatureState State, string? Reason = null);
 
 /// <summary>What the service can really do right now. The UI shows missing capabilities instead of empty numbers.</summary>
 public sealed record Capabilities(bool PerAppTraffic, bool Firewall, bool Tunnel, bool SystemDns, string? Reason);

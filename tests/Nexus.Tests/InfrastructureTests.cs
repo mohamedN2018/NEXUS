@@ -165,6 +165,38 @@ public class ServiceProcessTests
     }
 
     [Fact]
+    public async Task Limits_and_allowances_are_validated_stored_and_honest_about_their_state()
+    {
+        using var d = new TempDir();
+        string exe = Path.Combine(Environment.SystemDirectory, "curl.exe"); // The test host itself runs from the folder of the service.
+        var rule = new TrafficPolicy { Name = "a", Path = exe, DownBps = 5_000_000, Source = PolicySource.Gaming };
+        var quota = new QuotaPolicy { Name = "q", LimitBytes = 1_000_000_000, Period = QuotaPeriod.Day };
+        using (var svc = new Running(d.Path))
+        {
+            using var pipe = await svc.Connect();
+            Assert.Null((await Call(pipe, "traffic.save", rule)).Error);
+            Assert.Contains("64 kbit", (await Call(pipe, "traffic.save", rule with { DownBps = 1 })).Error);
+            Assert.Contains("limit itself", (await Call(pipe, "traffic.save", rule with { Id = Guid.NewGuid(), Path = Path.Combine(AppContext.BaseDirectory, "Nexus.Service.exe") })).Error);
+            Assert.Null((await Call(pipe, "traffic.save", rule with { Id = Guid.NewGuid(), UpBps = 1_000_000 })).Error); // Replaces the first one: one rule per program.
+            Assert.NotNull((await Call(pipe, "traffic.enable", new EnableRequest(true))).Error); // No consent for the driver was given.
+            Assert.Contains("Traffic Management", (await Call(pipe, "quota.save", quota with { Action = QuotaAction.Slow })).Error);
+            Assert.Null((await Call(pipe, "quota.save", quota)).Error);
+            Assert.Null((await Call(pipe, "quota.exception", new QuotaExceptionRequest(quota.Id, 5))).Error);
+            Assert.NotNull((await Call(pipe, "usage.report", new UsageReportRequest(QuotaPeriod.Day, 1))).Error);
+        }
+        using var again = new Running(d.Path);
+        using var p = await again.Connect();
+        var t = As<TrafficStatus>(await Call(p, "traffic"));
+        var s = Assert.Single(t.Policies);
+        Assert.Equal((false, false, PolicySource.User, 1_000_000L), (t.Enabled, s.Effective, s.Policy.Source, s.Policy.UpBps));
+        var q = Assert.Single(As<List<QuotaStatus>>(await Call(p, "quotas")));
+        Assert.True(q.Policy.ExceptionUntil > DateTimeOffset.UtcNow);
+        var r = As<UsageReport>(await Call(p, "usage.report", new UsageReportRequest(QuotaPeriod.Month)));
+        Assert.True(r.From < DateTimeOffset.Now && r.To > DateTimeOffset.Now);
+        Assert.Contains(As<DashboardSnapshot>(await Call(p, "snapshot")).Features, f => f is { Id: "traffic", State: FeatureState.Off });
+    }
+
+    [Fact]
     public async Task Invalid_frames_disconnect_only_that_client()
     {
         using var d = new TempDir();

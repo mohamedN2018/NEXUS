@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Nexus.Application\Nexus.Application.csproj" />
+    <EmbeddedResource Include="geo.nxg" LogicalName="geo.nxg" />
+    <EmbeddedResource Include="countries.txt" LogicalName="countries.txt" />
+    <EmbeddedResource Include="categories.txt" LogicalName="categories.txt" />
+    <InternalsVisibleTo Include="Nexus.Tests" />
+  </ItemGroup>
+</Project>

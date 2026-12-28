@@ -1,0 +1,36 @@
+# A closed copy of the real setup: "wan" plays the internet with documentation addresses, "inside" plays the server's
+# other containers. Nothing is published on the PC and nothing leaves these networks.
+name: nexus-gateway-test
+x-client: &client
+  image: nexus-gateway:test
+  entrypoint: ["sleep", "infinity"]
+  cap_drop: [ALL]
+  cap_add: [NET_ADMIN, NET_RAW]
+  init: true
+services:
+  gateway:
+    build: ..
+    image: nexus-gateway:test
+    environment: { NEXUS_ENDPOINT: "203.0.113.2:51820", NEXUS_TOTAL_MBIT: "60" }
+    volumes: ["data:/data"]
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    security_opt: ["no-new-privileges:true"]
+    sysctls: { net.ipv4.ip_forward: "1", net.ipv4.conf.all.src_valid_mark: "1" }
+    read_only: true
+    tmpfs: [/run, /tmp]
+    networks:
+      wan: { ipv4_address: 203.0.113.2, interface_name: eth0 }
+      inside: { ipv4_address: 172.31.250.2, interface_name: eth1 }
+  a: { <<: *client, networks: { wan: { ipv4_address: 203.0.113.11 } } }
+  b: { <<: *client, networks: { wan: { ipv4_address: 203.0.113.12 } } }
+  web:
+    image: nexus-gateway:test
+    entrypoint: ["python3", "/peer.py", "serve"]
+    init: true
+    volumes: ["./peer.py:/peer.py:ro"]
+    networks: { wan: { ipv4_address: 203.0.113.80 }, inside: { ipv4_address: 172.31.250.80 } }
+networks:
+  wan: { internal: true, ipam: { config: [{ subnet: 203.0.113.0/24 }] } }
+  inside: { internal: true, ipam: { config: [{ subnet: 172.31.250.0/24 }] } }
+volumes: { data: {} }

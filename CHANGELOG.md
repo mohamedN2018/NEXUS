@@ -1,0 +1,26 @@
+# Changelog
+
+## 1.1.0 (in development)
+
+**New**
+- **Chrome Requests:** every request of Chrome with its address, kind of site, country, server address and network owner. The list stays in the memory of your own window.
+- **Network Monitor** shows country and network owner for the connections of every program.
+- **Traffic Management:** download and upload limits for this PC, a program or a folder, with daily times, priorities and a temporary boost.
+- **Data Usage:** internet traffic per program for each day, week or month, with charts and export.
+- **Data allowances:** warnings at 50, 80, 90 and 100 percent, then notify, slow down or block, with temporary exceptions.
+- **VPN-only programs:** Windows blocks them whenever no tunnel is up.
+- The pages are grouped into sections. Each section shows its real state.
+- Every export can be saved as CSV or JSON.
+
+**Fixed**
+- Two copies of the NEXUS service can use the firewall at the same time. Before, the second one failed with 0x80320009.
+- Programs that run for a second or two are named in the usage figures. Before, their traffic could appear as "Unknown".
+- The packet engine no longer sends part of the data twice on about half of all connections.
+
+**Changed**
+- Traffic that passes the packet engine or a tunnel is no longer counted twice.
+- The database moves to version 2. It is copied to `nexus.db.v1.bak` first, and nothing is deleted.
+
+## 1.0.0
+
+First release: monitoring, encrypted DNS, website diagnosis and repair, firewall, split tunnelling, WireGuard, SOCKS5 and HTTPS proxy, English and Arabic.

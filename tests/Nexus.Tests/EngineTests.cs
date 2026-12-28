@@ -84,6 +84,31 @@ public class MonitoringTests
         Assert.Null(EtwNetworkTrace.ParseDns(5, new byte[7]));
     }
 
+    [Theory]
+    [InlineData(0, 20)] [InlineData(2, 24)] [InlineData(3, 60)] [InlineData(4, 60)]
+    public void Process_start_events_are_decoded(byte version, int name)
+    {
+        var image = Encoding.Unicode.GetBytes("\\Device\\NoSuchVolume\\a b\\tool.exe\0");
+        var d = new byte[name + image.Length + 12];
+        BinaryPrimitives.WriteInt32LittleEndian(d, 4711);
+        if (version >= 3) (d[48], d[49]) = (1, 1); // A security identifier with one part: 12 bytes.
+        image.CopyTo(d, name);
+        Assert.Equal(new ProcessStartEvent(4711, @"\Device\NoSuchVolume\a b\tool.exe"), EtwNetworkTrace.ParseProcessStart(version, d));
+        for (int cut = 0; cut < name + 2; cut++) Assert.Null(EtwNetworkTrace.ParseProcessStart(version, d.AsSpan(0, cut)));
+    }
+
+    [Fact]
+    public void A_program_that_has_already_ended_keeps_its_name()
+    {
+        const int gone = 0x7FFF_FFF0; // No process has this number, as after its end.
+        using var e = Engine();
+        e.OnFlow(new FlowEvent(FlowEventKind.Received, new FlowKey(TransportProtocol.Tcp, gone, FlowKey.V4([10, 0, 0, 5]), 50001, FlowKey.V4([1, 1, 1, 1]), 443), 500));
+        Assert.Contains(e.DrainUsage(), u => u is { App: "Unknown", Down: 500 });
+        e.OnProcessStart(new ProcessStartEvent(gone, @"C:\Tools\quick.exe"));
+        e.OnFlow(new FlowEvent(FlowEventKind.Received, new FlowKey(TransportProtocol.Tcp, gone, FlowKey.V4([10, 0, 0, 5]), 50002, FlowKey.V4([1, 1, 1, 1]), 443), 700));
+        Assert.Contains(e.DrainUsage(), u => u is { App: @"C:\Tools\quick.exe", Down: 700 });
+    }
+
     [Fact]
     public async Task New_applications_are_announced_once_after_learning()
     {
@@ -226,10 +251,12 @@ public class VpnTests
         readonly Random _r = new(seed);
         readonly System.Threading.Channels.Channel<byte[]> _q = System.Threading.Channels.Channel.CreateUnbounded<byte[]>();
         public int Invalid;
+        public long Payload;
         public void Write(ReadOnlySpan<byte> packet)
         {
             lock (_r)
             {
+                if (IpPacket.TryParse(packet.ToArray(), out var sent)) Payload += sent.TcpPayload.Length;
                 double x = _r.NextDouble();
                 if (x < loss) return;
                 _q.Writer.TryWrite(packet.ToArray());
@@ -270,6 +297,25 @@ public class VpnTests
         Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(a)), Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(await ra)));
         Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(b)), Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(await rb)));
         Assert.Equal(0, toServer.Invalid + toClient.Invalid);
+    }
+
+    [Fact]
+    public async Task Tcp_flow_sends_nothing_twice_on_a_good_line()
+    {
+        // The start number is random and the mistake this guards against showed up for half of them.
+        for (int i = 0; i < 12; i++)
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            BadLine toServer = new(1, 0), toClient = new(2, 0);
+            using TcpFlow client = new(toServer, 1, 1000, 2, 443), server = new(toClient, 2, 443, 1, 1000);
+            _ = toServer.DeliverTo(server, cts.Token); _ = toClient.DeliverTo(client, cts.Token);
+            client.Connect();
+            await server.Established.WaitAsync(cts.Token);
+            await server.WriteAsync(new byte[300_000], cts.Token);
+            var buf = new byte[65536];
+            for (int got = 0; got < 300_000;) got += await client.ReadAsync(buf, cts.Token);
+            Assert.Equal(300_000, toClient.Payload);
+        }
     }
 
     [Fact]

@@ -31,6 +31,7 @@ public sealed class NexusCore(
     List<LanDevice> _devices = [];
     PrivacyMode _effective = PrivacyMode.Standard;
     bool _pendingMode, _firewallOk;
+    string? _pendingReason;
     string? _publicIp;
     bool? _internet;
     long _savedDown, _savedUp;
@@ -47,6 +48,11 @@ public sealed class NexusCore(
     public SiteMonitor Sites => sites;
     public IRepository Repository => repo;
     public event Action<DashboardSnapshot>? SnapshotReady;
+    /// <summary>Feature modules. Set once before the start, because they need this coordinator themselves.</summary>
+    public IReadOnlyList<IServiceModule> Modules { get; set; } = [];
+    /// <summary>Why the wanted mode is not active yet, for example because there is no network.</summary>
+    public string? PendingReason => _pendingMode ? _pendingReason : null;
+    public bool FirewallAvailable => _firewallOk;
 
     public void AddWatcher() => Interlocked.Increment(ref _watchers);
     public void RemoveWatcher() => Interlocked.Decrement(ref _watchers);
@@ -90,9 +96,11 @@ public sealed class NexusCore(
         sites.Load();
         NetworkChange.NetworkAddressChanged += (_, _) => _internet = null;
         monitor.Tick();
+        foreach (var m in Modules) await m.StartAsync(ct);
+        NotifyModules();
         _ready.TrySetResult();
 
-        _pendingMode = _settings.Mode != PrivacyMode.Standard || _routing.Count > 0 || _overrides.Any(o => o.ProfileId is not null);
+        _pendingMode = _settings.Mode != PrivacyMode.Standard || _settings.TrafficControl || _routing.Count > 0 || _overrides.Any(o => o.ProfileId is not null);
         if (_pendingMode) await TryPendingModeAsync(ct);
     }
 
@@ -132,6 +140,9 @@ public sealed class NexusCore(
                 monitor.Tick();
                 // The first minutes list what is already installed; alerts start afterwards.
                 if (monitor.Learning && (now - started > TimeSpan.FromMinutes(3) || repo.LoadAll<KnownApp>("app").Count > 20)) monitor.Learning = false;
+                foreach (var m in Modules)
+                    try { await m.TickAsync(now, ct); }
+                    catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Module {Module} failed", m.GetType().Name); }
                 if (now >= flush) { Flush(now); flush = now.AddSeconds(10); }
                 if (now >= slow)
                 {
@@ -191,8 +202,25 @@ public sealed class NexusCore(
             DownloadBps = monitor.DownloadBps, UploadBps = monitor.UploadBps, TotalDownloaded = monitor.TotalDownloaded, TotalUploaded = monitor.TotalUploaded,
             ActiveConnections = connections, ActiveApplications = applications, RetransmitPercent = monitor.RetransmitPercent, SitesUp = up, SitesTotal = known.Count,
             HealthScore = HealthScore.ForNetwork(_internet, d.AverageLatencyMs, monitor.RetransmitPercent, known.Count == 0 ? null : up * 100.0 / known.Count),
-            Capabilities = new Capabilities(monitor.HasEtw, _firewallOk, _firewallOk, identity.Elevated, monitor.EtwError),
+            Capabilities = new Capabilities(monitor.HasEtw, _firewallOk, _firewallOk, identity.Elevated, monitor.EtwError), Features = Features(),
         };
+    }
+
+    List<FeatureStatus> Features()
+    {
+        const string noFilter = "The filtering platform is not available.";
+        var t = tunnel.Status;
+        bool external = _settings.Mode is PrivacyMode.Tunnel or PrivacyMode.MaximumPrivacy;
+        List<FeatureStatus> all =
+        [
+            monitor.HasEtw ? new("monitor", FeatureState.Active) : new("monitor", FeatureState.Error, monitor.EtwError),
+            external && t.State != TunnelState.Up ? new("privacy", FeatureState.Error, PendingReason ?? t.Error)
+                : _settings.Mode == PrivacyMode.Standard ? new("privacy", FeatureState.Off) : new("privacy", FeatureState.Active),
+            _firewallOk ? new("apps", FeatureState.Active) : new("apps", FeatureState.Error, noFilter),
+            new("devices", FeatureState.Ready), new("tools", FeatureState.Ready), new("history", _settings.KeepConnectionHistory ? FeatureState.Active : FeatureState.Off),
+        ];
+        foreach (var m in Modules) all.AddRange(m.Features());
+        return all;
     }
 
     // ---- Privacy modes ---------------------------------------------------------------------------------------------
@@ -203,8 +231,8 @@ public sealed class NexusCore(
         if (external && (s.ActiveProfileId is null || profiles.Find(s.ActiveProfileId.Value) is null))
             throw new NexusException("This mode needs a real tunnel. Add a WireGuard or proxy profile under Local VPN and select it first.");
         var rules = _routing.Concat(_overrides.Where(o => o.ProfileId is not null).Select(o => new RoutingRule { Match = RouteMatch.Domain, Pattern = o.Host, Target = RouteTarget.Profile, ProfileId = o.ProfileId })).ToList();
-        if (!external && rules.Count == 0) return null;
-        return new TunnelPlan { ProfileId = external ? s.ActiveProfileId : null, Rules = rules, KillSwitch = external && (s.KillSwitch || s.Mode == PrivacyMode.MaximumPrivacy), AllowLan = s.KillSwitchAllowLan };
+        if (!external && rules.Count == 0 && !s.TrafficControl) return null;
+        return new TunnelPlan { Shape = s.TrafficControl, AnswerDns = external || rules.Count > 0, ProfileId = external ? s.ActiveProfileId : null, Rules = rules, KillSwitch = external && (s.KillSwitch || s.Mode == PrivacyMode.MaximumPrivacy), AllowLan = s.KillSwitchAllowLan };
     }
 
     /// <summary>Moves the system to the state described by the settings, or back to the previous state when any step fails.</summary>
@@ -224,7 +252,7 @@ public sealed class NexusCore(
                 dns.Configure(next);
                 dns.ResetConnections();
                 // Domain routing relies on NEXUS seeing DNS answers, so smart routing uses the proxy as well.
-                if (next.Mode == PrivacyMode.Standard && plan is null) StopDns();
+                if (next.Mode == PrivacyMode.Standard && plan is not { AnswerDns: true }) StopDns();
                 else { dns.Start(); await dns.EnableSystemAsync(ct); }
                 firewall.SetDnsLeakGuard(next.Mode == PrivacyMode.MaximumPrivacy ? identity.ExePath : null);
                 _effective = next.Mode;
@@ -238,7 +266,7 @@ public sealed class NexusCore(
         finally { _mode.Release(); }
     }
 
-    static bool SamePlan(TunnelPlan? a, TunnelPlan b) => a is not null && a.ProfileId == b.ProfileId && a.KillSwitch == b.KillSwitch && a.AllowLan == b.AllowLan &&
+    static bool SamePlan(TunnelPlan? a, TunnelPlan b) => a is not null && a.ProfileId == b.ProfileId && a.KillSwitch == b.KillSwitch && a.AllowLan == b.AllowLan && a.Shape == b.Shape && a.AnswerDns == b.AnswerDns &&
         a.Rules.Select(r => (r.Match, r.Pattern, r.Target, r.ProfileId)).SequenceEqual(b.Rules.Select(r => (r.Match, r.Pattern, r.Target, r.ProfileId)));
 
     void StopDns()
@@ -259,8 +287,8 @@ public sealed class NexusCore(
 
     async Task TryPendingModeAsync(CancellationToken ct)
     {
-        try { await ApplyModeAsync(_settings, ct); _pendingMode = false; log.LogInformation("Privacy mode {Mode} is active", _settings.Mode); }
-        catch (NexusException e) { log.LogWarning("Privacy mode {Mode} not active yet: {Reason}", _settings.Mode, e.Message); }
+        try { await ApplyModeAsync(_settings, ct); _pendingMode = false; _pendingReason = null; log.LogInformation("Privacy mode {Mode} is active", _settings.Mode); }
+        catch (NexusException e) { _pendingReason = e.Message; log.LogWarning("Privacy mode {Mode} not active yet: {Reason}", _settings.Mode, e.Message); }
     }
 
     public async Task SetModeAsync(PrivacyMode mode, CancellationToken ct)
@@ -281,7 +309,8 @@ public sealed class NexusCore(
         try { await ResetNetworkAsync(); firewall.ReleaseKillSwitch(); }
         finally { _mode.Release(); }
         _pendingMode = false;
-        SaveSettings(_settings with { Mode = PrivacyMode.Standard });
+        SaveSettings(_settings with { Mode = PrivacyMode.Standard, TrafficControl = false, VpnOnlyApps = [] });
+        NotifyModules();
         foreach (var o in _overrides.ToList()) repo.Delete("override", o.Host);
         foreach (var r in _routing.ToList()) repo.Delete("routing", r.Id.ToString());
         (_overrides, _routing) = ([], []);
@@ -301,12 +330,29 @@ public sealed class NexusCore(
         else if (s.FirewallPolicy != old.FirewallPolicy) throw new NexusException(firewall.Status.Error ?? "The firewall is not available.");
         SaveSettings(s);
         repo.AddAudit("Settings", "Settings changed");
-        if (_effective != PrivacyMode.Standard || tunnel.IsActive) await ApplyModeAsync(s, ct); else dns.Configure(s);
+        if (_effective != PrivacyMode.Standard || tunnel.IsActive || s.TrafficControl)
+        {
+            try { await ApplyModeAsync(s, ct); }
+            catch (NexusException e) when (_pendingMode && s.TrafficControl == old.TrafficControl) { _pendingReason = e.Message; } // Already waiting, for example for a network.
+            catch (Exception) when (s.TrafficControl && !old.TrafficControl)
+            {
+                // The switch goes back, so that it never shows "on" while nothing is enforced.
+                SaveSettings(s with { TrafficControl = false });
+                _pendingMode = s.Mode != PrivacyMode.Standard || _routing.Count > 0;
+                throw;
+            }
+        }
+        else dns.Configure(s);
+        NotifyModules();
         if (!s.ShowPublicIp) _publicIp = null; else if (!old.ShowPublicIp) _ = RefreshPublicIpAsync();
     }
 
+    void NotifyModules() { foreach (var m in Modules) try { m.OnTunnelChanged(); } catch (Exception e) { log.LogError(e, "Module {Module} failed", m.GetType().Name); } }
+
     void OnTunnelChanged()
     {
+        monitor.SetCarriers(tunnel.EngineRunning ? Environment.ProcessId : null, tunnel.CarrierEndpoints);
+        NotifyModules();
         dns.ResetConnections();
         if (_settings.ShowPublicIp || tunnel.Status.Nature is TunnelNature.ExternalProxy or TunnelNature.ExternalWireGuard) _ = RefreshPublicIpAsync();
         else _publicIp = null;
@@ -360,7 +406,7 @@ public sealed class NexusCore(
         var before = _routing;
         _routing = [.. before.Where(x => x.Id != r.Id && !(x.Match == r.Match && x.Pattern.Equals(r.Pattern, StringComparison.OrdinalIgnoreCase))), r];
         try { await ApplyModeAsync(_settings, ct); }
-        catch { _routing = before; _pendingMode = _settings.Mode != PrivacyMode.Standard || before.Count > 0; throw; }
+        catch { _routing = before; _pendingMode = _settings.Mode != PrivacyMode.Standard || _settings.TrafficControl || before.Count > 0; throw; }
         foreach (var x in before.Except(_routing)) repo.Delete("routing", x.Id.ToString());
         repo.Upsert("routing", r.Id.ToString(), r);
         repo.AddAudit("Routing rule", $"{r.Pattern} → {r.Target}");
@@ -485,7 +531,7 @@ public sealed class NexusCore(
         var before = _overrides;
         PutOverride(new SiteOverride { Host = host, ProfileId = profile.Id, RouteName = profile.Name, CreatedAt = time.GetUtcNow(), Reason = reason });
         try { await ApplyModeAsync(_settings, ct); }
-        catch { _overrides = before; repo.Delete("override", host); ApplyOverrides(); _pendingMode = _settings.Mode != PrivacyMode.Standard; throw; }
+        catch { _overrides = before; repo.Delete("override", host); ApplyOverrides(); _pendingMode = _settings.Mode != PrivacyMode.Standard || _settings.TrafficControl; throw; }
         repo.AddAudit("Website route", $"{host} → {profile.Name}");
     }
 
@@ -523,6 +569,7 @@ public sealed class NexusCore(
         await _mode.WaitAsync();
         try { await ResetNetworkAsync(); }
         finally { _mode.Release(); }
+        foreach (var m in Modules) try { m.Stop(); } catch (Exception e) { log.LogError(e, "Module {Module} did not stop cleanly", m.GetType().Name); }
         try { Flush(time.GetUtcNow()); } catch (Exception e) { log.LogError(e, "Final flush failed"); }
         monitor.Dispose();
         firewall.Dispose();

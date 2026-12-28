@@ -16,7 +16,7 @@ Closing the window keeps NEXUS in the tray, so that alerts still arrive. Choose 
 
 ## Privacy modes
 
-Choose a mode under **Local VPN**.
+Choose a mode under **Privacy & VPN → Local VPN**.
 
 | Mode | What changes | What you need |
 |---|---|---|
@@ -41,7 +41,7 @@ It blocks everything outside the tunnel, also while NEXUS reconnects. If the NEX
 
 ## A website does not open
 
-1. Open **Smart Connectivity**, enter the address and choose **Fix Connection**.
+1. Open **Diagnostics & Tools → Smart Connectivity**, enter the address and choose **Fix Connection**.
 2. Read the result. NEXUS says which step failed and what it tried.
 
 | Cause shown | What helps |
@@ -56,14 +56,63 @@ NEXUS checks every change and undoes it if it does not help. Active changes are 
 
 ## Firewall
 
+Everything here is under **Application Control**.
+
 - **Applications → Block** stops one program. **Pause** blocks it for a while.
 - **Firewall → New rule** combines program, address, port and protocol. Fill in minutes for a temporary rule, or two times for a daily one.
 - A domain rule stands alone. It works through NEXUS DNS, so it needs Private DNS or a tunnel mode.
 - **Switch policy** changes to allowlist mode, where only listed programs can connect.
+- **VPN-only** lists programs that may connect only through a tunnel. Without a tunnel they are blocked.
+
+## Limit speed
+
+1. Open **Traffic Management** and choose **Turn on**. Open downloads and calls are cut once.
+2. Under **New rule**, choose the program, enter the speed in Mbit/s and choose **Save rule**.
+
+8 Mbit/s is 1 MB per second. Choose a folder for programs such as Discord, whose file moves with every update. **Full speed for 15 min** lifts the limit for a while.
+
+To let one program go first, give it **High priority** and enter the speed of your line at the bottom of the page. Priorities do nothing without it.
+
+Limits work for this PC only, not for other devices at home.
+
+## Data usage and allowances
+
+**Data Usage** shows what each program used per day, week or month. Select a program to see only its chart.
+
+Under **New allowance** you set how much may be used. NEXUS warns you at 50, 80, 90 and 100 percent, and then does what you chose:
+
+| At the limit | Effect |
+|---|---|
+| Only tell me | One notification |
+| Slow down | Limits the speed. Traffic Management must be on. |
+| Block internet | Blocks the internet, but not the local network, until the period ends |
+
+**Allow 1 more hour** opens a used-up allowance for a while. Your provider's figure is usually a few percent higher, so set the allowance a little below your real one.
+
+## See what Chrome requests
+
+**Network Monitor → Chrome Requests** lists every request of your Chrome: its address, the kind of site, the country, the server address and who runs that network. Choose a site on the left to see only what that site loads, and filter by country or kind.
+
+Turn it on once:
+
+1. Choose **Turn on**.
+2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+3. Choose **Load unpacked** and select the folder that NEXUS shows.
+4. Open or reload a page.
+
+What to know:
+
+- **Only you see the list.** It stays in the memory of the NEXUS window. Other accounts on the PC cannot read it, and closing NEXUS forgets it.
+- **HTTPS is not decrypted.** The extension reports addresses only. It drops everything after "?", and it never reads passwords, cookies or page content. It does not run in incognito windows.
+- **The country is an estimate.** It says where the answering server probably is. Large networks such as Cloudflare answer from the nearest of many places.
+- **The kind of site** comes from a short list inside NEXUS. Other sites show "Unclassified".
+- Chrome does not report its own requests or those of other extensions. Their connections are on the **Network Monitor** tab, which also shows country and network owner for every program.
+
+The line above the list says who else can see these requests at the moment. Only a VPN server outside your network hides the sites from your internet provider.
 
 ## Data
 
-Everything is stored in `C:\ProgramData\NEXUS`. Passwords and private keys are encrypted with Windows DPAPI. History is kept for 14 days unless you change it in Settings.
+Everything except the Chrome list is stored in `C:\ProgramData\NEXUS`. Passwords and private keys are encrypted with Windows DPAPI. History is kept for 14 days unless you change it in Settings.
 
 NEXUS contacts these servers:
 
@@ -82,6 +131,8 @@ NEXUS contacts these servers:
 | No internet after a crash | Restart the PC or start the service. It restores the settings by itself. By hand, as administrator: `"C:\Program Files\NEXUS\Nexus.Service.exe" --restore` |
 | Everything should be as before | **Settings → Restore original network settings** |
 | "The local DNS proxy could not start on port 53" | Another program uses that port, for example a DNS server or Docker |
+| Speed drops to about half with Traffic Management, routing rules or a proxy | Another speed limiter such as NetLimiter counts the traffic twice. Use only one of the two |
+| Chrome Requests stays empty | Check that the extension is on in `chrome://extensions` and that NEXUS is open, then reload the page |
 | Private DNS is on, but a browser ignores domain rules | Turn off secure DNS in the browser, so that it uses Windows DNS |
 
 Logs are in `C:\ProgramData\NEXUS\logs`.

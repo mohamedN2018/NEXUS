@@ -9,7 +9,7 @@ using Nexus.Domain;
 
 namespace Nexus.App;
 
-public sealed record UiPrefs(bool Arabic, bool Light)
+public sealed record UiPrefs(bool Arabic, bool Light, bool Browser = false)
 {
     static string File => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NEXUS", "ui.json");
     public static UiPrefs Load()
@@ -30,25 +30,59 @@ static class Startup
     }
 }
 
+/// <summary>One entry of the navigation. Several pages in it are shown as tabs.</summary>
+public sealed partial class SectionVm(string title, string glyph, string feature, params PageVm[] pages) : ObservableObject
+{
+    public string Title { get; } = Loc.T(title);
+    public string Glyph { get; } = glyph;
+    public string Feature { get; } = feature;
+    public IReadOnlyList<PageVm> Pages { get; } = pages;
+    public bool HasTabs => Pages.Count > 1;
+    public PageVm Page { get; set; } = pages[0];
+    /// <summary>Reported by the service. Null while it is not connected.</summary>
+    [ObservableProperty] FeatureStatus? _status;
+}
+
 public sealed partial class ShellVm : ObservableObject
 {
     readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
-    bool _loading;
+    bool _loading, _again;
 
     public NexusClient Client { get; }
+    public BrowserRecorder Browser { get; }
     public UiPrefs Prefs { get; private set; }
+    /// <summary>Every page in a fixed order. "--page" uses the position, so new pages go to the end.</summary>
     public IReadOnlyList<PageVm> Pages { get; }
+    public IReadOnlyList<SectionVm> Sections { get; }
     public bool LanConfirmed { get; set; }
     public event Action? LookChanged;
     [ObservableProperty] PageVm _current;
+    [ObservableProperty] SectionVm _section;
     [ObservableProperty] bool _connected;
     [ObservableProperty] DashboardSnapshot? _snap;
 
-    public ShellVm(NexusClient client, UiPrefs prefs, int page)
+    public ShellVm(NexusClient client, BrowserRecorder browser, UiPrefs prefs, int page)
     {
-        (Client, Prefs) = (client, prefs);
-        Pages = [new DashboardVm(this), new MonitorVm(this), new AppsVm(this), new SitesVm(this), new SmartVm(this), new VpnVm(this), new DnsVm(this), new FirewallVm(this), new LanVm(this), new HistoryVm(this), new SettingsVm(this)];
+        (Client, Browser, Prefs) = (client, browser, prefs);
+        PageVm dash = new DashboardVm(this), monitor = new MonitorVm(this), apps = new AppsVm(this), sites = new SitesVm(this), smart = new SmartVm(this), vpn = new VpnVm(this), dns = new DnsVm(this), firewall = new FirewallVm(this),
+            lan = new LanVm(this), history = new HistoryVm(this), settings = new SettingsVm(this), usage = new UsageVm(this), traffic = new TrafficVm(this), vpnOnly = new VpnOnlyVm(this), requests = new BrowserVm(this);
+        Pages = [dash, monitor, apps, sites, smart, vpn, dns, firewall, lan, history, settings, usage, traffic, vpnOnly, requests];
+        Sections =
+        [
+            new SectionVm("Overview", "\uE80F", "overview", dash),
+            new SectionVm("Network Monitor", "\uE9D9", "monitor", monitor, requests),
+            new SectionVm("Privacy & VPN", "\uE705", "privacy", vpn, dns),
+            new SectionVm("Traffic Management", "\uEC4A", "traffic", traffic),
+            new SectionVm("Data Usage", "\uE9F9", "usage", usage),
+            new SectionVm("Application Control", "\uE71D", "apps", apps, firewall, vpnOnly),
+            new SectionVm("Device Manager", "\uE968", "devices", lan),
+            new SectionVm("Diagnostics & Tools", "\uE90F", "tools", sites, smart),
+            new SectionVm("Reports & History", "\uE81C", "history", history),
+            new SectionVm("Settings", "\uE713", "settings", settings),
+        ];
         _current = Pages[Math.Clamp(page, 0, Pages.Count - 1)];
+        _section = Sections.First(x => x.Pages.Contains(_current));
+        _section.Page = _current;
         _connected = client.Connected;
         client.ConnectionChanged += OnConnection;
         client.Snapshot += OnSnapshot;
@@ -56,9 +90,23 @@ public sealed partial class ShellVm : ObservableObject
         if (_connected) _ = Guard(Current.LoadAsync);
     }
 
-    void OnConnection(bool c) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => { Connected = c; if (!c) Snap = null; else _ = Guard(Current.LoadAsync); });
-    void OnSnapshot(DashboardSnapshot s) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => Snap = s);
-    partial void OnCurrentChanged(PageVm value) => _ = Guard(value.LoadAsync);
+    void OnConnection(bool c) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => { Connected = c; if (!c) { Snap = null; foreach (var x in Sections) x.Status = null; } else _ = Guard(Current.LoadAsync); });
+    void OnSnapshot(DashboardSnapshot s) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+    {
+        Snap = s;
+        foreach (var x in Sections) x.Status = s.Features.FirstOrDefault(f => f.Id == x.Feature);
+    });
+    partial void OnCurrentChanged(PageVm value)
+    {
+        // A list box without a selection sends null while its items change.
+        if (value is null) return;
+        var section = Sections.First(x => x.Pages.Contains(value));
+        section.Page = value;
+        Section = section;
+        _again = _loading; // The page that is still loading must not keep the new one empty.
+        _ = Guard(value.LoadAsync);
+    }
+    partial void OnSectionChanged(SectionVm value) { if (value is not null && !value.Pages.Contains(Current)) Current = value.Page; }
 
     /// <summary>Data is requested only while the window is visible.</summary>
     public bool Visible { set { if (value) { _timer.Start(); if (Connected) _ = Guard(Current.LoadAsync); } else _timer.Stop(); } }
@@ -70,10 +118,12 @@ public sealed partial class ShellVm : ObservableObject
         try { await f(); }
         catch (NexusException e) { Current.Error = e.Message; }
         finally { _loading = false; }
+        if (_again) { _again = false; await Guard(Current.LoadAsync); }
     }
 
     public void OpenFix(string host) { var p = Pages.OfType<SmartVm>().First(); p.Host = host; Current = p; p.FixCommand.Execute(null); }
-    public void SetLook(bool arabic, bool light) { Prefs = new UiPrefs(arabic, light); Prefs.Save(); LookChanged?.Invoke(); }
-    [RelayCommand] void Go(PageVm p) => Current = p;
+    public void LimitProgram(string path) { var p = Pages.OfType<TrafficVm>().First(); p.Prefill(path); Current = p; }
+    public void SetLook(bool arabic, bool light) { Prefs = Prefs with { Arabic = arabic, Light = light }; Prefs.Save(); LookChanged?.Invoke(); }
+    public void SetBrowser(bool on) { Prefs = Prefs with { Browser = on }; Prefs.Save(); }
     public void Detach() { _timer.Stop(); Client.ConnectionChanged -= OnConnection; Client.Snapshot -= OnSnapshot; }
 }

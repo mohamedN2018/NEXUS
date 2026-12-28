@@ -60,9 +60,9 @@ public sealed class DnsService(ISystemDns system, IEgress egress, DomainMap doma
         _stop = new CancellationTokenSource();
         try
         {
-            // A random UDP port can be reserved for TCP; only tests use port 0.
+            // Windows reserves whole port ranges, for example for Docker, so a free TCP port can be closed for UDP. Only tests use port 0.
             for (int i = 0; Endpoint is null; i++)
-                try { Endpoint = Listen(IPAddress.Loopback, port); }
+                try { Endpoint = Listen(IPAddress.Loopback, i == 0 ? port : Random.Shared.Next(20_000, 48_000)); }
                 catch (SocketException) when (port == 0 && i < 20) { }
             _v6 = false;
             if (Socket.OSSupportsIPv6)

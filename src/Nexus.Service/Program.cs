@@ -32,7 +32,9 @@ if (args.Contains("--install"))
 if (args.Contains("--restore") || args.Contains("--uninstall"))
 {
     if (args.Contains("--uninstall")) ServiceInstaller.Uninstall();
-    EtwNetworkTrace.StopSession();
+    // With another data folder but no pipe name, the trace cannot be known; the installed service may own the default one.
+    if (Option("--pipe") is { } other) EtwNetworkTrace.StopSession(EtwNetworkTrace.SessionFor(other));
+    else if (Option("--data") is null) EtwNetworkTrace.StopSession();
     var p = new AppPaths(Option("--data"));
     var journal = new NetworkJournal(p.Journal);
     using var logs = new FileLoggerProvider(p.Logs);
@@ -74,7 +76,7 @@ s.AddSingleton<IFirewallEngine>(p => p.GetRequiredService<FirewallEngine>());
 s.AddSingleton(p => new TunnelManager(p.GetRequiredService<IProfileSource>(), p.GetRequiredService<IFirewallEngine>(), p.GetRequiredService<INetworkJournal>(), p.GetRequiredService<INotifier>(), TimeProvider.System, exe, p.GetRequiredService<ILogger<TunnelManager>>()));
 s.AddSingleton<IEgress>(p => p.GetRequiredService<TunnelManager>());
 s.AddSingleton<IRouteConnector>(p => p.GetRequiredService<TunnelManager>());
-s.AddSingleton<MonitoringEngine>();
+s.AddSingleton(p => new MonitoringEngine(p.GetRequiredService<DomainMap>(), p.GetRequiredService<INotifier>(), TimeProvider.System, p.GetRequiredService<ILogger<MonitoringEngine>>()) { TraceSession = EtwNetworkTrace.SessionFor(Option("--pipe") ?? IpcProtocol.PipeName) });
 s.AddSingleton<LanScanner>();
 s.AddSingleton<DnsService>();
 s.AddSingleton<IDnsService>(p => p.GetRequiredService<DnsService>());
@@ -83,6 +85,10 @@ s.AddSingleton<ConnectionFixer>();
 s.AddSingleton<SiteMonitor>();
 s.AddSingleton<NexusCore>();
 s.AddSingleton<IpcServer>();
+s.AddSingleton<TrafficModule>();
+s.AddSingleton<IServiceModule>(p => p.GetRequiredService<TrafficModule>());
+s.AddSingleton<UsageModule>();
+s.AddSingleton<IServiceModule>(p => p.GetRequiredService<UsageModule>());
 s.AddHostedService<Worker>();
 s.Configure<HostOptions>(o => { o.ShutdownTimeout = TimeSpan.FromSeconds(20); o.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.StopHost; });
 var host = builder.Build();
@@ -91,13 +97,14 @@ return Environment.ExitCode;
 
 namespace Nexus.Service
 {
-    sealed class Worker(NexusCore core, ISiteProber prober, IpcServer ipc, ILogger<Worker> log) : BackgroundService
+    sealed class Worker(NexusCore core, IEnumerable<IServiceModule> modules, ISiteProber prober, IpcServer ipc, ILogger<Worker> log) : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken ct)
         {
             try
             {
                 core.Prober = prober;
+                core.Modules = [.. modules];
                 // The UI must be able to connect even when starting a tunnel takes a while.
                 var server = ipc.RunAsync(ct);
                 await core.StartAsync(ct);

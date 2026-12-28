@@ -5,6 +5,8 @@
     <PackageReference Include="xunit" Version="2.9.*" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.*" />
     <ProjectReference Include="..\..\src\Nexus.Service\Nexus.Service.csproj" />
+    <ProjectReference Include="..\..\src\Nexus.Engine.Browser\Nexus.Engine.Browser.csproj" />
+    <ProjectReference Include="..\..\src\Nexus.BrowserBridge\Nexus.BrowserBridge.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

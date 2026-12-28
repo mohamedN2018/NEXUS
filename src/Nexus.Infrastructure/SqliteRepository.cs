@@ -8,7 +8,7 @@ namespace Nexus.Infrastructure;
 /// <summary>One serialized connection in WAL mode. Every value is passed as a parameter.</summary>
 public sealed class SqliteRepository : IRepository, IDisposable
 {
-    const int SchemaVersion = 1;
+    const int SchemaVersion = 2;
     readonly SqliteConnection _db;
     readonly object _gate = new();
 
@@ -20,7 +20,7 @@ public sealed class SqliteRepository : IRepository, IDisposable
         long version = Scalar("PRAGMA user_version");
         if (version > SchemaVersion) throw new InvalidOperationException($"Database version {version} was created by a newer NEXUS.");
         if (version < 1)
-            Exec($"""
+            Exec("""
                 BEGIN;
                 CREATE TABLE document(kind TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY(kind,id)) WITHOUT ROWID;
                 CREATE TABLE secret(id TEXT PRIMARY KEY, cipher BLOB NOT NULL) WITHOUT ROWID;
@@ -35,9 +35,26 @@ public sealed class SqliteRepository : IRepository, IDisposable
                 CREATE TABLE notification(at INTEGER NOT NULL, json TEXT NOT NULL);
                 CREATE TABLE audit(at INTEGER NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL);
                 CREATE TABLE usage(hour INTEGER PRIMARY KEY, down INTEGER NOT NULL, up INTEGER NOT NULL);
-                PRAGMA user_version={SchemaVersion};
+                PRAGMA user_version=1;
                 COMMIT;
                 """);
+        else if (version < SchemaVersion) Backup(path, version);
+        // Upgrades only add tables, so the data of an older version stays readable as it is.
+        if (version < 2)
+            Exec("""
+                BEGIN;
+                CREATE TABLE app_usage(hour INTEGER NOT NULL, app TEXT NOT NULL, down INTEGER NOT NULL, up INTEGER NOT NULL, PRIMARY KEY(hour, app)) WITHOUT ROWID;
+                CREATE TABLE record(at INTEGER NOT NULL, kind TEXT NOT NULL, json TEXT NOT NULL);
+                CREATE INDEX ix_record ON record(kind, at);
+                PRAGMA user_version=2;
+                COMMIT;
+                """);
+    }
+
+    void Backup(string path, long version)
+    {
+        var file = $"{path}.v{version}.bak";
+        if (!File.Exists(file)) Exec("VACUUM INTO $f", ("$f", file));
     }
 
     static string J<T>(T v) => JsonSerializer.Serialize(v, IpcProtocol.Json);
@@ -130,13 +147,26 @@ public sealed class SqliteRepository : IRepository, IDisposable
     public IReadOnlyList<UsageBucket> QueryUsage(DateTimeOffset since) =>
         Query("SELECT hour,down,up FROM usage WHERE hour>=$s ORDER BY hour", r => new UsageBucket(DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(0)), r.GetInt64(1), r.GetInt64(2)), ("$s", Ms(since)));
 
+    public void AddAppUsage(DateTimeOffset hour, IReadOnlyList<AppUsage> items) =>
+        Batch("INSERT INTO app_usage VALUES($h,$a,$d,$u) ON CONFLICT(hour,app) DO UPDATE SET down=down+$d, up=up+$u", items, i => [("$h", Ms(hour)), ("$a", i.App), ("$d", i.Down), ("$u", i.Up)]);
+    public IReadOnlyList<AppUsage> QueryAppUsage(DateTimeOffset since, DateTimeOffset until) =>
+        Query("SELECT app,SUM(down),SUM(up) FROM app_usage WHERE hour>=$s AND hour<$e GROUP BY app ORDER BY SUM(down)+SUM(up) DESC", r => new AppUsage(r.GetString(0), r.GetInt64(1), r.GetInt64(2)), ("$s", Ms(since)), ("$e", Ms(until)));
+    public IReadOnlyList<UsageBucket> QueryAppUsageByHour(DateTimeOffset since, DateTimeOffset until, string? app) =>
+        Query("SELECT hour,SUM(down),SUM(up) FROM app_usage WHERE hour>=$s AND hour<$e AND ($a IS NULL OR app=$a COLLATE NOCASE) GROUP BY hour ORDER BY hour", r => new UsageBucket(DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(0)), r.GetInt64(1), r.GetInt64(2)), ("$s", Ms(since)), ("$e", Ms(until)), ("$a", app));
+
+    public DateTimeOffset? FirstAppUsage() => Query("SELECT MIN(hour) FROM app_usage", r => r.IsDBNull(0) ? (DateTimeOffset?)null : DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(0))).FirstOrDefault();
+
+    public void AddRecord<T>(string kind, DateTimeOffset at, T value) => Exec("INSERT INTO record VALUES($t,$k,$j)", ("$t", Ms(at)), ("$k", kind), ("$j", J(value)));
+    public IReadOnlyList<T> QueryRecords<T>(string kind, DateTimeOffset since, int limit) =>
+        Query("SELECT json FROM record WHERE kind=$k AND at>=$s ORDER BY at DESC, rowid DESC LIMIT $n", r => P<T>(r.GetString(0)), ("$k", kind), ("$s", Ms(since)), ("$n", Cap(limit)));
+
     /// <summary>Bounds history by age and by row count, so a busy machine cannot grow the file without limit.</summary>
     public void Trim(int days)
     {
         long cut = Ms(DateTimeOffset.UtcNow.AddDays(-days));
-        foreach (var (table, rows) in new[] { ("connection", 200_000), ("dns", 200_000), ("blocked", 50_000), ("site_check", 100_000), ("notification", 5_000), ("audit", 5_000) })
+        foreach (var (table, rows) in new[] { ("connection", 200_000), ("dns", 200_000), ("blocked", 50_000), ("site_check", 100_000), ("notification", 5_000), ("audit", 5_000), ("record", 100_000) })
             Exec($"DELETE FROM {table} WHERE at<$c OR rowid <= (SELECT MAX(rowid) FROM {table}) - {rows}", ("$c", cut));
-        Exec("DELETE FROM usage WHERE hour<$c", ("$c", Ms(DateTimeOffset.UtcNow.AddDays(-366))));
+        foreach (var table in new[] { "usage", "app_usage" }) Exec($"DELETE FROM {table} WHERE hour<$c", ("$c", Ms(DateTimeOffset.UtcNow.AddDays(-366))));
     }
 
     public void Dispose() { lock (_gate) _db.Dispose(); }

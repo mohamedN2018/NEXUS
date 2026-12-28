@@ -14,6 +14,11 @@ using Nexus.Domain;
 using Nexus.Engine.Vpn;
 using Nexus.Tests;
 
+if (args is ["--probe", var kind, var host, var portText, var seconds]) 
+{
+    try { return await Probe.Run(kind, host, int.Parse(portText), int.Parse(seconds)); }
+    catch (Exception e) when (e is IOException or SocketException) { Console.Write(e.Message); return 4; }
+}
 if (!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)) { Console.Error.WriteLine("Run as administrator."); return 2; }
 string outDir = Path.GetFullPath(args[0]);
 string filter = args.Length > 1 ? args[1] : "";
@@ -43,7 +48,7 @@ async Task Test(string name, Func<Svc, Task> body)
     finally
     {
         svc.Dispose();
-        Svc.Run(service, "--restore", "--data", data);
+        Svc.Run(service, "--restore", "--data", data, "--pipe", svc.Pipe);
         await Task.Delay(300);
         var now = NetState.Read();
         if (now != before) { failed++; Say($"FAIL {name}: network not restored\n  before {before}\n  after  {now}"); }
@@ -79,10 +84,12 @@ await Test("monitoring", async s =>
     var r = Curl("https://speed.cloudflare.com/__down?bytes=2000000", "-m", "60");
     Say($"    curl: {r}");
     Check(r.Out.StartsWith("200 2000000", StringComparison.Ordinal), "2 MB downloaded");
+    var quick = Curl("https://speed.cloudflare.com/__down?bytes=20000", "-m", "20"); // Over long before Windows reports its traffic.
+    Check(quick.Out.StartsWith("200 20000", StringComparison.Ordinal), "a short download works");
     AppTraffic? a = null;
-    await Eventually(async () => (a = (await s.Get<List<AppTraffic>>("apps")).FirstOrDefault(x => x.ExecutablePath?.Equals(curl, StringComparison.OrdinalIgnoreCase) == true))?.BytesReceived > 2_000_000, "curl traffic counted");
+    await Eventually(async () => (a = (await s.Get<List<AppTraffic>>("apps")).FirstOrDefault(x => x.ExecutablePath?.Equals(curl, StringComparison.OrdinalIgnoreCase) == true))?.BytesReceived > 2_020_000, "curl traffic counted, also for a program that ends at once");
     Say($"    counted received {a!.BytesReceived}, sent {a.BytesSent}");
-    Check(a.BytesReceived is > 2_000_000 and < 2_160_000, "count within 8% of the real size");
+    Check(a.BytesReceived is > 2_020_000 and < 2_190_000, "count within 8% of the real size");
     await Eventually(async () => (await s.Get<List<ConnectionInfo>>("history.connections", new HistoryQuery("speed.cloudflare.com"))).Any(c => c.BytesReceived > 1_950_000), "connection stored with its domain name", 40);
 });
 
@@ -139,7 +146,7 @@ await Test("dns crash recovery", async s =>
     await s.Do("mode.set", new SetModeRequest(PrivacyMode.PrivateDns), 60);
     s.Kill();
     Check(NetState.Read().Dns.Contains("127.0.0.1", StringComparison.Ordinal), "after a crash Windows still points at the dead proxy (the problem exists)");
-    var r = Svc.Run(service, "--restore", "--data", s.Data);
+    var r = Svc.Run(service, "--restore", "--data", s.Data, "--pipe", s.Pipe);
     Check(r.Code == 0 && NetState.Read() == before, "--restore repairs it");
     await s.StartAsync();
     await Eventually(async () => (await s.Get<DashboardSnapshot>("snapshot")).Mode == PrivacyMode.PrivateDns, "the restarted service turns Private DNS on again", 30);
@@ -211,9 +218,162 @@ await Test("socks tunnel and kill switch", async s =>
         await Eventually(() => Task.FromResult(Curl(Ip2).Code == 0), "traffic flows after the reconnect");
         s.Kill();
         await Eventually(() => Task.FromResult(Curl(Ip1, "--interface", PhysicalIp()).Code == 0), "killed service: kill switch is gone, the PC is not locked out");
-        Svc.Run(service, "--restore", "--data", s.Data);
+        Svc.Run(service, "--restore", "--data", s.Data, "--pipe", s.Pipe);
     }
     finally { proxy.Dispose(); }
+});
+
+await Test("speed limits", async s =>
+{
+    await Consent(s);
+    const string Down = "https://speed.cloudflare.com/__down?bytes=", Up = "https://speed.cloudflare.com/__up";
+    static double Mbit(string curlOut) => double.Parse(curlOut.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture) * 8 / 1e6;
+    var free = Curl(Down + "3000000", "-m", "60");
+    double line = Mbit(free.Out);
+    Say($"    without NEXUS: {line:0.0} Mbit/s");
+    Check(free.Code == 0 && line > 1.6, "the line is fast enough for this test");
+    var rule = new TrafficPolicy { Name = "curl", Path = curl, DownBps = 1_000_000, UpBps = 1_000_000 };
+    await s.Do("traffic.save", rule);
+    await s.Do("traffic.enable", new EnableRequest(true), 60);
+    var snap = await s.Get<DashboardSnapshot>("snapshot");
+    Check(snap.Tunnel is { State: TunnelState.Up, Nature: TunnelNature.LocalInterception }, "engine is up and calls itself local, not a VPN");
+    Check(NetState.Read().Dns == before.Dns, "Windows DNS settings are untouched");
+    var slow = Curl(Down + "700000", "-m", "60");
+    Say($"    download with a 1 Mbit/s limit: {Mbit(slow.Out):0.00} Mbit/s");
+    Check(slow.Code == 0 && Mbit(slow.Out) is > 0.7 and < 1.1, "download limit is exact");
+    var t = await s.Get<TrafficStatus>("traffic");
+    Check(t.Policies[0].Effective, "the rule is reported as active");
+    // The line's own upload speed varies, so this only shows that uploads arrive and stay under the limit.
+    // How exact the upload limit is gets measured on this PC in "engine performance".
+    string file = Path.Combine(s.Data, "up.bin");
+    File.WriteAllBytes(file, RandomNumberGenerator.GetBytes(300_000));
+    var w = Stopwatch.StartNew();
+    (int Code, string Out) up = (1, "");
+    for (int i = 0; i < 3; i++)
+    {
+        w.Restart();
+        up = Curl(Up, "-m", "30", "--data-binary", "@" + file);
+        Say($"    upload with a 1 Mbit/s limit: {300_000 * 8 / 1e6 / w.Elapsed.TotalSeconds:0.00} Mbit/s, {up}");
+        if (up.Code == 0 && up.Out.StartsWith("200", StringComparison.Ordinal)) break;
+    }
+    Check(up.Code == 0 && up.Out.StartsWith("200", StringComparison.Ordinal) && 300_000 * 8 / 1e6 / w.Elapsed.TotalSeconds < 1.15, "an upload arrives and stays under its limit");
+    using (var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) })
+    {
+        w.Restart();
+        var b = await http.GetByteArrayAsync(Down + "3000000");
+        double other = b.Length * 8 / 1e6 / w.Elapsed.TotalSeconds;
+        Say($"    another program at the same time: {other:0.0} Mbit/s");
+        Check(other > Math.Min(1.5, line * 0.5), "a program without a rule is not slowed down");
+    }
+    await s.Do("traffic.boost", new BoostRequest(rule.Id, 5));
+    var boosted = Curl(Down + "3000000", "-m", "60");
+    Say($"    with the boost: {Mbit(boosted.Out):0.0} Mbit/s");
+    Check(boosted.Code == 0 && Mbit(boosted.Out) > 1.3, "the boost lifts the limit without a restart");
+    s.Kill();
+    await Eventually(() => Task.FromResult(Curl(Ip1).Code == 0), "killed service: traffic flows normally again");
+    await s.StartAsync();
+    await Eventually(async () => (await s.Get<TrafficStatus>("traffic")).EngineRunning, "the restarted service enforces the limits again", 30);
+    await s.Do("traffic.enable", new EnableRequest(false), 60);
+    Check(NetState.Read() == before && CurlOk(Ip1), "switching off returns to the normal connection");
+});
+
+await Test("allowance and vpn-only", async s =>
+{
+    var q = new QuotaPolicy { Name = "curl", Target = TrafficTarget.Application, Path = curl, Period = QuotaPeriod.Day, LimitBytes = 1_000_000, Action = QuotaAction.Block };
+    await s.Do("quota.save", q);
+    Check(CurlOk(Ip1), "the program works while there is allowance left");
+    var d = Curl("https://speed.cloudflare.com/__down?bytes=1500000", "-m", "60");
+    Say($"    curl: {d}");
+    await Eventually(async () => (await s.Get<List<QuotaStatus>>("quotas"))[0].ActiveAction == QuotaAction.Block, "the allowance is used up", 20);
+    Say($"    counted {(await s.Get<List<QuotaStatus>>("quotas"))[0].Used} bytes");
+    Check(Curl(Ip1).Code != 0, "the program is blocked");
+    Check(await Reach("1.1.1.1", 443), "other programs are not");
+    Check((await s.Get<List<Notification>>("history.notifications", new LimitRequest(20))).Count(n => n.Kind is NotificationKind.QuotaReached) == 1, "one notification was sent");
+    await s.Do("quota.exception", new QuotaExceptionRequest(q.Id, 5));
+    Check(CurlOk(Ip1), "an exception opens it again");
+    await s.Do("quota.exception", new QuotaExceptionRequest(q.Id, 0));
+    Check(Curl(Ip1).Code != 0, "ending the exception blocks it again");
+    await s.Do("quota.delete", new IdRequest(q.Id));
+    Check(CurlOk(Ip1), "deleting the allowance opens it");
+
+    await s.Do("vpnonly.set", new VpnOnlyRequest(curl, true));
+    Check(Curl(Ip1).Code != 0, "VPN-only program without a tunnel is blocked");
+    Check(await Reach("1.1.1.1", 443), "other programs are not");
+    await Consent(s);
+    using var proxy = LocalServer.Socks5("user", "pass");
+    var p = await s.Get<TunnelProfile>("profile.proxy", new SaveProxyRequest(null, "Test proxy", ProfileKind.Socks5, "127.0.0.1", proxy.Port, "user", "pass", false));
+    await s.Do("routing.save", new RoutingRule { Match = RouteMatch.Application, Pattern = self, Target = RouteTarget.Direct }, 60);
+    Check(Curl(Ip1).Code != 0, "local routing alone does not count as a tunnel");
+    await s.Do("settings.save", await s.Get<NexusSettings>("settings") with { ActiveProfileId = p.Id }, 60);
+    await s.Do("mode.set", new SetModeRequest(PrivacyMode.Tunnel), 90);
+    Check(CurlOk(Ip2), "it connects through the tunnel");
+    Check(Curl(Ip1, "--interface", PhysicalIp()).Code != 0, "it cannot bypass the tunnel, even without a kill switch");
+    await s.Do("mode.set", new SetModeRequest(PrivacyMode.Standard), 90);
+    Check(Curl(Ip1).Code != 0, "it is blocked again when the tunnel is off");
+    await s.Do("vpnonly.set", new VpnOnlyRequest(curl, false));
+    Check(CurlOk(Ip1), "it works again after removing the rule");
+});
+
+// Everything stays on this PC: the made-up address leads through the adapter and the engine to a local proxy, so the
+// internet line does not limit the result. The extra proxy step makes the figures slightly worse than in normal use.
+// The address is a private one, because tools such as NetLimiter apply their internet limits to every public address.
+await Test("engine performance", async s =>
+{
+    await Consent(s);
+    const string Fake = "10.231.77.9";
+    // In its own folder, because NEXUS refuses to limit programs in the folder of its service.
+    string home = Path.Combine(outDir, "probe"), probe = Path.Combine(home, "probe.exe");
+    Directory.CreateDirectory(home);
+    foreach (var f in Directory.EnumerateFiles(AppContext.BaseDirectory).Where(f => Path.GetExtension(f) is ".dll" or ".json")) File.Copy(f, Path.Combine(home, Path.GetFileName(f)), true);
+    File.Copy(self, probe, true);
+    using var source = new LocalServer(async (_, st, _, ct) => { var b = new byte[64 * 1024]; while (true) await st.WriteAsync(b, ct); });
+    using var echo = LocalServer.Echo();
+    long taken = 0;
+    using var sink = new LocalServer(async (_, st, _, ct) => { var b = new byte[64 * 1024]; int n; while ((n = await st.ReadAsync(b, ct)) > 0) Interlocked.Add(ref taken, n); });
+    using var stop = new CancellationTokenSource();
+    using var flood = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)); // Sends 20 Mbit/s to whoever asks.
+    _ = Task.Run(async () => { while (true) { var to = (await flood.ReceiveAsync(stop.Token)).RemoteEndPoint; _ = Task.Run(async () => { var b = new byte[1250]; var t = Stopwatch.StartNew(); for (long n = 0; t.Elapsed.TotalSeconds < 6 && !stop.IsCancellationRequested;) { if (n < t.Elapsed.TotalSeconds * 2000) { await flood.SendAsync(b, to); n++; } else await Task.Delay(1); } }); } });
+    int udp = ((IPEndPoint)flood.Client.LocalEndPoint!).Port;
+    using var proxy = LocalServer.Socks5("user", "pass", map: (h, port) => h == Fake ? ("127.0.0.1", port) : (h, port));
+    var p = await s.Get<TunnelProfile>("profile.proxy", new SaveProxyRequest(null, "Test proxy", ProfileKind.Socks5, "127.0.0.1", proxy.Port, "user", "pass", false));
+    await s.Do("routing.save", new RoutingRule { Match = RouteMatch.Application, Pattern = self, Target = RouteTarget.Direct }, 60);
+    await s.Do("settings.save", await s.Get<NexusSettings>("settings") with { ActiveProfileId = p.Id }, 60);
+    await s.Do("mode.set", new SetModeRequest(PrivacyMode.Tunnel), 90);
+    double Measure(string what, string host, int port, int seconds = 4)
+    {
+        // Some firewalls cut the first connection of an unknown program to each new port while they decide about it.
+        var r = Svc.Run(probe, "--probe", what, host, port.ToString(), seconds.ToString());
+        for (int i = 0; i < 3 && (r.Code == 4 || r.Out == "0"); i++) { Say($"    {what} probe was cut off, trying again: {r.Out}"); Thread.Sleep(2000); r = Svc.Run(probe, "--probe", what, host, port.ToString(), seconds.ToString()); }
+        Check(r.Code == 0, $"{what} probe ran: {r.Out}");
+        return double.Parse(r.Out, System.Globalization.CultureInfo.InvariantCulture);
+    }
+    double speed = Measure("tcp", Fake, source.Port), rtt = Measure("rtt", Fake, echo.Port), bare = Measure("rtt", "127.0.0.1", echo.Port);
+    Say($"    engine only: {speed:0} Mbit/s; P95 round trip {rtt:0.00} ms, without the engine {bare:0.00} ms");
+    var rule = new TrafficPolicy { Name = "probe", Path = probe, DownBps = 10_000_000_000 };
+    await s.Do("traffic.save", rule);
+    await s.Do("traffic.enable", new EnableRequest(true), 60);
+    double shaped = Measure("tcp", Fake, source.Port), shapedRtt = Measure("rtt", Fake, echo.Port);
+    Say($"    with traffic management: {shaped:0} Mbit/s; P95 round trip {shapedRtt:0.00} ms");
+    await s.Do("traffic.save", rule with { DownBps = 50_000_000 });
+    double tcp50 = Measure("tcp", Fake, source.Port);
+    await s.Do("traffic.save", rule with { DownBps = 5_000_000 });
+    double tcp5 = Measure("tcp", Fake, source.Port), udp5 = Measure("udp", Fake, udp);
+    Say($"    limits: 50 -> {tcp50:0.0}, 5 -> {tcp5:0.00} (TCP), {udp5:0.00} (UDP) Mbit/s");
+    await s.Do("traffic.save", rule with { DownBps = null, UpBps = 5_000_000 });
+    Measure("up", Fake, sink.Port, 1);
+    // Counted where the data arrives. The first second is left out because buffers fill at full speed.
+    var sending = Task.Run(() => Svc.Run(probe, "--probe", "up", Fake, sink.Port.ToString(), "7"));
+    await Task.Delay(2000);
+    long mark = Interlocked.Read(ref taken); var span = Stopwatch.StartNew();
+    await Task.Delay(4000);
+    double up5 = (Interlocked.Read(ref taken) - mark) * 8 / 1e6 / span.Elapsed.TotalSeconds;
+    var sent = await sending;
+    Say($"    upload limit: 5 -> {up5:0.00} Mbit/s, {sent}");
+    stop.Cancel();
+    Check(sent.Code == 0 && up5 is > 4.2 and < 5.5, "the upload limit is exact");
+    Check(tcp50 is > 42 and < 55 && tcp5 is > 4.2 and < 5.5 && udp5 is > 4.0 and < 5.5, "limits are exact for TCP and UDP");
+    Check(Math.Min(speed, shaped) >= 300, "at least 300 Mbit/s");
+    Check(Math.Max(rtt, shapedRtt) - bare < 1, "less than 1 ms added at P95");
 });
 
 await Test("wireguard tunnel", async s =>
@@ -221,10 +381,12 @@ await Test("wireguard tunnel", async s =>
     await Consent(s);
     var (serverKey, clientKey) = (Keys.New(), Keys.New());
     int port = Random.Shared.Next(41000, 48000);
+    string psk = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
     using var server = new WireGuardAdapter("NEXUS Test Server", Guid.NewGuid());
-    server.Configure(new WireGuardConfig { PrivateKey = serverKey.Private, Addresses = [], ListenPort = port, PeerPublicKey = clientKey.Public, EndpointHost = "127.0.0.1", EndpointPort = 9, AllowedIps = [new Cidr(IPAddress.Parse("10.66.0.2"), 32)] }, new IPEndPoint(IPAddress.Loopback, 9));
+    server.Configure(new WireGuardConfig { PrivateKey = serverKey.Private, Addresses = [], ListenPort = port, PeerPublicKey = clientKey.Public, PresharedKey = psk, EndpointHost = "127.0.0.1", EndpointPort = 9, AllowedIps = [new Cidr(IPAddress.Parse("10.66.0.2"), 32)] }, new IPEndPoint(IPAddress.Loopback, 9));
     server.SetUp(true);
-    string Conf(string serverPublic) => $"[Interface]\nPrivateKey = {clientKey.Private}\nAddress = 10.66.0.2/32\nDNS = 1.1.1.1\n[Peer]\nPublicKey = {serverPublic}\nAllowedIPs = 0.0.0.0/0\nEndpoint = 127.0.0.1:{port}\nPersistentKeepalive = 5\n";
+    // The same form that "nexus-gateway add" prints.
+    string Conf(string serverPublic) => $"[Interface]\nPrivateKey = {clientKey.Private}\nAddress = 10.66.0.2/32, fd86:6e78::2/128\nDNS = 1.1.1.1\nMTU = 1420\n\n[Peer]\nPublicKey = {serverPublic}\nPresharedKey = {psk}\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = 127.0.0.1:{port}\nPersistentKeepalive = 5\n";
     var good = await s.Get<TunnelProfile>("profile.import", new ImportWireGuardRequest("Home", Conf(serverKey.Public)));
     var bad = await s.Get<TunnelProfile>("profile.import", new ImportWireGuardRequest("Wrong key", Conf(Keys.New().Public)));
     Say($"    test handshake: {await s.Get<double>("profile.test", new IdRequest(good.Id)):0} ms");
@@ -275,6 +437,55 @@ static byte[] DnsQuery(string name)
     return [.. b];
 }
 
+/// <summary>A separate program for the tests, so that rules can tell it apart from the test itself. Prints one number.</summary>
+static class Probe
+{
+    public static async Task<int> Run(string kind, string host, int port, int seconds)
+    {
+        var to = new IPEndPoint(IPAddress.Parse(host), port);
+        double result;
+        var t = Stopwatch.StartNew();
+        double warm = 0.8, from = 0;
+        long bytes = 0;
+        if (kind == "udp")
+        {
+            using var u = new UdpClient();
+            await u.SendAsync(new byte[] { 1 }, to);
+            using var end = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
+            try { while (true) { var r = await u.ReceiveAsync(end.Token); if (t.Elapsed.TotalSeconds < warm) from = t.Elapsed.TotalSeconds; else bytes += r.Buffer.Length; } } catch (OperationCanceledException) { }
+            result = bytes * 8 / 1e6 / (t.Elapsed.TotalSeconds - from);
+        }
+        else
+        {
+            using var c = new TcpClient { NoDelay = true };
+            await c.ConnectAsync(to);
+            var s = c.GetStream();
+            if (kind == "up")
+            {
+                var b = new byte[64 * 1024];
+                using var end = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
+                try { while (true) { await s.WriteAsync(b, end.Token); bytes += b.Length; } } catch (OperationCanceledException) { }
+                result = bytes * 8 / 1e6 / t.Elapsed.TotalSeconds;
+            }
+            else if (kind == "tcp")
+            {
+                var b = new byte[256 * 1024];
+                while (t.Elapsed.TotalSeconds < seconds) { int n = await s.ReadAsync(b); if (n == 0) return 3; if (t.Elapsed.TotalSeconds < warm) from = t.Elapsed.TotalSeconds; else bytes += n; }
+                result = bytes * 8 / 1e6 / (t.Elapsed.TotalSeconds - from);
+            }
+            else
+            {
+                var b = new byte[64];
+                var l = new List<double>();
+                while (t.Elapsed.TotalSeconds < seconds) { long x = Stopwatch.GetTimestamp(); await s.WriteAsync(b); await s.ReadExactlyAsync(b); l.Add(Stopwatch.GetElapsedTime(x).TotalMilliseconds); await Task.Delay(2); }
+                result = l.Skip(20).Order().ElementAt((int)((l.Count - 20) * 0.95));
+            }
+        }
+        Console.Write(result.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+        return 0;
+    }
+}
+
 sealed record NetState(string Dns, string Routes)
 {
     public static NetState Read() => new(
@@ -291,6 +502,7 @@ sealed class Svc(string exe, string data) : IDisposable
     readonly string _pipe = "nexus-system-" + Guid.NewGuid().ToString("N");
     long _id;
     public string Data => data;
+    public string Pipe => _pipe;
 
     public async Task StartAsync()
     {
@@ -343,6 +555,9 @@ sealed class NoFirewall : IFirewallEngine
     public void ReleaseKillSwitch() { }
     public void SetDnsLeakGuard(string? allowedApp) { }
     public void SetIpv6Block(bool enabled) { }
+    public void SetIpv6BlockFor(IReadOnlyList<string>? apps) { }
+    public void SetQuotaBlock(IReadOnlyList<string>? apps) { }
+    public void SetVpnOnly(IReadOnlyList<VpnOnlyRule> rules) { }
 }
 
 /// <summary>X25519 public key derivation (RFC 7748) for throwaway test keys. Not constant-time, never used in the product.</summary>

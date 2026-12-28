@@ -1,7 +1,9 @@
 <Window x:Class="Nexus.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:Nexus.App" Title="NEXUS" Width="1280" Height="820" MinWidth="980" MinHeight="620" WindowStartupLocation="CenterScreen"
         Icon="Assets/nexus.ico" Background="{DynamicResource NxPage}" Foreground="{DynamicResource NxInk}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13">
-  <Window.Resources><ResourceDictionary Source="Pages.xaml"/></Window.Resources>
+  <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="Styles.xaml"/><ResourceDictionary Source="Pages.xaml"/><ResourceDictionary Source="Pages/Usage.xaml"/><ResourceDictionary Source="Pages/Traffic.xaml"/><ResourceDictionary Source="Pages/Browser.xaml"/>
+  </ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
   <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition/></Grid.ColumnDefinitions>
     <DockPanel Margin="12,16,4,12">
@@ -13,9 +15,10 @@
         <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{Binding Connected, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Connected, Converter={StaticResource F}, ConverterParameter=status}" VerticalAlignment="Center"/>
         <TextBlock Margin="8,0" Foreground="{DynamicResource NxMuted}"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{l:T 'Service not running'}"/><Style.Triggers><DataTrigger Binding="{Binding Connected}" Value="True"><Setter Property="Text" Value="{l:T 'Service running'}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
       </StackPanel>
-      <ListBox ItemsSource="{Binding Pages}" SelectedItem="{Binding Current}" BorderThickness="0" Background="Transparent" AutomationProperties.Name="{l:T 'Navigation'}">
+      <ListBox ItemsSource="{Binding Sections}" SelectedItem="{Binding Section}" BorderThickness="0" Background="Transparent" AutomationProperties.Name="{l:T 'Navigation'}">
         <ListBox.ItemTemplate><DataTemplate>
-          <StackPanel Orientation="Horizontal" Margin="2,5"><TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="28" VerticalAlignment="Center"/><TextBlock Text="{Binding Title}" VerticalAlignment="Center"/></StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="2,5"><TextBlock Text="{Binding Glyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" Width="28" VerticalAlignment="Center"/><TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Margin="8,1,0,0" VerticalAlignment="Center" Text="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=glyph, FallbackValue=''}" Foreground="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=status, FallbackValue={x:Null}}" Visibility="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=alert, FallbackValue=Collapsed}"/></StackPanel>
         </DataTemplate></ListBox.ItemTemplate>
         <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Title}"/></Style></ListBox.ItemContainerStyle>
       </ListBox>
@@ -23,8 +26,17 @@
     <DockPanel Grid.Column="1" Margin="12,16,20,16">
       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
         <ProgressBar DockPanel.Dock="Right" Width="120" Height="3" IsIndeterminate="True" VerticalAlignment="Center" Visibility="{Binding Current.Busy, Converter={StaticResource Vis}}"/>
-        <TextBlock Text="{Binding Current.Title}" FontSize="22" FontWeight="SemiBold"/>
+        <TextBlock Text="{Binding Section.Title}" FontSize="22" FontWeight="SemiBold"/>
+        <StackPanel Orientation="Horizontal" Margin="14,4,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" ToolTip="{Binding Section.Status.Reason, Converter={StaticResource F}, ConverterParameter=tip, FallbackValue={x:Null}}" Visibility="{Binding Section.Status, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}">
+          <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="{Binding Section.Status.State, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Section.Status.State, Converter={StaticResource F}, ConverterParameter=status}"/>
+          <TextBlock Margin="6,0,0,0" Foreground="{DynamicResource NxMuted}" Text="{Binding Section.Status.State, Converter={StaticResource F}, ConverterParameter=loc}"/>
+        </StackPanel>
       </DockPanel>
+      <ListBox DockPanel.Dock="Top" Margin="0,0,0,12" HorizontalAlignment="Left" BorderThickness="0" Background="Transparent" ItemsSource="{Binding Section.Pages}" SelectedItem="{Binding Current}" AutomationProperties.Name="{Binding Section.Title}" Visibility="{Binding Section.HasTabs, Converter={StaticResource Vis}}">
+        <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+        <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" Margin="6,3"/></DataTemplate></ListBox.ItemTemplate>
+        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Title}"/></Style></ListBox.ItemContainerStyle>
+      </ListBox>
       <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" Visibility="{Binding Connected, Converter={StaticResource F}, ConverterParameter=invis}">
         <TextBlock TextWrapping="Wrap" Text="{l:T 'The NEXUS service is not running, so no data is shown. Start the Windows service “NEXUS” or repair the installation.'}"/></Border>
       <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" Visibility="{Binding Snap.Capabilities.Reason, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}">

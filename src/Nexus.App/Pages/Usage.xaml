@@ -1,0 +1,147 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Nexus.App">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Styles.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate DataType="{x:Type l:UsageVm}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,12,0">
+        <WrapPanel Margin="0,0,0,8">
+          <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" ItemTemplate="{StaticResource LocItem}" Width="110" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Period'}"/>
+          <Button Content="{l:T 'Earlier'}" Command="{Binding OlderCommand}" Margin="0,0,8,4"/>
+          <Button Content="{l:T 'Later'}" Command="{Binding NewerCommand}" IsEnabled="{Binding CanGoForward}" Margin="0,0,12,4"/>
+          <TextBlock Text="{Binding Range}" FlowDirection="LeftToRight" VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold" Margin="0,0,16,4"/>
+          <Button Content="{l:T 'Export'}" Command="{Binding ExportCommand}" Margin="0,0,8,4"/>
+        </WrapPanel>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Stat}">
+                <StackPanel Orientation="Horizontal"><Rectangle Width="9" Height="9" Fill="{DynamicResource NxDown}" Margin="0,0,6,3"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'Download'}"/></StackPanel>
+                <TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Report.Down, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}"/>
+              </StackPanel>
+              <StackPanel Style="{StaticResource Stat}">
+                <StackPanel Orientation="Horizontal"><Rectangle Width="9" Height="9" Fill="{DynamicResource NxUp}" Margin="0,0,6,3"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'Upload'}"/></StackPanel>
+                <TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Report.Up, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}"/>
+              </StackPanel>
+            </WrapPanel>
+            <DockPanel Margin="0,10,0,4">
+              <TextBlock DockPanel.Dock="Right" Margin="10,0,0,0" Visibility="{Binding SelectedApp, Converter={StaticResource F}, ConverterParameter=vis}"><Hyperlink Command="{Binding AllAppsCommand}"><Run Text="{l:T 'Show all programs'}"/></Hyperlink></TextBlock>
+              <TextBlock Text="{Binding ChartTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+            <l:BarChart Items="{Binding Chart}" Height="210" AutomationProperties.Name="{Binding ChartTitle}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{Binding Since}" Visibility="{Binding Since, Converter={StaticResource F}, ConverterParameter=vis}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'Only internet traffic is counted, without the local network. Your provider also counts packet headers, so its figure is usually a few percent higher.'}"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'By program'}"/>
+            <DataGrid ItemsSource="{Binding Apps}" SelectedItem="{Binding SelectedApp}" MaxHeight="330">
+              <DataGrid.Columns>
+                <DataGridTemplateColumn Header="{l:T 'Program'}" SortMemberPath="Data.Name" Width="*" MinWidth="130">
+                  <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource Cell}" Text="{Binding Data.Name}" ToolTip="{Binding Data.Path}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="{l:T 'Share'}" SortMemberPath="Data.Percent" Width="190">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <DockPanel Margin="8,0">
+                        <TextBlock DockPanel.Dock="Right" Width="46" Margin="8,0" TextAlignment="{l:LtrStart}" FlowDirection="LeftToRight" VerticalAlignment="Center" Text="{Binding Data.Percent, Converter={StaticResource F}, ConverterParameter=pct}"/>
+                        <ProgressBar Value="{Binding Data.Percent, Mode=OneWay}" Maximum="100" Height="4" VerticalAlignment="Center" Foreground="{DynamicResource NxDown}"/>
+                      </DockPanel>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="{l:T 'Download'}" Binding="{Binding Data.Down, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.Down" Width="110" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Upload'}" Binding="{Binding Data.Up, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.Up" Width="110" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Total'}" Binding="{Binding Data.Total, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.Total" Width="110" ElementStyle="{StaticResource Ltr}"/>
+              </DataGrid.Columns>
+            </DataGrid>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Data allowances'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'NEXUS warns you once at 50, 80, 90 and 100 percent of each period. An allowance is a help for this PC: it does not know what other devices use, and an administrator can change it.'}"/>
+            <DataGrid ItemsSource="{Binding Quotas}" SelectedItem="{Binding SelectedQuota}" MaxHeight="260" Visibility="{Binding Quotas.Count, Converter={StaticResource F}, ConverterParameter=vis}">
+              <DataGrid.Columns>
+                <DataGridTemplateColumn Header="{l:T 'Name'}" SortMemberPath="Data.Policy.Name" Width="*" MinWidth="120">
+                  <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource Cell}" Text="{Binding Data.Policy.Name}" ToolTip="{Binding Data.Policy.Path}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="{l:T 'Used'}" SortMemberPath="Data.Percent" Width="250">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <DockPanel Margin="8,0">
+                        <TextBlock DockPanel.Dock="Right" Width="128" Margin="8,0" TextAlignment="{l:LtrStart}" FlowDirection="LeftToRight" VerticalAlignment="Center"><Run Text="{Binding Data.Used, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=bytes}"/><Run Text=" / "/><Run Text="{Binding Data.Policy.LimitBytes, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=bytes}"/></TextBlock>
+                        <ProgressBar Value="{Binding Data.Percent, Mode=OneWay}" Maximum="100" Height="4" VerticalAlignment="Center"/>
+                      </DockPanel>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="{l:T 'Counts'}" Binding="{Binding Data.Policy.Direction, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Policy.Direction" Width="150" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'At the limit'}" Binding="{Binding Data.Policy.Action, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Policy.Action" Width="120" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Starts again'}" Binding="{Binding Data.PeriodEnd, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.PeriodEnd" Width="110" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTemplateColumn Header="{l:T 'State'}" Width="150">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <TextBlock VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="{l:T 'Counting'}"/>
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Data.Reached}" Value="True"><Setter Property="Text" Value="{l:T 'Used up'}"/><Setter Property="Foreground" Value="{DynamicResource NxWarn}"/></DataTrigger>
+                              <DataTrigger Binding="{Binding Data.ActiveAction}" Value="Slow"><Setter Property="Text" Value="{l:T 'Slowed down'}"/></DataTrigger>
+                              <DataTrigger Binding="{Binding Data.ActiveAction}" Value="Block"><Setter Property="Text" Value="{l:T 'Blocked'}"/><Setter Property="Foreground" Value="{DynamicResource NxBad}"/></DataTrigger>
+                              <DataTrigger Binding="{Binding Data.NotEnforced}" Value="True"><Setter Property="Text" Value="{l:T 'Limit not applied'}"/><Setter Property="Foreground" Value="{DynamicResource NxBad}"/></DataTrigger>
+                              <DataTrigger Binding="{Binding Data.Policy.Enabled}" Value="False"><Setter Property="Text" Value="{l:T 'Off'}"/><Setter Property="Foreground" Value="{DynamicResource NxMuted}"/></DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+              </DataGrid.Columns>
+            </DataGrid>
+            <WrapPanel Margin="0,10,0,0" Visibility="{Binding Quotas.Count, Converter={StaticResource F}, ConverterParameter=vis}">
+              <Button Content="{l:T 'Allow 1 more hour'}" Command="{Binding ExceptCommand}" CommandParameter="60" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'Allow until tomorrow'}" Command="{Binding ExceptCommand}" CommandParameter="1440" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'End the exception'}" Command="{Binding ExceptCommand}" CommandParameter="0" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'Turn on or off'}" Command="{Binding ToggleCommand}" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'Delete'}" Command="{Binding DeleteCommand}" Margin="0,0,8,4"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'New allowance'}"/>
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'For'}"/><ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" ItemTemplate="{StaticResource LocItem}" Width="110"/></StackPanel>
+              <StackPanel Orientation="Horizontal">
+                <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Target}" Value="Device"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Path'}"/><TextBox Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" Width="280" FlowDirection="LeftToRight"/></StackPanel>
+                <Button Content="{l:T 'Choose…'}" Command="{Binding PickCommand}" Margin="0,8,10,0" VerticalAlignment="Center"/>
+              </StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Allowance (GB)'}"/><TextBox Text="{Binding Limit, UpdateSourceTrigger=PropertyChanged}" Width="110" FlowDirection="LeftToRight"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Counts'}"/><ComboBox ItemsSource="{Binding Directions}" SelectedItem="{Binding Direction}" ItemTemplate="{StaticResource LocItem}" Width="195"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Period'}"/><ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding NewPeriod}" ItemTemplate="{StaticResource LocItem}" Width="110"/></StackPanel>
+              <StackPanel>
+                <StackPanel.Style><Style TargetType="StackPanel" BasedOn="{StaticResource Field}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding NewPeriod}" Value="Month"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                <TextBlock Style="{StaticResource Small}" Text="{l:T 'Starts on day'}"/><ComboBox ItemsSource="{Binding MonthDays}" SelectedItem="{Binding MonthDay}" Width="90"/>
+              </StackPanel>
+              <StackPanel>
+                <StackPanel.Style><Style TargetType="StackPanel" BasedOn="{StaticResource Field}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding NewPeriod}" Value="Week"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                <TextBlock Style="{StaticResource Small}" Text="{l:T 'Starts on day'}"/><ComboBox ItemsSource="{Binding WeekDays}" SelectedItem="{Binding WeekDay}" Width="130"/>
+              </StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'At the limit'}"/><ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}" ItemTemplate="{StaticResource LocItem}" Width="150"/></StackPanel>
+              <StackPanel>
+                <StackPanel.Style><Style TargetType="StackPanel" BasedOn="{StaticResource Field}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Action}" Value="Slow"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                <TextBlock Style="{StaticResource Small}" Text="{l:T 'Slow to (Mbit/s)'}"/><TextBox Text="{Binding Slow, UpdateSourceTrigger=PropertyChanged}" Width="110" FlowDirection="LeftToRight"/>
+              </StackPanel>
+            </WrapPanel>
+            <Button Content="{l:T 'Add allowance'}" Command="{Binding AddCommand}" Style="{DynamicResource AccentButtonStyle}" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

@@ -10,7 +10,22 @@ public sealed record ProcessIdentity(int Pid, string Name, string? Path)
 /// <summary>Maps process ids to executables. Entries are dropped when a pid leaves the socket table, so reused pids resolve again.</summary>
 public sealed partial class ProcessResolver
 {
+    const int MaxStarted = 4096;
     readonly Dictionary<int, ProcessIdentity> _cache = [];
+    readonly Dictionary<int, string> _started = [];
+    readonly Queue<int> _order = new();
+
+    /// <summary>Remembers the file of a new process, for the time after it has ended. The number may have belonged to another one.</summary>
+    public void Started(int pid, string path)
+    {
+        lock (_cache)
+        {
+            _cache.Remove(pid);
+            if (!_started.ContainsKey(pid)) _order.Enqueue(pid);
+            _started[pid] = path;
+            while (_order.Count > MaxStarted) _started.Remove(_order.Dequeue());
+        }
+    }
 
     public ProcessIdentity Resolve(int pid)
     {
@@ -18,6 +33,7 @@ public sealed partial class ProcessResolver
         {
             if (_cache.TryGetValue(pid, out var hit)) return hit;
             var id = Lookup(pid);
+            if (id.Path is null && _started.TryGetValue(pid, out var path)) id = new(pid, System.IO.Path.GetFileNameWithoutExtension(path), path);
             // An exited process can still be named by a later ETW event for the same pid, so failures are not cached.
             if (id.Path is not null || pid is 0 or 4) _cache[pid] = id;
             return id;

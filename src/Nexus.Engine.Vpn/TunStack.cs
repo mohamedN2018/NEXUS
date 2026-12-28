@@ -24,7 +24,7 @@ public sealed record TunnelHooks
 /// </summary>
 sealed class TunStack(IPacketDevice device, IPAddress address, Func<string?, string?, RouteDecision> decide,
     Func<RouteDecision, IPEndPoint, CancellationToken, Task<Stream>> connect, Func<RouteDecision, CancellationToken, Task<IUdpChannel?>> openUdp,
-    TunnelHooks hooks, ILogger log) : IDisposable
+    TunnelHooks hooks, ILogger log, BandwidthShaper? shaper = null, bool answerDns = true) : IDisposable
 {
     const int MaxTcp = 8192, MaxUdp = 4096;
     static readonly TimeSpan UdpIdle = TimeSpan.FromSeconds(60);
@@ -36,7 +36,7 @@ sealed class TunStack(IPacketDevice device, IPAddress address, Func<string?, str
     readonly ConcurrentDictionary<(ushort Port, uint Ip, ushort DstPort), TcpFlow> _tcp = new();
     readonly ConcurrentDictionary<(ushort Port, uint Ip, ushort DstPort), UdpFlow> _udp = new();
     readonly CancellationTokenSource _stop = new();
-    Timer? _sweep, _retransmit;
+    Timer? _sweep, _retransmit, _balance;
     long _up, _down;
 
     public int ActiveFlows => _tcp.Count + _udp.Count;
@@ -46,6 +46,7 @@ sealed class TunStack(IPacketDevice device, IPAddress address, Func<string?, str
     public void Start()
     {
         _sweep = new Timer(_ => Sweep(), null, 10_000, 10_000);
+        if (shaper is not null) _balance = new Timer(_ => shaper.Tick(), null, 200, 200);
         _retransmit = new Timer(_ => { long now = Environment.TickCount64; foreach (var f in _tcp.Values) f.Tick(now); }, null, 100, 100);
     }
 
@@ -106,11 +107,12 @@ sealed class TunStack(IPacketDevice device, IPAddress address, Func<string?, str
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
             cts.CancelAfter(TimeSpan.FromSeconds(15));
             using var remote = await connect(decision, dest, cts.Token).ConfigureAwait(false);
-            if (first.Length > 0) { await remote.WriteAsync(first, _stop.Token).ConfigureAwait(false); Interlocked.Add(ref _up, first.Length); }
+            var shape = shaper?.For(app);
+            if (first.Length > 0) { if (shape is not null) await shape.PassAsync(FlowDirection.Up, first.Length, _stop.Token).ConfigureAwait(false); await remote.WriteAsync(first, _stop.Token).ConfigureAwait(false); Interlocked.Add(ref _up, first.Length); }
             // When one direction fails, the other must not wait forever.
             using var both = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
-            var up = PumpAsync(local, remote, n => Interlocked.Add(ref _up, n), both);
-            var down = PumpAsync(remote, local, n => Interlocked.Add(ref _down, n), both);
+            var up = PumpAsync(local, remote, n => Interlocked.Add(ref _up, n), both, shape, FlowDirection.Up);
+            var down = PumpAsync(remote, local, n => Interlocked.Add(ref _down, n), both, shape, FlowDirection.Down);
             await Task.WhenAll(up, down).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or NexusException or ObjectDisposedException or System.Security.Authentication.AuthenticationException)
@@ -145,15 +147,16 @@ sealed class TunStack(IPacketDevice device, IPAddress address, Func<string?, str
         return buf[..n];
     }
 
-    static async Task PumpAsync(Stream from, Stream to, Action<int> count, CancellationTokenSource both)
+    static async Task PumpAsync(Stream from, Stream to, Action<int> count, CancellationTokenSource both, BandwidthShaper.FlowShaper? shape, FlowDirection direction)
     {
         var ct = both.Token;
         var buf = ArrayPool<byte>.Shared.Rent(32 * 1024);
         try
         {
             int n;
-            while ((n = await from.ReadAsync(buf, ct).ConfigureAwait(false)) > 0)
+            while ((n = await from.ReadAsync(shape is null ? buf : buf.AsMemory(0, shape.Piece(direction, buf.Length)), ct).ConfigureAwait(false)) > 0)
             {
+                if (shape is not null) await shape.PassAsync(direction, n, ct).ConfigureAwait(false);
                 await to.WriteAsync(buf.AsMemory(0, n), ct).ConfigureAwait(false);
                 count(n);
             }
@@ -170,7 +173,7 @@ sealed class TunStack(IPacketDevice device, IPAddress address, Func<string?, str
     {
         var key = (p.SourcePort, p.Destination, p.DestinationPort);
         var data = p.UdpPayload.ToArray();
-        if (key.DestinationPort == 53) { _ = AnswerDnsAsync(key, data); return; }
+        if (answerDns && key.DestinationPort == 53) { _ = AnswerDnsAsync(key, data); return; }
         if (!_udp.TryGetValue(key, out var f))
         {
             if (_udp.Count >= MaxUdp) return;
@@ -193,7 +196,9 @@ sealed class TunStack(IPacketDevice device, IPAddress address, Func<string?, str
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
         try
         {
-            var decision = decide(hooks.FindProcess(TransportProtocol.Udp, new IPEndPoint(address, k.Port)), hooks.FindDomain(dest.Address));
+            var app = hooks.FindProcess(TransportProtocol.Udp, new IPEndPoint(address, k.Port));
+            var decision = decide(app, hooks.FindDomain(dest.Address));
+            var shape = shaper?.For(app);
             // A null channel means that the route has no UDP. Browsers then fall back from QUIC to TCP.
             using var channel = decision.Target == RouteTarget.Block ? null : await openUdp(decision, cts.Token).ConfigureAwait(false);
             if (channel is null) { await foreach (var _ in f.Queue.C.Reader.ReadAllAsync(cts.Token).ConfigureAwait(false)) { } return; }
@@ -204,12 +209,15 @@ sealed class TunStack(IPacketDevice device, IPAddress address, Func<string?, str
                     var (from, data) = await channel.ReceiveAsync(cts.Token).ConfigureAwait(false);
                     if (!from.Address.Equals(dest.Address)) continue;
                     f.Touched = Environment.TickCount64;
+                    // While this waits, the socket buffer fills and drops: UDP senders take that as the sign to slow down.
+                    if (shape is not null) await shape.PassAsync(FlowDirection.Down, data.Length, cts.Token).ConfigureAwait(false);
                     Interlocked.Add(ref _down, data.Length);
                     device.Write(IpPacket.BuildUdp(k.Ip, (ushort)from.Port, _self, k.Port, data));
                 }
             }, cts.Token);
             await foreach (var data in f.Queue.C.Reader.ReadAllAsync(cts.Token).ConfigureAwait(false))
             {
+                if (shape is not null) await shape.PassAsync(FlowDirection.Up, data.Length, cts.Token).ConfigureAwait(false);
                 await channel.SendAsync(dest, data, cts.Token).ConfigureAwait(false);
                 Interlocked.Add(ref _up, data.Length);
             }
@@ -225,6 +233,7 @@ sealed class TunStack(IPacketDevice device, IPAddress address, Func<string?, str
         _stop.Cancel();
         _sweep?.Dispose();
         _retransmit?.Dispose();
+        _balance?.Dispose();
         foreach (var f in _tcp.Values) f.Abort();
     }
 }

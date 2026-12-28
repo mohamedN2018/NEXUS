@@ -6,7 +6,7 @@ using Nexus.Domain;
 namespace Nexus.Engine.Firewall;
 
 public enum FilterLayer { OutboundV4, OutboundV6, InboundV4, InboundV6 }
-public enum FilterGroup { Rules, KillSwitch, DnsGuard, Ipv6Block }
+public enum FilterGroup { Rules, KillSwitch, DnsGuard, Ipv6Block, AppIpv6Block, Quota, VpnOnly }
 
 /// <summary>One WFP filter in a form that can be tested without administrator rights.</summary>
 public sealed record FilterSpec
@@ -109,6 +109,39 @@ public static class FilterCompiler
         .. Loopback(Out),
         .. from l in Out from p in new[] { Udp, Tcp } select new FilterSpec { Name = "NEXUS DNS", Layer = l, Permit = true, Weight = 14, Protocol = p, RemotePort = (53, 53), AppPath = allowedApp },
         .. from l in Out from p in new[] { Udp, Tcp } select new FilterSpec { Name = "Unencrypted DNS", Layer = l, Permit = false, Weight = 5, Protocol = p, RemotePort = (53, 53) },
+    ];
+
+    static IEnumerable<FilterSpec> LocalNetwork(IEnumerable<FilterLayer> layers) =>
+        from l in layers from c in LanRanges.Select(C) where Fits(c, l) select new FilterSpec { Name = "Local network", Layer = l, Permit = true, Weight = 13, Remote = c };
+
+    /// <summary>The local network stays usable, because its traffic does not count towards an allowance.</summary>
+    public static List<FilterSpec> QuotaBlock(IReadOnlyList<string>? apps)
+    {
+        const string name = "Data allowance used up";
+        if (apps is { Count: 0 }) return [];
+        var list = new List<FilterSpec>([.. Loopback(All), .. LocalNetwork(All)]);
+        if (apps is not null) list.AddRange(from a in apps from l in All select new FilterSpec { Name = name, Layer = l, Permit = false, Weight = 5, AppPath = a });
+        else
+        {
+            list.AddRange(NeighborDiscovery());
+            foreach (var l in All) { ushort dhcp = l is FilterLayer.OutboundV4 or FilterLayer.InboundV4 ? (ushort)67 : (ushort)547; list.Add(new FilterSpec { Name = "DHCP", Layer = l, Permit = true, Weight = 14, Protocol = Udp, RemotePort = (dhcp, dhcp) }); }
+            list.AddRange(BlockAll(All, name));
+        }
+        return list;
+    }
+
+    public static List<FilterSpec> VpnOnly(IReadOnlyList<VpnOnlyRule> rules) => rules.Count == 0 ? [] :
+    [
+        .. Loopback(All),
+        .. from r in rules from l in All from i in r.InterfaceLuids select new FilterSpec { Name = "Tunnel", Layer = l, Permit = true, Weight = 14, AppPath = r.ApplicationPath, InterfaceLuid = i },
+        .. from r in rules from l in All select new FilterSpec { Name = "VPN-only program", Layer = l, Permit = false, Weight = 5, AppPath = r.ApplicationPath },
+    ];
+
+    public static List<FilterSpec> Ipv6BlockFor(IReadOnlyList<string>? apps) => apps is null ? Ipv6Block() : apps.Count == 0 ? [] :
+    [
+        .. Loopback([FilterLayer.OutboundV6]),
+        .. LocalNetwork([FilterLayer.OutboundV6]),
+        .. apps.Select(a => new FilterSpec { Name = "IPv6 of a speed-limited program", Layer = FilterLayer.OutboundV6, Permit = false, Weight = 5, AppPath = a }),
     ];
 
     /// <summary>Applications then fall back to IPv4, which goes through the tunnel. Link-local and private IPv6 keep working.</summary>

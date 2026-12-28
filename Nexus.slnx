@@ -27,4 +27,6 @@
     </Project>
   </Folder>
   <Project Path="src/Nexus.App/Nexus.App.csproj" />
+  <Project Path="src/Nexus.BrowserBridge/Nexus.BrowserBridge.csproj" />
+  <Project Path="src/Nexus.Engine.Browser/Nexus.Engine.Browser.csproj" />
 </Solution>

@@ -127,6 +127,16 @@ public class DomainTests
     const string Key = "aGVsbG8gd29ybGQgaGVsbG8gd29ybGQgaGVsbG8gd28=";
     internal static string Wg(string extra = "", string endpoint = "vpn.example.com:51820") => $"[Interface]\nPrivateKey = {Key}\nAddress = 10.0.0.2/32, fd00::2/128\nDNS = 10.0.0.1\n{extra}\n[Peer] # server\nPublicKey = {Key}\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = {endpoint}\nPersistentKeepalive = 25\n";
 
+    /// <summary>Exactly what "nexus-gateway add" prints (server/gateway/nexus_gateway.py).</summary>
+    [Fact]
+    public void Reads_the_configuration_of_the_NEXUS_gateway()
+    {
+        string key = Convert.ToBase64String(new byte[32]);
+        var c = WireGuardConfig.Parse($"[Interface]\nPrivateKey = {key}\nAddress = 10.86.0.2/32, fd86:6e78::2/128\nDNS = 1.1.1.1\nMTU = 1420\n\n[Peer]\nPublicKey = {key}\nPresharedKey = {key}\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = vpn.example.com:51820\nPersistentKeepalive = 25\n");
+        Assert.Equal(("vpn.example.com", 51820, 1420, 25, key), (c.EndpointHost, c.EndpointPort, c.Mtu, c.KeepAlive, c.PresharedKey));
+        Assert.Equal((2, 2), (c.Addresses.Count, c.AllowedIps.Count));
+    }
+
     [Fact]
     public void WireGuard_config_is_parsed()
     {

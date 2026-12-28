@@ -34,6 +34,16 @@ public abstract partial class PageVm(ShellVm shell, string title, string glyph) 
     }
 
     protected static bool Confirm(string text) => MessageBox.Show(System.Windows.Application.Current.MainWindow!, Loc.T(text), "NEXUS", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No, Loc.IsArabic ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : 0) == MessageBoxResult.Yes;
+    protected static string? PickFolder() { var d = new Microsoft.Win32.OpenFolderDialog(); return d.ShowDialog() == true ? d.FolderName : null; }
+    /// <summary>Drivers are installed only after an explicit yes, asked once.</summary>
+    protected async Task<bool> DriverConsent()
+    {
+        var s = await Api.GetAsync<NexusSettings>("settings");
+        if (s.DriverConsent) return true;
+        if (!Confirm("Tunnels need a virtual network adapter.\n\nNEXUS uses the official drivers signed by WireGuard LLC (Wintun and WireGuardNT). Windows installs them the first time a tunnel starts, and the NEXUS uninstaller removes them.\n\nAllow driver installation?")) return false;
+        await Api.DoAsync("settings.save", s with { DriverConsent = true });
+        return true;
+    }
     protected static string? PickExe() { var d = new Microsoft.Win32.OpenFileDialog { Filter = "Programs|*.exe" }; return d.ShowDialog() == true ? d.FileName : null; }
     protected static ICollectionView View<T>(ObservableCollection<Row<T>> rows, Func<T, bool> filter) { var v = new ListCollectionView(rows) { Filter = o => filter(((Row<T>)o).Data) }; return v; }
     protected static bool Has(string? text, string q) => text?.Contains(q, StringComparison.OrdinalIgnoreCase) == true;
@@ -98,6 +108,7 @@ public sealed partial class AppsVm : PageVm
     [RelayCommand] Task Allow() => Set(AppAccess.Allowed);
     [RelayCommand] Task Block() => Set(AppAccess.Blocked);
     [RelayCommand] Task Pause(string minutes) => Set(AppAccess.Paused, int.Parse(minutes));
+    [RelayCommand] void Limit() { if (Selected?.Data.ExecutablePath is { } p) Shell.LimitProgram(p); else Error = Loc.T("Select an application with a known file path."); }
 }
 
 public sealed partial class SitesVm(ShellVm s) : PageVm(s, "Websites", "\uE774")
@@ -189,8 +200,7 @@ public sealed partial class VpnVm(ShellVm s) : PageVm(s, "Local VPN", "\uE705")
     async Task<bool> Consent()
     {
         if (Settings.DriverConsent) return true;
-        if (!Confirm("Tunnels need a virtual network adapter.\n\nNEXUS uses the official drivers signed by WireGuard LLC (Wintun and WireGuardNT). Windows installs them the first time a tunnel starts, and the NEXUS uninstaller removes them.\n\nAllow driver installation?")) return false;
-        await Api.DoAsync("settings.save", Settings with { DriverConsent = true });
+        if (!await DriverConsent()) return false;
         Settings = Settings with { DriverConsent = true };
         return true;
     }
@@ -407,5 +417,5 @@ public sealed partial class SettingsVm(ShellVm s) : PageVm(s, "Settings", "\uE71
             RequireElevationForChanges = Lock, HistoryDays = HistoryDays, MonitorIntervalMs = IntervalMs, SlowSiteMs = SlowMs,
         }, 90);
     }, "Saved.");
-    [RelayCommand] Task RestoreNetwork() => Run(async () => { if (Confirm("Turn off tunnels, private DNS and routing rules, and restore the original Windows network settings?")) await Api.DoAsync("network.restore"); }, "Done.");
+    [RelayCommand] Task RestoreNetwork() => Run(async () => { if (Confirm("Turn off tunnels, private DNS, speed limits, VPN-only programs and routing rules, and restore the original Windows network settings?")) await Api.DoAsync("network.restore"); }, "Done.");
 }

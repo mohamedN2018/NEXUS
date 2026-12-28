@@ -23,69 +23,69 @@ public sealed class IpcServer(NexusCore core, INotifier notifier, IpcOptions opt
     const int MaxClients = 16;
     static readonly SecurityIdentifier Admins = new(WellKnownSidType.BuiltinAdministratorsSid, null);
     readonly ConcurrentDictionary<int, Client> _clients = new();
-    readonly Dictionary<string, (bool Changes, Func<JsonElement?, CancellationToken, Task<object?>> Run)> _methods = Build(core);
+    readonly Lazy<IReadOnlyDictionary<string, (bool Changes, Func<JsonElement?, CancellationToken, Task<object?>> Run)>> _methods = new(() => Build(core));
     int _next;
 
     sealed record Client(Channel<IpcMessage> Out) { public bool Subscribed; }
 
-    static Dictionary<string, (bool, Func<JsonElement?, CancellationToken, Task<object?>>)> Build(NexusCore c)
+    static IReadOnlyDictionary<string, (bool Changes, Func<JsonElement?, CancellationToken, Task<object?>> Run)> Build(NexusCore c)
     {
-        var m = new Dictionary<string, (bool, Func<JsonElement?, CancellationToken, Task<object?>>)>(StringComparer.Ordinal);
-        static T Arg<T>(JsonElement? e) => e is { } x && x.Deserialize<T>(IpcProtocol.Json) is { } v ? v : throw new NexusException("The request is missing its data.");
-        void Read(string n, Func<object?> f) => m[n] = (false, (_, _) => Task.FromResult(f()));
-        void ReadArg<T>(string n, Func<T, object?> f) => m[n] = (false, (e, _) => Task.FromResult(f(Arg<T>(e))));
-        void Act<T>(string n, Func<T, CancellationToken, Task<object?>> f) => m[n] = (true, (e, ct) => f(Arg<T>(e), ct));
-        void Do<T>(string n, Action<T> f) => m[n] = (true, (e, _) => { f(Arg<T>(e)); return Task.FromResult<object?>(null); });
+        var m = new IpcMethods();
+        RegisterCore(c, m);
+        foreach (var x in c.Modules) x.Register(m);
+        return m.All;
+    }
 
-        Read("snapshot", c.Snapshot);
-        Read("samples", c.Monitor.Samples);
-        Read("connections", c.Monitor.Connections);
-        Read("apps", c.Monitor.Applications);
-        Do<SetAccessRequest>("app.access", c.SetAccess);
-        ReadArg<HistoryQuery>("history.connections", c.Repository.QueryConnections);
-        ReadArg<HistoryQuery>("history.dns", c.Repository.QueryDns);
-        ReadArg<HistoryQuery>("history.blocked", c.Repository.QueryBlocked);
-        ReadArg<LimitRequest>("history.audit", r => c.Repository.QueryAudit(r.Limit));
-        ReadArg<LimitRequest>("history.notifications", r => c.Repository.QueryNotifications(r.Limit));
-        ReadArg<LimitRequest>("history.usage", r => c.Repository.QueryUsage(DateTimeOffset.UtcNow.AddHours(-r.Limit)));
+    static void RegisterCore(NexusCore c, IpcMethods m)
+    {
+        m.Read("snapshot", c.Snapshot);
+        m.Read("samples", c.Monitor.Samples);
+        m.Read("connections", c.Monitor.Connections);
+        m.Read("apps", c.Monitor.Applications);
+        m.Do<SetAccessRequest>("app.access", c.SetAccess);
+        m.ReadArg<HistoryQuery>("history.connections", c.Repository.QueryConnections);
+        m.ReadArg<HistoryQuery>("history.dns", c.Repository.QueryDns);
+        m.ReadArg<HistoryQuery>("history.blocked", c.Repository.QueryBlocked);
+        m.ReadArg<LimitRequest>("history.audit", r => c.Repository.QueryAudit(r.Limit));
+        m.ReadArg<LimitRequest>("history.notifications", r => c.Repository.QueryNotifications(r.Limit));
+        m.ReadArg<LimitRequest>("history.usage", r => c.Repository.QueryUsage(DateTimeOffset.UtcNow.AddHours(-r.Limit)));
 
-        Read("sites", () => c.Sites.Sites);
-        Act<AddSiteRequest>("site.add", (r, _) => Task.FromResult<object?>(c.Sites.Add(r.Host, r.IntervalSeconds)));
-        Do<HostRequest>("site.remove", r => c.Sites.Remove(r.Host));
-        Act<HostRequest>("site.check", async (r, ct) => DomainPattern.TryNormalizeHost(r.Host, out var h) ? await c.Sites.CheckAsync(h, ct) : throw new NexusException("Enter a valid website address, for example example.com."));
-        ReadArg<HostRequest>("site.history", r => c.Repository.QuerySiteChecks(r.Host, 200));
-        Act<FixRequest>("site.fix", async (r, ct) => await c.FixAsync(r, ct));
-        Read("overrides", () => c.Overrides);
-        Act<HostRequest>("override.revert", async (r, ct) => { await c.RevertAsync(r.Host, ct); return null; });
-        Act<HostRequest>("dns.compare", async (r, ct) => DomainPattern.TryNormalizeHost(r.Host, out var h) ? await c.DnsEngine.CompareAsync(h, ct) : throw new NexusException("Enter a valid domain."));
+        m.Read("sites", () => c.Sites.Sites);
+        m.Act<AddSiteRequest>("site.add", (r, _) => Task.FromResult<object?>(c.Sites.Add(r.Host, r.IntervalSeconds)));
+        m.Do<HostRequest>("site.remove", r => c.Sites.Remove(r.Host));
+        m.Act<HostRequest>("site.check", async (r, ct) => DomainPattern.TryNormalizeHost(r.Host, out var h) ? await c.Sites.CheckAsync(h, ct) : throw new NexusException("Enter a valid website address, for example example.com."));
+        m.ReadArg<HostRequest>("site.history", r => c.Repository.QuerySiteChecks(r.Host, 200));
+        m.Act<FixRequest>("site.fix", async (r, ct) => await c.FixAsync(r, ct));
+        m.Read("overrides", () => c.Overrides);
+        m.Act<HostRequest>("override.revert", async (r, ct) => { await c.RevertAsync(r.Host, ct); return null; });
+        m.Act<HostRequest>("dns.compare", async (r, ct) => DomainPattern.TryNormalizeHost(r.Host, out var h) ? await c.DnsEngine.CompareAsync(h, ct) : throw new NexusException("Enter a valid domain."));
 
-        m["dns.health"] = (true, async (_, ct) => { await c.DnsEngine.CheckHealthAsync(ct); return c.DnsEngine.Status; });
-        m["dns.flush"] = (true, (_, _) => { c.DnsEngine.FlushCache(); return Task.FromResult<object?>(null); });
-        m["leaks.test"] = (true, async (_, ct) => await c.TestLeaksAsync(ct));
-        m["publicip.refresh"] = (true, async (_, _) => await c.RefreshPublicIpAsync());
+        m.Act("dns.health", async ct => { await c.DnsEngine.CheckHealthAsync(ct); return c.DnsEngine.Status; });
+        m.Act("dns.flush", _ => { c.DnsEngine.FlushCache(); return Task.FromResult<object?>(null); });
+        m.Act("leaks.test", async ct => await c.TestLeaksAsync(ct));
+        m.Act("publicip.refresh", async _ => await c.RefreshPublicIpAsync());
 
-        Read("settings", () => c.Settings);
-        Act<NexusSettings>("settings.save", async (s, ct) => { await c.UpdateSettingsAsync(s, ct); return c.Settings; });
-        Act<SetModeRequest>("mode.set", async (r, ct) => { await c.SetModeAsync(r.Mode, ct); return null; });
-        m["network.restore"] = (true, async (_, _) => { await c.RestoreNetworkAsync(); return null; });
+        m.Read("settings", () => c.Settings);
+        m.Act<NexusSettings>("settings.save", async (s, ct) => { await c.UpdateSettingsAsync(s, ct); return c.Settings; });
+        m.Act<SetModeRequest>("mode.set", async (r, ct) => { await c.SetModeAsync(r.Mode, ct); return null; });
+        m.Act("network.restore", async _ => { await c.RestoreNetworkAsync(); return null; });
 
-        Read("rules", () => c.Rules);
-        Do<FirewallRule>("rule.save", c.SaveRule);
-        Do<IdRequest>("rule.delete", r => c.DeleteRule(r.Id));
+        m.Read("rules", () => c.Rules);
+        m.Do<FirewallRule>("rule.save", c.SaveRule);
+        m.Do<IdRequest>("rule.delete", r => c.DeleteRule(r.Id));
 
-        Read("profiles", () => c.Profiles);
-        Act<ImportWireGuardRequest>("profile.import", (r, _) => Task.FromResult<object?>(c.ImportWireGuard(r)));
-        Act<SaveProxyRequest>("profile.proxy", (r, _) => Task.FromResult<object?>(c.SaveProxy(r)));
-        Do<IdRequest>("profile.delete", r => c.DeleteProfile(r.Id));
-        Act<IdRequest>("profile.test", async (r, ct) => await c.TestProfileAsync(r.Id, ct));
-        Read("routing", () => c.RoutingRules);
-        Act<RoutingRule>("routing.save", async (r, ct) => { await c.SaveRoutingRuleAsync(r, ct); return null; });
-        Act<IdRequest>("routing.delete", async (r, ct) => { await c.DeleteRoutingRuleAsync(r.Id, ct); return null; });
+        m.Read("profiles", () => c.Profiles);
+        m.Act<ImportWireGuardRequest>("profile.import", (r, _) => Task.FromResult<object?>(c.ImportWireGuard(r)));
+        m.Act<SaveProxyRequest>("profile.proxy", (r, _) => Task.FromResult<object?>(c.SaveProxy(r)));
+        m.Do<IdRequest>("profile.delete", r => c.DeleteProfile(r.Id));
+        m.Act<IdRequest>("profile.test", async (r, ct) => await c.TestProfileAsync(r.Id, ct));
+        m.Read("routing", () => c.RoutingRules);
+        m.Act<RoutingRule>("routing.save", async (r, ct) => { await c.SaveRoutingRuleAsync(r, ct); return null; });
+        m.Act<IdRequest>("routing.delete", async (r, ct) => { await c.DeleteRoutingRuleAsync(r.Id, ct); return null; });
 
-        Read("lan.subnets", LanScanner.Subnets);
-        Read("lan.devices", () => c.Devices);
-        Act<LanScanRequest>("lan.scan", async (r, ct) => await c.ScanAsync(r.Subnet, ct));
-        return m;
+        m.Read("lan.subnets", LanScanner.Subnets);
+        m.Read("lan.devices", () => c.Devices);
+        m.Act<LanScanRequest>("lan.scan", async (r, ct) => await c.ScanAsync(r.Subnet, ct));
     }
 
     static PipeSecurity Security()
@@ -197,7 +197,7 @@ public sealed class IpcServer(NexusCore core, INotifier notifier, IpcOptions opt
     {
         try
         {
-            if (!_methods.TryGetValue(req.Method!, out var m)) throw new NexusException("Unknown command.");
+            if (!_methods.Value.TryGetValue(req.Method!, out var m)) throw new NexusException("Unknown command.");
             if (m.Changes && role == Role.Reader) throw new NexusException("Only an administrator of this PC can change NEXUS settings.");
             if (m.Changes && core.Settings.RequireElevationForChanges && role != Role.Elevated) throw new NexusException("Changes are locked. Restart NEXUS as administrator to change settings.");
             await core.Ready.WaitAsync(TimeSpan.FromSeconds(30), ct);

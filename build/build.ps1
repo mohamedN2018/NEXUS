@@ -14,8 +14,8 @@ if (-not $SkipTests) {
     Invoke-Checked { dotnet build "$root\tests\Nexus.Tests" -c Release --nologo -v q }
     Invoke-Checked { dotnet test "$root\tests\Nexus.Tests" -c Release --no-build --nologo }
 }
-# Both programs share one folder and one copy of the runtime, so users need nothing preinstalled.
-foreach ($p in 'Nexus.Service', 'Nexus.App') {
+# The programs share one folder and one copy of the runtime, so users need nothing preinstalled.
+foreach ($p in 'Nexus.Service', 'Nexus.App', 'Nexus.BrowserBridge') {
     Invoke-Checked { dotnet publish "$root\src\$p" -c Release -r win-x64 --self-contained -p:Version=$Version -p:PublishReadyToRun=true -p:DebugType=none -p:SatelliteResourceLanguages=en -o $publish --nologo -v q }
 }
 New-Item -ItemType Directory -Force "$publish\licenses" | Out-Null

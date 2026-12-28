@@ -49,9 +49,29 @@ public static class Loc
         (ResolverKind.DnsOverTls, _) => "DNS over TLS",
         (ResolverKind.Plain, _) => "Not encrypted",
         (PrivacyMode.MaximumPrivacy, _) => "Maximum Privacy",
+        (FeatureState.NeedsSetup, _) => "Needs setup",
+        (FeatureState.Attention, _) => "Needs attention",
+        (FeatureState.Active, _) => "Running",
+        (FeatureState.Error, _) => "Not working",
+        (TrafficTarget.Device, _) => "This PC",
+        (TrafficTarget.Application, _) => "Program",
+        (TrafficPriority.Low, _) => "Low priority",
+        (TrafficPriority.Normal, _) => "Normal priority",
+        (TrafficPriority.High, _) => "High priority",
+        (QuotaDirection.Both, _) => "Download and upload",
+        (QuotaAction.Notify, _) => "Only tell me",
+        (QuotaAction.Slow, _) => "Slow down",
+        (QuotaAction.Block, _) => "Block internet",
         (_, var n) => Regex.Replace(Regex.Replace(n, "(?<=[a-z])(?=[A-Z])", " "), "(?<= )[A-Z](?=[a-z])", m => m.Value.ToLowerInvariant()).Replace("Dns", "DNS").Replace("Tls ", "TLS ").Replace("Http ", "HTTP ").Replace(" dns", " DNS"),
     });
     public static IReadOnlyDictionary<string, string> ArabicTable => Arabic.Value;
+}
+
+/// <summary>Left-to-right text such as paths and speeds still starts under its column header in the Arabic layout.</summary>
+[MarkupExtensionReturnType(typeof(System.Windows.TextAlignment))]
+public sealed class LtrStartExtension : MarkupExtension
+{
+    public override object ProvideValue(IServiceProvider sp) => Loc.IsArabic ? System.Windows.TextAlignment.Right : System.Windows.TextAlignment.Left;
 }
 
 [MarkupExtensionReturnType(typeof(string))]
