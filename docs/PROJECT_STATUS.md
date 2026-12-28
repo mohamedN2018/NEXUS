@@ -57,7 +57,8 @@ Version 1.3: 347 of 347 unit and integration tests. The system tests "portable",
 - **Second runs.** "monitoring" failed while two network traces of earlier test runs were still open in Windows, and passed after they were closed. "speed limits" passed in the second run: on a line that loses packets, one download reached only 0.62 of 1 Mbit/s. "portable" first failed because of two mistakes in the test itself.
 - **Found by these runs and fixed:** after a crash, Windows can keep the old network adapter for half a minute, and tunnels did not start until then.
 - **Not repeated:** "managed gateway", because it needs the server in Docker and its code did not change. The setup program of 1.4 is neither tested nor published.
-- **Not tested:** opening the 1.4 package by a click and replacing 1.3.0 with it, contrast themes by eye, a screen reader.
+- **Update tried on the real copy:** 1.3.0 was closed with Exit and replaced by the package. 1.4 opened with one prompt and kept the history.
+- **Not tested:** contrast themes by eye, a screen reader.
 
 | Used resources, side by side with 1.3.0 for a minute | 1.3.0 | 1.4 |
 |---|---|---|
