@@ -1,5 +1,6 @@
 // Tests against the real Windows network stack. They need administrator rights, change this PC's network for a
-// few seconds at a time, and put everything back. Usage: Nexus.SystemTests.exe <output folder> [name filter]
+// few seconds at a time, and put everything back. Usage: Nexus.SystemTests.exe <output folder> [name filter] [service program,
+// for example the one of the finished package]
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Net;
@@ -26,9 +27,9 @@ Directory.CreateDirectory(outDir);
 using var report = new StreamWriter(Path.Combine(outDir, "report.txt")) { AutoFlush = true };
 void Say(string s) { report.WriteLine(s); Console.WriteLine(s); }
 
-string self = Environment.ProcessPath!, service = Path.Combine(AppContext.BaseDirectory, "Nexus.Service.exe"), curl = Path.Combine(Environment.SystemDirectory, "curl.exe");
+string self = Environment.ProcessPath!, service = args.Length > 2 ? Path.GetFullPath(args[2]) : Path.Combine(AppContext.BaseDirectory, "Nexus.Service.exe"), curl = Path.Combine(Environment.SystemDirectory, "curl.exe");
 var before = NetState.Read();
-Say($"Original DNS: {before.Dns}");
+Say($"Service: {service}\nOriginal DNS: {before.Dns}");
 int failed = 0, skipped = 0;
 
 async Task Test(string name, Func<Svc, Task> body, int seconds = 150, params string[] more)
@@ -558,10 +559,17 @@ await Test("gaming", async s =>
         var a = (await Active())!;
         Say($"    through the engine: median {a.Latency.Median:0.0} ms");
         Check(a.Latency.Median > 0.3, "not the connection inside this PC");
+        // The share is for all other programs together, so what the browser of the user loads meanwhile comes out of it too.
+        async Task<long> Loaded() => (await s.Get<List<AppTraffic>>("apps")).Where(x => x.ExecutablePath is { } p && !p.Equals(game, StringComparison.OrdinalIgnoreCase) && !p.Equals(service, StringComparison.OrdinalIgnoreCase)).Sum(x => x.BytesReceived ?? 0);
+        long loaded = await Loaded();
+        var clock = Stopwatch.StartNew();
         var r = Curl("https://speed.cloudflare.com/__down?bytes=2000000", "-m", "40");
-        Say($"    another program: {r}");
+        double seconds = clock.Elapsed.TotalSeconds;
+        await Task.Delay(1500); // The counters are updated once a second.
+        double all = (await Loaded() - loaded) * 8 / 1e6 / seconds;
+        Say($"    another program: {r}; all other programs together: {all:0.00} Mbit/s");
         var speed = double.Parse(r.Out.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture) * 8 / 1e6;
-        Check(r.Code == 0 && speed is > 0.7 and < 1.5, "another program gets its share of 1.2 Mbit/s and not more");
+        Check((r.Code == 0 || r.Code == 28 && all - speed > 0.2) && speed < 1.5 && Math.Max(speed, all) > 0.7, "other programs get their share of 1.2 Mbit/s and not more");
         play.Kill();
     }
     await Eventually(async () => await Active() is null && (await s.Get<TrafficStatus>("traffic")).Policies.Count == 0, "the limits end with the game", 25);

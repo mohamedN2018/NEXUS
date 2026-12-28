@@ -52,16 +52,20 @@ static class PortableHost
         skip.ExceptWith(Libraries(Path.Combine(from, "Nexus.Service.deps.json")));
         skip.UnionWith(["Nexus.dll", "Nexus.exe", "Nexus.deps.json", "Nexus.runtimeconfig.json"]);
         Directory.CreateDirectory(to);
+        // Folders below count as well: .NET looks for parts of a library there. Links are not followed.
+        var below = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
         var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var f in new DirectoryInfo(from).EnumerateFiles().Where(f => !skip.Contains(f.Name)))
+        foreach (var f in new DirectoryInfo(from).EnumerateFiles("*", below).Where(f => !skip.Contains(f.Name)))
         {
-            wanted.Add(f.Name);
-            var old = new FileInfo(Path.Combine(to, f.Name));
+            string name = Path.GetRelativePath(from, f.FullName);
+            wanted.Add(name);
+            var old = new FileInfo(Path.Combine(to, name));
             if (old.Exists && old.Length == f.Length && old.LastWriteTimeUtc == f.LastWriteTimeUtc) continue;
+            old.Directory!.Create();
             // The previous copy may still be ending.
             for (int i = 0; ; i++) try { f.CopyTo(old.FullName, overwrite: true); break; } catch (Exception e) when (i < 40 && e is IOException or UnauthorizedAccessException) { Thread.Sleep(500); }
         }
-        foreach (var f in new DirectoryInfo(to).EnumerateFiles().Where(f => !wanted.Contains(f.Name))) f.Delete();
+        foreach (var f in new DirectoryInfo(to).EnumerateFiles("*", below).Where(f => !wanted.Contains(Path.GetRelativePath(to, f.FullName))).ToList()) f.Delete();
     }
 
     /// <summary>File names in the list of libraries that .NET keeps for each program.</summary>

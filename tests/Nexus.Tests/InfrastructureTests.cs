@@ -119,7 +119,8 @@ public class ServiceProcessTests
     {
         public readonly Process P;
         public readonly string Pipe = "nexus-test-" + Guid.NewGuid().ToString("N");
-        public Running(string data, params string[] more) => P = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "Nexus.Service.exe"), ["--data", data, "--pipe", Pipe, .. more]) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+        public Running(string data, params string[] more) : this(new FileInfo(Path.Combine(AppContext.BaseDirectory, "Nexus.Service.exe")), data, more) { }
+        public Running(FileInfo exe, string data, params string[] more) => P = Process.Start(new ProcessStartInfo(exe.FullName, ["--data", data, "--pipe", Pipe, .. more]) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
         public async Task<NamedPipeClientStream> Connect()
         {
             var c = new NamedPipeClientStream(".", Pipe, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
@@ -292,6 +293,21 @@ public class PortableCopyTests
         PortableHost.Copy(from, to);
         Assert.Equal("a newer version", File.ReadAllText(Path.Combine(to, "Engine.dll")));
         Assert.False(File.Exists(Path.Combine(to, "wintun.dll")) || File.Exists(Path.Combine(to, "version.dll")));
+    }
+
+    [Fact]
+    public async Task The_service_starts_from_its_protected_copy()
+    {
+        using var d = new TempDir();
+        string program = d.File("program");
+        PortableHost.Copy(AppContext.BaseDirectory, program);
+        string planted = Path.Combine(program, "runtimes", "win-x64", "native", "planted.dll");
+        Directory.CreateDirectory(Path.GetDirectoryName(planted)!); File.WriteAllText(planted, "");
+        PortableHost.Copy(AppContext.BaseDirectory, program);
+        Assert.False(File.Exists(planted));
+        using var svc = new ServiceProcessTests.Running(new FileInfo(Path.Combine(program, "Nexus.Service.exe")), d.File("data"));
+        using var pipe = await svc.Connect();
+        Assert.Null((await ServiceProcessTests.Call(pipe, "snapshot")).Error); // Needs the database, so also the part of it that is not .NET.
     }
 }
 
