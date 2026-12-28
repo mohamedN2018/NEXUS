@@ -19,7 +19,7 @@ public sealed record GameChoice
 
     public string? Validate()
     {
-        if (!System.IO.Path.IsPathFullyQualified(Path) || Path.Length > 1024 || Path.StartsWith(@"\\", StringComparison.Ordinal)) return "Choose a program or folder on this PC.";
+        if (!AppPath.IsLocal(Path)) return "Choose a program or folder on this PC.";
         if (System.IO.Path.GetPathRoot(Path)!.TrimEnd('\\') == Path.TrimEnd('\\')) return "Choose a program folder, not a whole drive.";
         if (Name is { Length: 0 or > 200 }) return "The name must be 1-200 characters.";
         return null;

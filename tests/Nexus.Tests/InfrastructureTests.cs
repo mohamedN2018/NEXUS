@@ -197,6 +197,53 @@ public class ServiceProcessTests
     }
 
     [Fact]
+    public async Task One_user_cannot_take_every_connection_and_silent_ones_end()
+    {
+        using var d = new TempDir();
+        using var svc = new Running(d.Path);
+        var pipes = new List<NamedPipeClientStream>();
+        try
+        {
+            for (int i = 0; i < 8; i++) pipes.Add(await svc.Connect());
+            using (var ninth = await svc.Connect()) await Assert.ThrowsAnyAsync<Exception>(() => Call(ninth, "snapshot")); // This test has one account only, so its own places are full.
+            Assert.Null((await Call(pipes[0], "settings")).Error); // Asked something, so it may stay.
+            await Task.Delay(11_000);
+            Assert.Null((await Call(pipes[0], "settings")).Error);
+            await Assert.ThrowsAnyAsync<Exception>(() => Call(pipes[1], "settings"));
+            using var next = await svc.Connect();
+            Assert.Null((await Call(next, "settings")).Error);
+        }
+        finally { foreach (var p in pipes) p.Dispose(); }
+    }
+
+    [Fact]
+    public async Task Only_a_service_with_rights_is_trusted()
+    {
+        using var d = new TempDir();
+        using var svc = new Running(d.Path);
+        using var c = await svc.Connect();
+        // Without administrator rights it could be any program of this user.
+        if (!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)) Assert.False(ServicePipe.IsTrusted(c));
+        Assert.True(ServicePipe.IsTrusted(c, allowOwnUser: true));
+        // Outside a service that runs with rights nobody else may add an end to the pipe; here it shows that others get no more than reading and writing.
+        var others = c.GetAccessControl().GetAccessRules(true, false, typeof(SecurityIdentifier)).Cast<PipeAccessRule>().Where(r => r.AccessControlType == System.Security.AccessControl.AccessControlType.Allow && !r.IdentityReference.Equals(WindowsIdentity.GetCurrent().User));
+        Assert.All(others, r => Assert.False(r.PipeAccessRights.HasFlag(PipeAccessRights.CreateNewInstance) || r.PipeAccessRights.HasFlag(PipeAccessRights.TakeOwnership)));
+    }
+
+    [Theory]
+    [InlineData(@"\\server\share\x.exe")] [InlineData("//server/share/x.exe")] [InlineData(@"\\?\UNC\server\share\x.exe")] [InlineData(@"C:x.exe")] [InlineData("x.exe")] [InlineData(@"\Windows\x.exe")]
+    public void Programs_on_other_computers_are_refused(string path)
+    {
+        Assert.False(AppPath.IsLocal(path));
+        Assert.True(AppPath.IsLocal(@"C:\Windows\x.exe"));
+        Assert.NotNull(new FirewallRule { Name = "a", ApplicationPath = path }.Validate());
+        Assert.NotNull(new TrafficPolicy { Name = "a", Path = path, DownBps = 1_000_000 }.Validate());
+        Assert.NotNull(new QuotaPolicy { Name = "a", Target = TrafficTarget.Application, Path = path, LimitBytes = 1L << 30, ResetDay = 1 }.Validate());
+        Assert.NotNull(new NexusSettings { AllowedApps = [path] }.Validate());
+        Assert.NotNull(new RoutingRule { Match = RouteMatch.Application, Pattern = path, Target = RouteTarget.Direct }.Validate());
+    }
+
+    [Fact]
     public async Task Invalid_frames_disconnect_only_that_client()
     {
         using var d = new TempDir();
@@ -228,6 +275,26 @@ public class ServiceProcessTests
 }
 
 /// <summary>The task that puts DNS back at the next boot if the portable copy could not.</summary>
+public class PortableCopyTests
+{
+    [Fact]
+    public void Protected_copy_follows_its_source_and_leaves_out_what_only_the_window_needs()
+    {
+        using var d = new TempDir();
+        string from = Directory.CreateDirectory(d.File("app")).FullName, to = d.File("program");
+        void Write(string name, string text) => File.WriteAllText(Path.Combine(from, name), text);
+        static string Deps(params string[] files) => JsonSerializer.Serialize(new { targets = new Dictionary<string, object> { ["net"] = new Dictionary<string, object> { ["a/1"] = new { runtime = files.ToDictionary(f => f, _ => new { }) } } } });
+        Write("Nexus.deps.json", Deps("lib/net10.0/Shared.dll", "Window.dll")); Write("Nexus.Service.deps.json", Deps("Shared.dll", "Engine.dll"));
+        foreach (var f in new[] { "Shared.dll", "Window.dll", "Engine.dll", "wintun.dll", "Nexus.dll", "Nexus.Service.exe" }) Write(f, f);
+        PortableHost.Copy(from, to);
+        Assert.Equal(["Engine.dll", "Nexus.Service.deps.json", "Nexus.Service.exe", "Shared.dll", "wintun.dll"], Directory.GetFiles(to).Select(Path.GetFileName).Order(StringComparer.OrdinalIgnoreCase));
+        Write("Engine.dll", "a newer version"); File.Delete(Path.Combine(from, "wintun.dll")); File.WriteAllText(Path.Combine(to, "version.dll"), "planted");
+        PortableHost.Copy(from, to);
+        Assert.Equal("a newer version", File.ReadAllText(Path.Combine(to, "Engine.dll")));
+        Assert.False(File.Exists(Path.Combine(to, "wintun.dll")) || File.Exists(Path.Combine(to, "version.dll")));
+    }
+}
+
 public class BootRestoreTests
 {
     static JournalEntry Dns(string name, string v4, string v6) => new("dns:" + name, "dns", new() { ["guid"] = Guid.NewGuid().ToString("B"), ["name"] = name, ["v4"] = v4, ["v6"] = v6, ["v6changed"] = "False" }, DateTimeOffset.UtcNow);

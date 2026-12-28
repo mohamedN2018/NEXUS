@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Security;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Nexus.Application;
@@ -15,13 +16,22 @@ namespace Nexus.Service;
 /// </summary>
 static class PortableHost
 {
-    public static int Run(string exe, string data, string pipe, IEnumerable<string> more)
+    public static int Run(string data, string pipe, IEnumerable<string> more)
     {
         if (Portable.Running(pipe)) return 0;
-        // The data folder lies in a place the user can write to. A link there would send protected files somewhere else.
-        if (new DirectoryInfo(data) is { Exists: true, LinkTarget: not null }) return 6;
-        new AppPaths(data).Harden();
-        string[] where = ["--data", data, "--pipe", pipe];
+        string[] where = ["--data", data, "--pipe", pipe], all = ["--portable", .. where, .. more];
+        string safe = Path.Combine(data, "program"), exe = Path.Combine(safe, "Nexus.Service.exe");
+        if (!string.Equals(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), safe, StringComparison.OrdinalIgnoreCase))
+        {
+            // The data folder lies in a place the user can write to. A link there would send protected files somewhere else.
+            if (new DirectoryInfo(data) is { Exists: true, LinkTarget: not null }) return 6;
+            new AppPaths(data).Harden();
+            // Every program of the user can change the files that were opened, also later while NEXUS runs. So the part with
+            // rights goes on from a copy that only administrators can change, and this process ends at once.
+            Copy(AppContext.BaseDirectory, safe);
+            Process.Start(new ProcessStartInfo(exe, all) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory })!.Dispose();
+            return 0;
+        }
         for (int crashes = 0; ;)
         {
             var up = Stopwatch.StartNew();
@@ -33,6 +43,38 @@ static class PortableHost
         int rc = Start(exe, [.. where, "--restore"]);
         if (rc == 0) BootRestore.Remove(pipe);
         return rc;
+    }
+
+    /// <summary>Copies what is new or different, and removes what is not in the source. Files that only the window needs are left out.</summary>
+    internal static void Copy(string from, string to)
+    {
+        var skip = Libraries(Path.Combine(from, "Nexus.deps.json"));
+        skip.ExceptWith(Libraries(Path.Combine(from, "Nexus.Service.deps.json")));
+        skip.UnionWith(["Nexus.dll", "Nexus.exe", "Nexus.deps.json", "Nexus.runtimeconfig.json"]);
+        Directory.CreateDirectory(to);
+        var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in new DirectoryInfo(from).EnumerateFiles().Where(f => !skip.Contains(f.Name)))
+        {
+            wanted.Add(f.Name);
+            var old = new FileInfo(Path.Combine(to, f.Name));
+            if (old.Exists && old.Length == f.Length && old.LastWriteTimeUtc == f.LastWriteTimeUtc) continue;
+            // The previous copy may still be ending.
+            for (int i = 0; ; i++) try { f.CopyTo(old.FullName, overwrite: true); break; } catch (Exception e) when (i < 40 && e is IOException or UnauthorizedAccessException) { Thread.Sleep(500); }
+        }
+        foreach (var f in new DirectoryInfo(to).EnumerateFiles().Where(f => !wanted.Contains(f.Name))) f.Delete();
+    }
+
+    /// <summary>File names in the list of libraries that .NET keeps for each program.</summary>
+    static HashSet<string> Libraries(string deps)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!File.Exists(deps)) return names;
+        using var json = JsonDocument.Parse(File.ReadAllBytes(deps));
+        foreach (var target in json.RootElement.GetProperty("targets").EnumerateObject())
+            foreach (var library in target.Value.EnumerateObject())
+                foreach (var kind in new[] { "runtime", "native" })
+                    if (library.Value.TryGetProperty(kind, out var files)) foreach (var f in files.EnumerateObject()) names.Add(Path.GetFileName(f.Name));
+        return names;
     }
 
     internal static int Start(string exe, IEnumerable<string> args)

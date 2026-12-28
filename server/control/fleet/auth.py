@@ -125,11 +125,12 @@ IsDevice, IsGateway = caller_is(Device), caller_is(Gateway)
 
 
 class HasRole(BasePermission):
-    """Reading needs the view right, everything else the change right. Groups give these rights."""
+    """Reading needs the view right, a view that creates something the add right, everything else the change right. The same as in the admin pages."""
 
     def has_permission(self, request, view):
         u = request.user
-        return bool(u and u.is_authenticated and u.is_staff and u.has_perm(f"fleet.{'view' if request.method in ('GET', 'HEAD') else 'change'}_{view.model}"))
+        right = "view" if request.method in ("GET", "HEAD") else "add" if view.creates() else "change"
+        return bool(u and u.is_authenticated and u.is_staff and u.has_perm(f"fleet.{right}_{view.model}"))
 
 
 class Throttle(SimpleRateThrottle):

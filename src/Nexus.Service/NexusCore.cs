@@ -511,7 +511,7 @@ public sealed class NexusCore(
     public void SetAccess(SetAccessRequest r)
     {
         var path = r.ApplicationPath;
-        if (!Path.IsPathFullyQualified(path) || !File.Exists(path)) throw new NexusException("The application file was not found.");
+        if (!AppPath.IsLocal(path) || !File.Exists(path)) throw new NexusException("The application file was not found.");
         if (path.StartsWith(AppContext.BaseDirectory, StringComparison.OrdinalIgnoreCase)) throw new NexusException("NEXUS cannot block itself.");
         if (r.Access == AppAccess.Allowed) { DeleteRule(AccessRuleId(path)); return; }
         SaveRule(new FirewallRule

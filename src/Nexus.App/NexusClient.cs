@@ -9,7 +9,8 @@ using Nexus.Domain;
 namespace Nexus.App;
 
 /// <summary>Reconnecting pipe client. Events are raised on a background thread.</summary>
-public sealed class NexusClient(string pipeName) : IDisposable
+/// <param name="allowOwnUser">For tests, whose service runs without administrator rights.</param>
+public sealed class NexusClient(string pipeName, bool allowOwnUser = false) : IDisposable
 {
     readonly CancellationTokenSource _stop = new();
     readonly ConcurrentDictionary<long, TaskCompletionSource<IpcMessage>> _pending = new();
@@ -18,6 +19,8 @@ public sealed class NexusClient(string pipeName) : IDisposable
     long _id;
 
     public bool Connected { get; private set; }
+    /// <summary>Another program uses the name of the service. Nothing was sent to it.</summary>
+    public bool Impostor { get; private set; }
     public event Action<bool>? ConnectionChanged;
     public event Action<DashboardSnapshot>? Snapshot;
     public event Action<Notification>? Notified;
@@ -33,6 +36,7 @@ public sealed class NexusClient(string pipeName) : IDisposable
                 // Identification: the service may check who we are, but can never act as this user.
                 using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
                 await pipe.ConnectAsync(3000, _stop.Token);
+                if (Impostor = !ServicePipe.IsTrusted(pipe, allowOwnUser)) throw new IOException("The owner of the pipe is not the service.");
                 _pipe = pipe;
                 var reader = ReadLoopAsync(pipe);
                 await SendAsync("subscribe", null, TimeSpan.FromSeconds(10));

@@ -48,6 +48,8 @@ en.Startup=Start NEXUS with Windows (in the tray)
 ar.Startup=تشغيل NEXUS مع Windows (بجوار الساعة)
 en.ServiceFailed=The NEXUS service could not be started (code %1). Monitoring will not work until it runs. Details: C:\ProgramData\NEXUS\logs
 ar.ServiceFailed=تعذّر تشغيل خدمة NEXUS (رمز %1). لن تعمل المراقبة حتى تعمل الخدمة. التفاصيل: C:\ProgramData\NEXUS\logs
+en.Folder=Choose a folder inside “Program Files”. NEXUS runs with system rights, so its files must be in a place that only administrators can change.
+ar.Folder=اختر مجلدًا داخل «Program Files». يعمل NEXUS بصلاحيات النظام، لذلك يجب أن تكون ملفاته في مكان لا يغيّره إلا المسؤول.
 en.Info=NEXUS installs a Windows service that runs with system rights. It watches network connections, and changes network settings only when you turn on a feature.%n%nIt does not decrypt HTTPS, install certificates, or send usage data.%n%nUninstalling restores your original network settings.
 ar.Info=يثبّت NEXUS خدمة Windows تعمل بصلاحيات النظام. تراقب الخدمة اتصالات الشبكة، ولا تغيّر إعدادات الشبكة إلا عند تشغيلك لميزة.%n%nلا يفك تشفير HTTPS ولا يثبّت شهادات ولا يرسل بيانات استخدام.%n%nإلغاء التثبيت يستعيد إعدادات الشبكة الأصلية.
 en.InfoTitle=What will be installed
@@ -86,6 +88,11 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var Code: Integer;
 begin
+  // Windows runs the service from this folder with full rights, so only administrators may change its files.
+  if Pos(Lowercase(ExpandConstant('{autopf}\')), Lowercase(ExpandConstant('{app}\'))) <> 1 then begin
+    Result := CustomMessage('Folder');
+    exit;
+  end;
   // Upgrade: the old service puts the network back before its files are replaced.
   if FileExists(ExpandConstant('{app}\Nexus.exe')) then
     Exec(ExpandConstant('{app}\Nexus.exe'), '--exit', '', SW_HIDE, ewWaitUntilTerminated, Code);

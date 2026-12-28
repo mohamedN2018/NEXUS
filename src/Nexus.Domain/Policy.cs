@@ -49,7 +49,7 @@ public sealed record TrafficPolicy
     {
         if (string.IsNullOrWhiteSpace(Name) || Name.Length > 200) return "Rule name must be 1-200 characters.";
         if (!Enum.IsDefined(Target) || (Priority is { } p && !Enum.IsDefined(p))) return "The request is missing its data.";
-        if (Target is TrafficTarget.Application or TrafficTarget.Folder && (Path is null || !System.IO.Path.IsPathFullyQualified(Path) || Path.Length > 1024)) return "Application path must be a full path.";
+        if (Target is TrafficTarget.Application or TrafficTarget.Folder && !AppPath.IsLocal(Path)) return "Application path must be a full path.";
         if (Target == TrafficTarget.Folder && System.IO.Path.GetPathRoot(Path)!.TrimEnd('\\') == Path!.TrimEnd('\\')) return "Choose a program folder, not a whole drive.";
         if (DownBps is < MinBps or > MaxBps || UpBps is < MinBps or > MaxBps) return "A speed limit must be at least 64 kbit/s.";
         if (DownBps is null && UpBps is null && Priority is null) return "Set a speed limit or a priority.";
@@ -59,6 +59,12 @@ public sealed record TrafficPolicy
 
 public static class AppPath
 {
+    /// <summary>
+    /// A full path that starts with a drive letter. A path to another computer must never be stored: the service would look
+    /// for the file, and Windows would sign in to that computer with the account of this PC.
+    /// </summary>
+    public static bool IsLocal([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? path) => path is { Length: > 3 and <= 1024 } && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] is '\\' or '/' && Path.IsPathFullyQualified(path);
+
     public static bool InFolder(string folder, string exe)
     {
         folder = folder.TrimEnd('\\');

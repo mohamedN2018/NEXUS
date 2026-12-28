@@ -98,7 +98,7 @@ public static unsafe partial class SignatureCheck
 
     public static Signature Read(string path)
     {
-        if (path.StartsWith(@"\\", StringComparison.Ordinal)) return Signature.Unknown; // The service would sign in to that server.
+        if (!AppPath.IsLocal(path)) return Signature.Unknown; // The service would sign in to that server.
         try { var f = new FileInfo(path); if (!f.Exists || f.Length > MaxBytes) return Signature.Unknown; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Signature.Unknown; }
         var action = new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE"); // WINTRUST_ACTION_GENERIC_VERIFY_V2
         fixed (char* p = path)

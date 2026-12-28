@@ -13,7 +13,7 @@ import redis
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from django.conf import settings
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
 from django.core.cache import cache
 from django.core.management import call_command
 from django.db import connection
@@ -316,6 +316,20 @@ class PanelTests(Setup, TestCase):
         self.assertEqual(self.client.get("/api/v1/manage").status_code, 401)
         self.assertEqual(self.client.get("/api/v1/manage", headers={"Authorization": f"Bearer {self.token}"}).status_code, 401)
         self.assertIn("device.approve", [e["action"] for e in self.client.get("/api/v1/manage/events", headers=view).json()])
+
+    def test_creating_needs_the_right_to_create(self):
+        u = User.objects.create_user("narrow", password="a long pass phrase", is_staff=True)
+        h = {"Authorization": f"Bearer {services.new_app_token(u, 'app', u)[1]}"}
+        post = lambda p, d: self.client.post(f"/api/v1/manage/{p}", d, content_type="application/json", headers=h).status_code
+        give = lambda *names: u.user_permissions.set(Permission.objects.filter(content_type__app_label="fleet", codename__in=names))
+        give("change_device", "change_policy")
+        self.assertEqual(post("codes", {"account": self.account.pk}), 403)
+        self.assertEqual(post("policies", {"name": "x"}), 403)
+        give("add_enrollmentcode")
+        self.assertEqual(post("codes", {"account": self.account.pk}), 201)
+        self.assertEqual(post("codes", {"account": self.account.pk, "approve": True}), 403)
+        give("add_enrollmentcode", "change_device")
+        self.assertEqual(post("codes", {"account": self.account.pk, "approve": True}), 201)
 
     def test_a_token_ends_with_its_user_or_its_date(self):
         h, u = self.person("Viewer")

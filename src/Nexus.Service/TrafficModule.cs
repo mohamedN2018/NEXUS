@@ -108,7 +108,7 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
 
     async Task SetVpnOnlyAsync(VpnOnlyRequest r, CancellationToken ct)
     {
-        if (!Path.IsPathFullyQualified(r.ApplicationPath) || (r.Enabled && !File.Exists(r.ApplicationPath))) throw new NexusException("The application file was not found.");
+        if (!AppPath.IsLocal(r.ApplicationPath) || (r.Enabled && !File.Exists(r.ApplicationPath))) throw new NexusException("The application file was not found.");
         await core.UpdateSettingsAsync(s =>
         {
             var apps = s.VpnOnlyApps.Where(a => !a.Equals(r.ApplicationPath, StringComparison.OrdinalIgnoreCase));

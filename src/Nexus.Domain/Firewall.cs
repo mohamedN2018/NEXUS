@@ -54,7 +54,7 @@ public sealed record FirewallRule
         }
         if (ApplicationPath is null && RemoteCidr is null && PortFrom is null && Protocol is null)
             return "A rule needs at least one condition.";
-        if (ApplicationPath is not null && (!Path.IsPathFullyQualified(ApplicationPath) || ApplicationPath.Length > 1024))
+        if (ApplicationPath is not null && !AppPath.IsLocal(ApplicationPath))
             return "Application path must be a full path.";
         if (RemoteCidr is not null && !Cidr.TryParse(RemoteCidr, out _)) return "IP address or range is not valid.";
         if (PortTo is not null && PortFrom is null) return "Port range needs a start.";

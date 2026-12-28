@@ -36,7 +36,7 @@ public partial class App : System.Windows.Application
         if (Arg(e, "--theme") is { } theme) prefs = prefs with { Light = theme == "light" };
         Loc.IsArabic = prefs.Arabic;
         if (Portable.Active && !StartPortable()) { Shutdown(); return; }
-        _client = new NexusClient(pipe);
+        _client = new NexusClient(pipe, allowOwnUser: Arg(e, "--pipe") is not null);
         _client.Notified += n => Dispatcher.BeginInvoke(() => Toast(n));
         _client.Start();
         int page = int.TryParse(Arg(e, "--page"), out var p) ? p : 0;
@@ -77,8 +77,7 @@ public partial class App : System.Windows.Application
     void Open(UiPrefs prefs, int page, bool show)
     {
         Loc.IsArabic = prefs.Arabic;
-        ThemeMode = prefs.Light ? ThemeMode.Light : ThemeMode.Dark;
-        Palette(prefs.Light);
+        Theme.Apply(this, prefs.Light);
         var old = _window;
         _shell?.Detach();
         _shell = new ShellVm(_client!, _browser, prefs, page);
@@ -88,15 +87,6 @@ public partial class App : System.Windows.Application
         MainWindow = _window;
         if (show) ShowWindow();
         old?.ForceClose();
-    }
-
-    void Palette(bool light)
-    {
-        void Set(string key, string dark, string bright) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(light ? bright : dark)); b.Freeze(); Resources[key] = b; }
-        Set("NxPage", "#0b0b0b", "#f9f9f9"); Set("NxCard", "#191919", "#ffffff"); Set("NxLine", "#303030", "#e7e7e7");
-        Set("NxInk", "#efefef", "#191919"); Set("NxMuted", "#9c9c9c", "#666666");
-        Set("NxSel", "#1f3a57", "#d5e6fa"); Set("NxDown", "#338ced", "#257de0"); Set("NxUp", "#e76624", "#f47230");
-        Set("NxGood", "#0aac23", "#008a17"); Set("NxWarn", "#fbb315", "#a86f00"); Set("NxBad", "#eb6263", "#dc3c3d");
     }
 
     void ShowWindow() { _window!.Show(); if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal; _window.Activate(); }

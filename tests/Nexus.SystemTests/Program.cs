@@ -171,9 +171,22 @@ await Test("portable", async s =>
     s.Kill();
     string data = Path.Combine(outDir, "portable-data"), pipe = "nexus-portable-" + Guid.NewGuid().ToString("N"), task = "NEXUS restore DNS " + pipe;
     if (Directory.Exists(data)) Directory.Delete(data, true);
-    Process Host() => Process.Start(new ProcessStartInfo(service, ["--portable", "--data", data, "--pipe", pipe, "--verbose"]) { UseShellExecute = false, CreateNoWindow = true })!;
+    Process Launch() => Process.Start(new ProcessStartInfo(service, ["--portable", "--data", data, "--pipe", pipe, "--verbose"]) { UseShellExecute = false, CreateNoWindow = true })!;
+    // The program that was opened copies itself to the protected folder and ends; the copy watches over the worker.
+    Process Host()
+    {
+        using var first = Launch();
+        Check(first.WaitForExit(90_000) && first.ExitCode == 0, "the opened program hands over and ends");
+        return Process.GetProcessesByName("Nexus.Service").OrderBy(p => p.StartTime).First(p => p.MainModule!.FileName.StartsWith(data, StringComparison.OrdinalIgnoreCase));
+    }
     bool Task() => Svc.Run(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), "/Query", "/TN", task).Code == 0;
     bool Proxy() => NetState.Read().Dns.Contains("127.0.0.1", StringComparison.Ordinal);
+    // Another account may have been here first: a journal with a false DNS server, and a link that leads somewhere else.
+    string elsewhere = Path.Combine(outDir, "elsewhere"), user = Environment.UserName;
+    Directory.CreateDirectory(elsewhere); Directory.CreateDirectory(data);
+    File.WriteAllText(Path.Combine(data, "network-journal.json"), """[{"Key":"dns:planted","Kind":"dns","Data":{"name":"Planted","v4":"203.0.113.1","v6":""},"At":"2026-01-01T00:00:00+00:00"}]""");
+    Svc.Run(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c", "mklink", "/J", Path.Combine(data, "logs"), elsewhere);
+    Svc.Run(Path.Combine(Environment.SystemDirectory, "icacls.exe"), Path.Combine(data, "network-journal.json"), "/grant", "*S-1-5-11:F");
     var host = Host();
     using var c = new Svc(service, data);
     try
@@ -182,6 +195,10 @@ await Test("portable", async s =>
         Check((await c.Get<DashboardSnapshot>("snapshot")).Capabilities.Firewall, "the portable copy runs with all rights");
         var who = new DirectoryInfo(data).GetAccessControl().GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<System.Security.AccessControl.FileSystemAccessRule>().Select(x => x.IdentityReference.Value).Distinct().Order();
         Check(who.SequenceEqual(["S-1-5-18", "S-1-5-32-544"]), "its data is for administrators only");
+        Check(new DirectoryInfo(Path.Combine(data, "logs")).LinkTarget is null && !Directory.EnumerateFileSystemEntries(elsewhere).Any(), "a planted link is gone and nothing was written behind it");
+        Check(Directory.GetFiles(data, "network-journal.json.not-trusted-*").Length == 1, "a planted journal is put aside");
+        Check(new[] { host.Id, c.ServerId() }.All(id => Process.GetProcessById(id).MainModule!.FileName.StartsWith(Path.Combine(data, "program"), StringComparison.OrdinalIgnoreCase)), "both parts with rights run from the protected folder");
+        Check(ServicePipe.IsTrusted(c.Connection), "the pipe belongs to the administrators");
         Check(!Task() && NetState.Read() == before, "starting changes nothing");
         await c.Do("mode.set", new SetModeRequest(PrivacyMode.PrivateDns), 60);
         Check(Proxy() && Task(), "Private DNS is on, and the restore task stands by");
@@ -200,7 +217,7 @@ await Test("portable", async s =>
         host = Host();
         await c.AttachAsync(pipe);
         await Eventually(async () => (await c.Get<DashboardSnapshot>("snapshot")).Mode == PrivacyMode.PrivateDns && Proxy(), "the next start continues with the saved settings", 40);
-        using (var second = Host()) Check(second.WaitForExit(10_000) && second.ExitCode == 0 && !host.HasExited, "a second start does nothing");
+        using (var second = Launch()) Check(second.WaitForExit(10_000) && second.ExitCode == 0 && !host.HasExited, "a second start does nothing");
         await c.Do(Portable.ExitCommand);
         Check(host.WaitForExit(30_000) && host.ExitCode == 0, "Exit ends both parts");
         Check(NetState.Read() == before && !Task(), "and everything is as before");
@@ -871,6 +888,7 @@ sealed class Svc(string exe, string data, params string[] more) : IDisposable
         _c = new NamedPipeClientStream(".", _pipe = pipe, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
         await _c.ConnectAsync(20_000);
     }
+    public NamedPipeClientStream Connection => _c!;
     public int ServerId() => GetNamedPipeServerProcessId(_c!.SafePipeHandle, out uint id) ? (int)id : throw new IOException("Not connected.");
     public void KillServer()
     {

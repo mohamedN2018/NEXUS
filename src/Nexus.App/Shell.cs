@@ -56,10 +56,27 @@ public sealed partial class ShellVm : ObservableObject
     public IReadOnlyList<SectionVm> Sections { get; }
     public bool LanConfirmed { get; set; }
     public event Action? LookChanged;
-    [ObservableProperty] PageVm _current;
     [ObservableProperty] SectionVm _section;
     [ObservableProperty] bool _connected;
     [ObservableProperty] DashboardSnapshot? _snap;
+
+    PageVm _current;
+    /// <summary>The open page. The list of tabs has no selection for a moment while its items change, and says so with null; the page stays.</summary>
+    public PageVm Current
+    {
+        get => _current;
+        set
+        {
+            if (value is null || value == _current) return;
+            _current = value;
+            var section = Sections.First(x => x.Pages.Contains(value));
+            section.Page = value;
+            Section = section;
+            OnPropertyChanged();
+            _again = _loading; // The page that is still loading must not keep the new one empty.
+            _ = Guard(value.LoadAsync);
+        }
+    }
 
     public ShellVm(NexusClient client, BrowserRecorder browser, UiPrefs prefs, int page)
     {
@@ -101,16 +118,6 @@ public sealed partial class ShellVm : ObservableObject
         Snap = s;
         foreach (var x in Sections) x.Status = s.Features.FirstOrDefault(f => f.Id == x.Feature);
     });
-    partial void OnCurrentChanged(PageVm value)
-    {
-        // A list box without a selection sends null while its items change.
-        if (value is null) return;
-        var section = Sections.First(x => x.Pages.Contains(value));
-        section.Page = value;
-        Section = section;
-        _again = _loading; // The page that is still loading must not keep the new one empty.
-        _ = Guard(value.LoadAsync);
-    }
     partial void OnSectionChanged(SectionVm value) { if (value is not null && !value.Pages.Contains(Current)) Current = value.Page; }
 
     /// <summary>Data is requested only while the window is visible.</summary>

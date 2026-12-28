@@ -5,6 +5,7 @@ x-limits: &limits
   restart: unless-stopped
   security_opt: ["no-new-privileges:true"]
   logging: { driver: json-file, options: { max-size: "5m", max-file: "3" } }
+# Better than dokploy-network is a network that only Traefik and this panel share: see docs/SERVER_DEPLOYMENT.md.
 # Every app on dokploy-network sees the names of the others there. Plain names like "redis" could lead to a stranger's service.
 services:
   nexus-panel-web:

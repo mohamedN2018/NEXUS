@@ -80,7 +80,8 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "static"
 STORAGES = {"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"}, "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"}}
 
-# Traefik ends TLS and is the only way in, so its header can be trusted.
+# Traefik ends TLS and sets this header. Other containers on dokploy-network can reach the panel past it and invent the
+# header and the caller's address, so limits per address do not hold against them. Limits per name and per device do.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = not DEBUG
 SECURE_REDIRECT_EXEMPT = [r"^health$"]

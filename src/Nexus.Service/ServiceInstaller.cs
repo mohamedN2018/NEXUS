@@ -8,10 +8,12 @@ static class ServiceInstaller
 {
     public const string Name = "NEXUS";
 
+    public static bool Exists => Sc("query", Name) == 0;
+
     public static int Install(string exe)
     {
         Stop();
-        bool exists = Sc("query", Name) == 0;
+        bool exists = Exists;
         string bin = $"\"{exe}\"";
         int rc = exists ? Sc("config", Name, "binPath=", bin, "start=", "auto", "obj=", "LocalSystem") : Sc("create", Name, "binPath=", bin, "start=", "auto", "obj=", "LocalSystem", "DisplayName=", "NEXUS Network Service");
         if (rc != 0) return rc;

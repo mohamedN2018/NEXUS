@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers as s
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView, exception_handler
 
@@ -191,6 +191,10 @@ class ManageView(APIView):
     throttle_classes = throttle("manage")
     model = "device"
 
+    def creates(self):
+        """Whether a POST makes something new."""
+        return False
+
 
 class PolicyForm(s.ModelSerializer):
     class Meta:
@@ -256,6 +260,9 @@ class ManageDevice(ManageView):
 class ManagePolicy(ManageView):
     model = "policy"
 
+    def creates(self):
+        return "pk" not in self.kwargs
+
     def post(self, request, pk=None):
         form = PolicyForm(get_object_or_404(Policy, pk=pk) if pk else None, data=request.data, partial=bool(pk))
         form.is_valid(raise_exception=True)
@@ -271,7 +278,15 @@ class CodeForm(s.Serializer):
 
 
 class ManageCode(ManageView):
+    model = "enrollmentcode"
+
+    def creates(self):
+        return True
+
     def post(self, request):
         x = valid(CodeForm, request)
+        # Such a code lets a device in without a second look, so it needs the right to approve devices as well.
+        if x["approve"] and not request.user.has_perm("fleet.change_device"):
+            raise PermissionDenied()
         item, text = services.new_code(x["account"], request.user, hours=x["hours"], approve=x["approve"])
         return Response({"code": text, "expires": item.expires}, status=201)

@@ -233,7 +233,7 @@ public sealed class SecurityModule(NexusCore core, MonitoringEngine monitor, Dns
     {
         foreach (var path in files)
         {
-            if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal)) continue;
+            if (!AppPath.IsLocal(path)) continue;
             DateTime changed;
             try { changed = File.GetLastWriteTimeUtc(path); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
             lock (_gate) if (_judged.TryGetValue(path, out var before) && before == changed) continue;

@@ -32,7 +32,7 @@ public sealed record QuotaPolicy
         if (string.IsNullOrWhiteSpace(Name) || Name.Length > 200) return "Rule name must be 1-200 characters.";
         if (!Enum.IsDefined(Period) || !Enum.IsDefined(Direction) || !Enum.IsDefined(Action) || !Enum.IsDefined(Target)) return "The request is missing its data.";
         if (Target == TrafficTarget.Background) return "Choose this PC, a program or a folder.";
-        if (Target != TrafficTarget.Device && (Path is null || !System.IO.Path.IsPathFullyQualified(Path))) return "Application path must be a full path.";
+        if (Target != TrafficTarget.Device && !AppPath.IsLocal(Path)) return "Application path must be a full path.";
         if (LimitBytes is < 1_000_000 or > 1_000_000_000_000_000) return "The allowance must be at least 1 MB.";
         if (Period == QuotaPeriod.Month && ResetDay is < 1 or > 28) return "The reset day must be 1-28.";
         if (Period == QuotaPeriod.Week && ResetDay is < 0 or > 6) return "The reset day is not valid.";

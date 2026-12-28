@@ -135,7 +135,7 @@ public sealed record NexusSettings
         if (ResolverOrder.Count is 0 or > 32) return "Choose at least one DNS provider.";
         if (LinkDownBps is < 1_000_000 or > TrafficPolicy.MaxBps || LinkUpBps is < 250_000 or > TrafficPolicy.MaxBps) return "Enter the real speed of your internet line.";
         foreach (var r in CustomResolvers) if (r.Validate() is { } err) return err;
-        if (AllowedApps.Concat(VpnOnlyApps).Any(a => !Path.IsPathFullyQualified(a))) return "Application path must be a full path.";
+        if (AllowedApps.Concat(VpnOnlyApps).Any(a => !AppPath.IsLocal(a))) return "Application path must be a full path.";
         return null;
     }
 }

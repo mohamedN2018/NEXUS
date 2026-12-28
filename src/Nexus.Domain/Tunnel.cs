@@ -45,7 +45,7 @@ public sealed record RoutingRule
 
     public string? Validate() => Match switch
     {
-        RouteMatch.Application when !Path.IsPathFullyQualified(Pattern) => "Application path must be a full path.",
+        RouteMatch.Application when !AppPath.IsLocal(Pattern) => "Application path must be a full path.",
         RouteMatch.Domain when !DomainPattern.IsValid(Pattern) => "Domain is not valid.",
         _ when Target == RouteTarget.Profile && ProfileId is null => "Choose a tunnel or proxy profile.",
         _ => null,

@@ -20,9 +20,11 @@ public sealed record IpcOptions(string PipeName);
 /// </summary>
 public sealed class IpcServer(NexusCore core, INotifier notifier, IpcOptions options, ILogger<IpcServer> log)
 {
-    const int MaxClients = 16;
+    const int MaxClients = 32, MaxPerUser = 8;
+    static readonly TimeSpan Silence = TimeSpan.FromSeconds(10);
     static readonly SecurityIdentifier Admins = new(WellKnownSidType.BuiltinAdministratorsSid, null);
     readonly ConcurrentDictionary<int, Client> _clients = new();
+    readonly Dictionary<string, int> _perUser = [];
     readonly Lazy<IReadOnlyDictionary<string, (bool Changes, Func<JsonElement?, CancellationToken, Task<object?>> Run)>> _methods = new(() => Build(core));
     int _next;
 
@@ -94,8 +96,13 @@ public sealed class IpcServer(NexusCore core, INotifier notifier, IpcOptions opt
         var s = new PipeSecurity();
         s.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
         s.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.InteractiveSid, null), PipeAccessRights.ReadWrite, AccessControlType.Allow));
-        foreach (var sid in new[] { new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), Admins, WindowsIdentity.GetCurrent().User! })
+        // Full control includes adding another end to the pipe. The signed-in user gets it only where the service itself runs
+        // without administrator rights, in tests. The owner is what the window checks before it sends anything.
+        using var me = WindowsIdentity.GetCurrent();
+        bool elevated = new WindowsPrincipal(me).IsInRole(Admins);
+        foreach (var sid in elevated ? new[] { new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), Admins } : [me.User!])
             s.AddAccessRule(new PipeAccessRule(sid, PipeAccessRights.FullControl, AccessControlType.Allow));
+        s.SetOwner(elevated ? Admins : me.User!);
         return s;
     }
 
@@ -117,7 +124,12 @@ public sealed class IpcServer(NexusCore core, INotifier notifier, IpcOptions opt
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { log.LogError(e, "IPC pipe could not be created"); await Task.Delay(2000, ct).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing); continue; }
             try { await pipe.WaitForConnectionAsync(ct); }
             catch (Exception e) when (e is OperationCanceledException or IOException) { await pipe.DisposeAsync(); continue; }
-            _ = Task.Run(() => ServeAsync(pipe, ct), ct);
+            // One account must not take all the places, or nobody could see or change the protection any more.
+            string user = PipeClient.UserOf(pipe);
+            bool full;
+            lock (_perUser) if (!(full = _perUser.GetValueOrDefault(user) >= MaxPerUser)) _perUser[user] = _perUser.GetValueOrDefault(user) + 1;
+            if (full) { log.LogWarning("Too many connections of one user"); await pipe.DisposeAsync(); continue; }
+            _ = Task.Run(async () => { try { await ServeAsync(pipe, ct); } finally { lock (_perUser) if (--_perUser[user] <= 0) _perUser.Remove(user); } }, CancellationToken.None);
         }
     }
 
@@ -172,8 +184,10 @@ public sealed class IpcServer(NexusCore core, INotifier notifier, IpcOptions opt
             var writer = Task.Run(async () => { await foreach (var m in client.Out.Reader.ReadAllAsync(ct)) await IpcProtocol.WriteAsync(pipe, m, ct); }, ct);
             _ = writer.ContinueWith(_ => cts.Cancel(), TaskScheduler.Default);
             using var busy = new SemaphoreSlim(8);
+            using var silent = new Timer(_ => { try { cts.Cancel(); } catch (ObjectDisposedException) { } }, null, Silence, Timeout.InfiniteTimeSpan);
             while (await IpcProtocol.ReadAsync(pipe, IpcProtocol.MaxRequestFrame, ct) is { } req)
             {
+                silent.Change(Timeout.Infinite, Timeout.Infinite); // Whoever has asked something may stay.
                 role ??= RoleOf(pipe); // Windows allows impersonation only after the first read.
                 if (req.Id is null || req.Method is null) throw new InvalidDataException("Invalid request.");
                 if (req.Method == "subscribe") { if (!client.Subscribed) { client.Subscribed = true; core.AddWatcher(); } client.Out.Writer.TryWrite(new IpcMessage { Id = req.Id }); continue; }

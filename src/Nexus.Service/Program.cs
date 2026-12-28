@@ -20,15 +20,15 @@ if (args.Contains("--portable"))
 {
     // Started by the window with one administrator prompt. Without these rights nothing would work.
     if (!elevated) return 5;
-    return PortableHost.Run(exe, Path.GetFullPath(Option("--data") ?? Portable.Data), Option("--pipe") ?? Portable.PipeName, args.Contains("--verbose") ? ["--verbose"] : []);
+    return PortableHost.Run(Path.GetFullPath(Option("--data") ?? Portable.Data), Option("--pipe") ?? Portable.PipeName, args.Contains("--verbose") ? ["--verbose"] : []);
 }
 bool portable = args.Contains("--portable-worker");
 if (args.Contains("--stop")) { ServiceInstaller.Stop(); return 0; }
 if (args.Contains("--install"))
 {
-    var target = new AppPaths();
-    target.Harden();
     ServiceInstaller.Stop();
+    var target = new AppPaths();
+    target.Harden(fresh: !ServiceInstaller.Exists);
     if (args.Contains("--consent-driver"))
     {
         using var repo = new SqliteRepository(target.Database);
@@ -53,7 +53,7 @@ if (args.Contains("--restore") || args.Contains("--uninstall"))
 }
 
 var paths = new AppPaths(Option("--data"));
-if (elevated && Option("--data") is null) paths.Harden();
+bool clean = !elevated || Option("--data") is not null || paths.Harden();
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true, ContentRootPath = AppContext.BaseDirectory });
 builder.Services.AddWindowsService(o => o.ServiceName = ServiceInstaller.Name);
 builder.Logging.ClearProviders();
@@ -109,6 +109,7 @@ if (portable) s.AddSingleton<IServiceModule, PortableModule>();
 s.AddHostedService<Worker>();
 s.Configure<HostOptions>(o => { o.ShutdownTimeout = TimeSpan.FromSeconds(20); o.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.StopHost; });
 var host = builder.Build();
+if (!clean) host.Services.GetRequiredService<ILogger<AppPaths>>().LogWarning("The data folder held files of another account. Their permissions were reset, and a network journal among them was put aside");
 await host.RunAsync();
 return Environment.ExitCode;
 
