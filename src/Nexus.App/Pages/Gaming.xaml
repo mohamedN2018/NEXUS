@@ -1,0 +1,158 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Nexus.App">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Styles.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate DataType="{x:Type l:GamingVm}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,12,0">
+        <Border Style="{StaticResource Card}" Visibility="{Binding Status.Active, Converter={StaticResource F}, ConverterParameter=invis, FallbackValue=Collapsed}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'No game is running'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'NEXUS notices games by their program file. It never reads or changes a game’s memory and does not touch anti-cheat systems.'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'It can keep your own downloads from raising the ping. It cannot make the distance to a server shorter, so a lower ping is not promised.'}"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="{Binding Status.Active, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}">
+          <StackPanel>
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Text="{Binding Status.Active.Profile, Converter={StaticResource F}, ConverterParameter=loc}"/>
+              <TextBlock Style="{StaticResource Head}" Text="{Binding Status.Active.Game.Name}" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Typical latency (median)'}"/><TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Status.Active.Latency.Median, Converter={StaticResource F}, ConverterParameter=lat}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T '95% are below (P95)'}"/><TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Status.Active.Latency.P95, Converter={StaticResource F}, ConverterParameter=lat}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Jitter'}"/><TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Status.Active.Latency.Jitter, Converter={StaticResource F}, ConverterParameter=lat}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Lost packets'}"/><TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Status.Active.Latency.LossPercent, Converter={StaticResource F}, ConverterParameter=pct}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'To your router'}"/><TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Status.Active.Router.Median, Converter={StaticResource F}, ConverterParameter=lat}"/></StackPanel>
+            </WrapPanel>
+            <TextBlock Style="{StaticResource Note}" Margin="0,4,0,2">
+              <Run Text="{l:T 'Server:'}"/> <Run Text="{Binding Status.Active.Server, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=dash}"/>  ·  <Run Text="{Binding Status.Active.Source, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=source}"/>
+            </TextBlock>
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource NxWarn}" Text="{Binding Status.Active.Note, Converter={StaticResource F}, ConverterParameter=loc}" Visibility="{Binding Status.Active.Note, Converter={StaticResource F}, ConverterParameter=vis}"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Text="{Binding Background}"/>
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,4">
+              <Rectangle Width="9" Height="9" Fill="{DynamicResource NxDown}" Margin="0,0,6,0"/><TextBlock Text="{l:T 'Game server'}" Foreground="{DynamicResource NxMuted}"/>
+              <Rectangle Width="9" Height="9" Fill="{DynamicResource NxUp}" Margin="16,0,6,0"/><TextBlock Text="{l:T 'Your router'}" Foreground="{DynamicResource NxMuted}"/>
+            </StackPanel>
+            <l:TimeChart Series="{Binding Chart}" Unit="ms" Height="170" AutomationProperties.Name="{l:T 'Latency over time'}"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'While a game runs'}"/>
+            <CheckBox Content="{l:T 'Notice games automatically'}" IsChecked="{Binding Detect}"/>
+            <CheckBox Content="{l:T 'Hold other programs back (needs Traffic Management)'}" IsChecked="{Binding Reduce}"/>
+            <CheckBox Content="{l:T 'Measure the latency with small pings to the game server and the router'}" IsChecked="{Binding Measure}"/>
+            <StackPanel Style="{StaticResource Field}" Margin="0,8,0,4"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Standard profile'}"/><ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding Profile}" ItemTemplate="{StaticResource LocItem}" Width="220" HorizontalAlignment="Left"/></StackPanel>
+            <TextBlock Style="{StaticResource Note}" Text="{Binding About}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'No profile changes the route of a running game. While a game runs, NEXUS also refuses to start or stop a tunnel, because that would cut the connection. Your own speed rules and data allowances always come first.'}"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Games on this PC'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'Found in the libraries of Steam and Epic Games. Well-known online games are also noticed without a library. Add any other game yourself.'}"/>
+            <DataGrid ItemsSource="{Binding Games}" SelectedItem="{Binding Selected}" MaxHeight="300" Visibility="{Binding Games.Count, Converter={StaticResource F}, ConverterParameter=vis}">
+              <DataGrid.Columns>
+                <DataGridTemplateColumn Header="{l:T 'Name'}" SortMemberPath="Data.Game.Name" Width="*" MinWidth="150">
+                  <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource Cell}" Text="{Binding Data.Game.Name}" ToolTip="{Binding Data.Game.Path}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="{l:T 'Found in'}" Binding="{Binding Data.Game.Source, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Game.Source" Width="130" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Gaming profile'}" Binding="{Binding Data.Profile, Converter={StaticResource F}, ConverterParameter=profile}" SortMemberPath="Data.Profile" Width="170" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTemplateColumn Header="{l:T 'State'}" Width="130">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <TextBlock VerticalAlignment="Center" Margin="8,0">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value=""/>
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Data.Ignored}" Value="True"><Setter Property="Text" Value="{l:T 'Not a game'}"/><Setter Property="Foreground" Value="{DynamicResource NxMuted}"/></DataTrigger>
+                              <DataTrigger Binding="{Binding Data.Running}" Value="True"><Setter Property="Text" Value="{l:T 'Running'}"/><Setter Property="Foreground" Value="{DynamicResource NxGood}"/></DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+              </DataGrid.Columns>
+            </DataGrid>
+            <WrapPanel Margin="0,10,0,0">
+              <Button Content="{l:T 'Add a program…'}" Command="{Binding AddProgramCommand}" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'Add a folder…'}" Command="{Binding AddFolderCommand}" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'Search again'}" Command="{Binding RescanCommand}" Margin="0,0,8,4"/>
+            </WrapPanel>
+            <WrapPanel Margin="0,4,0,0" Visibility="{Binding Selected, Converter={StaticResource F}, ConverterParameter=vis}">
+              <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice}" Width="220" Margin="0,0,8,4" AutomationProperties.Name="{l:T 'Gaming profile'}"/>
+              <Button Content="{l:T 'Use this profile'}" Command="{Binding ApplyProfileCommand}" Margin="0,0,8,4"/>
+              <Button Command="{Binding IgnoreCommand}" Margin="0,0,8,4">
+                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Content" Value="{l:T 'Not a game'}"/><Style.Triggers><DataTrigger Binding="{Binding Selected.Data.Ignored}" Value="True"><Setter Property="Content" Value="{l:T 'It is a game'}"/></DataTrigger></Style.Triggers></Style></Button.Style>
+              </Button>
+              <Button Content="{l:T 'Remove'}" Command="{Binding RemoveCommand}" Margin="0,0,8,4"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="{Binding History.Count, Converter={StaticResource F}, ConverterParameter=vis}">
+          <StackPanel>
+            <DockPanel><Button DockPanel.Dock="Right" Content="{l:T 'Export'}" Command="{Binding ExportCommand}" Margin="0,0,0,6"/><TextBlock Style="{StaticResource Head}" Text="{l:T 'Played in the last 30 days'}"/></DockPanel>
+            <DataGrid ItemsSource="{Binding History}" MaxHeight="300">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.Game}" SortMemberPath="Data.Game" Width="*" MinWidth="130" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Start'}" Binding="{Binding Data.Start, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.Start" Width="100" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'End'}" Binding="{Binding Data.End, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.End" Width="100" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Median'}" Binding="{Binding Data.Latency.Median, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Latency.Median" Width="80" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="P95" Binding="{Binding Data.Latency.P95, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Latency.P95" Width="80" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Jitter'}" Binding="{Binding Data.Latency.Jitter, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Latency.Jitter" Width="80" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Loss'}" Binding="{Binding Data.Latency.LossPercent, Converter={StaticResource F}, ConverterParameter=pct}" SortMemberPath="Data.Latency.LossPercent" Width="70" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Traffic'}" Binding="{Binding Data.Bytes, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.Bytes" Width="90" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Others held back'}" Binding="{Binding Data.BackgroundReduced, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.BackgroundReduced" Width="130" ElementStyle="{StaticResource Cell}"/>
+              </DataGrid.Columns>
+            </DataGrid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+  <DataTemplate DataType="{x:Type l:RouteLabVm}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,12,0">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Compare routes with real measurements'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'NEXUS measures the direct connection and your WireGuard VPN, each with and without holding other traffic back. A VPN often makes the way longer; the direct connection is then simply the better choice.'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'The test uses its own connections. It does not start, stop or change a tunnel.'}"/>
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Address (empty: last game server or 1.1.1.1)'}"/><TextBox Text="{Binding Target, UpdateSourceTrigger=PropertyChanged}" Width="260" FlowDirection="LeftToRight" HorizontalAlignment="Left"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}" Visibility="{Binding Vpns.Count, Converter={StaticResource F}, ConverterParameter=vis}"><TextBlock Style="{StaticResource Small}" Text="VPN"/><ComboBox ItemsSource="{Binding Vpns}" SelectedItem="{Binding Vpn}" Width="180"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Download for each case, at most'}"/><ComboBox ItemsSource="{Binding Sizes}" SelectedItem="{Binding Size}" Width="180" HorizontalAlignment="Left"/></StackPanel>
+              <Button Content="{l:T 'Compare now'}" Command="{Binding CompareCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,8,8,0" VerticalAlignment="Center"/>
+            </WrapPanel>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'Without a download only the quiet line is compared. With one, you also see how much the ping rises while the line is full, and whether QoS prevents that.'}"/>
+            <TextBlock Text="{Binding Step}" FontWeight="SemiBold" Visibility="{Binding Step, Converter={StaticResource F}, ConverterParameter=vis}"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="{Binding Results.Count, Converter={StaticResource F}, ConverterParameter=vis}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Last comparison'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{Binding Summary}"/>
+            <DataGrid ItemsSource="{Binding Results}">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="{l:T 'Route'}" Binding="{Binding Data.Case, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Case" Width="160" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Quiet: median'}" Binding="{Binding Data.Idle.Median, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Idle.Median" Width="110" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Quiet: P95'}" Binding="{Binding Data.Idle.P95, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Idle.P95" Width="100" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Jitter'}" Binding="{Binding Data.Idle.Jitter, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Idle.Jitter" Width="80" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Loss'}" Binding="{Binding Data.Idle.LossPercent, Converter={StaticResource F}, ConverterParameter=pct}" SortMemberPath="Data.Idle.LossPercent" Width="70" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Full line: median'}" Binding="{Binding Data.Load.Median, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Load.Median" Width="120" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Full line: P95'}" Binding="{Binding Data.Load.P95, Converter={StaticResource F}, ConverterParameter=lat}" SortMemberPath="Data.Load.P95" Width="110" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Download speed'}" Binding="{Binding Data.ThroughputBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.ThroughputBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Note'}" Binding="{Binding Data.Error, Converter={StaticResource F}, ConverterParameter=note}" Width="*" MinWidth="160" ElementStyle="{StaticResource Cell}"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock TextWrapping="Wrap" Margin="0,10,0,0" FontWeight="SemiBold" Text="{Binding Verdict}"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

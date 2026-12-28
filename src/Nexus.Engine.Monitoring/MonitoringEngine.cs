@@ -321,6 +321,12 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
         lock (_gate) return _flows.Values.Where(f => !IsLocalOnly(f.Key)).Select(ToInfo).ToList();
     }
 
+    /// <summary>Internet connections of the given processes with their total traffic. Local end first.</summary>
+    public IReadOnlyList<(TransportProtocol Protocol, IPEndPoint Local, IPEndPoint Remote, long Bytes)> FlowsOf(IReadOnlySet<int> pids)
+    {
+        lock (_gate) return [.. _flows.Values.Where(f => f.Internet && pids.Contains(f.Key.Pid)).Select(f => (f.Key.Protocol, new IPEndPoint(FlowKey.ToAddress(f.Key.Local), f.Key.LocalPort), new IPEndPoint(FlowKey.ToAddress(f.Key.Remote), f.Key.RemotePort), f.Sent + f.Received))];
+    }
+
     public (int Connections, int Applications) Active()
     {
         lock (_gate) return (_apps.Values.Sum(a => a.Active), _apps.Values.Count(a => a.Active > 0));

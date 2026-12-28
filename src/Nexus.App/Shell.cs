@@ -65,14 +65,16 @@ public sealed partial class ShellVm : ObservableObject
     {
         (Client, Browser, Prefs) = (client, browser, prefs);
         PageVm dash = new DashboardVm(this), monitor = new MonitorVm(this), apps = new AppsVm(this), sites = new SitesVm(this), smart = new SmartVm(this), vpn = new VpnVm(this), dns = new DnsVm(this), firewall = new FirewallVm(this),
-            lan = new LanVm(this), history = new HistoryVm(this), settings = new SettingsVm(this), usage = new UsageVm(this), traffic = new TrafficVm(this), vpnOnly = new VpnOnlyVm(this), requests = new BrowserVm(this);
-        Pages = [dash, monitor, apps, sites, smart, vpn, dns, firewall, lan, history, settings, usage, traffic, vpnOnly, requests];
+            lan = new LanVm(this), history = new HistoryVm(this), settings = new SettingsVm(this), usage = new UsageVm(this), traffic = new TrafficVm(this), vpnOnly = new VpnOnlyVm(this), requests = new BrowserVm(this),
+            gaming = new GamingVm(this), lab = new RouteLabVm(this);
+        Pages = [dash, monitor, apps, sites, smart, vpn, dns, firewall, lan, history, settings, usage, traffic, vpnOnly, requests, gaming, lab];
         Sections =
         [
             new SectionVm("Overview", "\uE80F", "overview", dash),
             new SectionVm("Network Monitor", "\uE9D9", "monitor", monitor, requests),
             new SectionVm("Privacy & VPN", "\uE705", "privacy", vpn, dns),
             new SectionVm("Traffic Management", "\uEC4A", "traffic", traffic),
+            new SectionVm("Gaming Accelerator", "\uE7FC", "gaming", gaming, lab),
             new SectionVm("Data Usage", "\uE9F9", "usage", usage),
             new SectionVm("Application Control", "\uE71D", "apps", apps, firewall, vpnOnly),
             new SectionVm("Device Manager", "\uE968", "devices", lan),

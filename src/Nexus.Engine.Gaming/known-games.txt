@@ -1,0 +1,74 @@
+# file name | game | cloud (only for programs that show a game which runs on a server)
+VALORANT-Win64-Shipping.exe|VALORANT
+League of Legends.exe|League of Legends
+LoR.exe|Legends of Runeterra
+FortniteClient-Win64-Shipping.exe|Fortnite
+RocketLeague.exe|Rocket League
+cs2.exe|Counter-Strike 2
+dota2.exe|Dota 2
+r5apex.exe|Apex Legends
+r5apex_dx12.exe|Apex Legends
+Overwatch.exe|Overwatch 2
+cod.exe|Call of Duty
+cod22-cod.exe|Call of Duty
+BlackOpsColdWar.exe|Call of Duty: Black Ops Cold War
+ModernWarfare.exe|Call of Duty: Modern Warfare
+TslGame.exe|PUBG: Battlegrounds
+RainbowSix.exe|Rainbow Six Siege
+RainbowSix_Vulkan.exe|Rainbow Six Siege
+GTA5.exe|Grand Theft Auto V
+GTA5_Enhanced.exe|Grand Theft Auto V
+RDR2.exe|Red Dead Redemption 2
+RobloxPlayerBeta.exe|Roblox
+Minecraft.Windows.exe|Minecraft
+GenshinImpact.exe|Genshin Impact
+StarRail.exe|Honkai: Star Rail
+ZenlessZoneZero.exe|Zenless Zone Zero
+Client-Win64-Shipping.exe|Wuthering Waves
+Wow.exe|World of Warcraft
+WowClassic.exe|World of Warcraft Classic
+Diablo IV.exe|Diablo IV
+Diablo III64.exe|Diablo III
+D2R.exe|Diablo II: Resurrected
+Hearthstone.exe|Hearthstone
+SC2_x64.exe|StarCraft II
+FC24.exe|EA SPORTS FC 24
+FC25.exe|EA SPORTS FC 25
+FC26.exe|EA SPORTS FC 26
+eFootball.exe|eFootball
+NBA2K25.exe|NBA 2K25
+NBA2K26.exe|NBA 2K26
+bf6.exe|Battlefield 6
+BF2042.exe|Battlefield 2042
+bfv.exe|Battlefield V
+bf1.exe|Battlefield 1
+EscapeFromTarkov.exe|Escape from Tarkov
+destiny2.exe|Destiny 2
+Warframe.x64.exe|Warframe
+PathOfExile.exe|Path of Exile
+PathOfExileSteam.exe|Path of Exile
+ffxiv_dx11.exe|FINAL FANTASY XIV
+LOSTARK.exe|Lost Ark
+BlackDesert64.exe|Black Desert
+Gw2-64.exe|Guild Wars 2
+NewWorld.exe|New World
+RustClient.exe|Rust
+DayZ_x64.exe|DayZ
+Marvel-Win64-Shipping.exe|Marvel Rivals
+Discovery.exe|THE FINALS
+HuntGame.exe|Hunt: Showdown
+aces.exe|War Thunder
+WorldOfTanks.exe|World of Tanks
+WorldOfWarships64.exe|World of Warships
+osu!.exe|osu!
+ForzaHorizon5.exe|Forza Horizon 5
+ForzaHorizon6.exe|Forza Horizon 6
+iRacingSim64DX11.exe|iRacing
+AC2-Win64-Shipping.exe|Assetto Corsa Competizione
+DeadByDaylight-Win64-Shipping.exe|Dead by Daylight
+SoTGame.exe|Sea of Thieves
+CrossFire.exe|CrossFire
+GeForceNOW.exe|GeForce NOW|cloud
+Moonlight.exe|Moonlight|cloud
+parsecd.exe|Parsec|cloud
+RemotePlay.exe|PS Remote Play|cloud

@@ -6,6 +6,8 @@
 - **Chrome Requests:** every request of Chrome with its address, kind of site, country, server address and network owner. The list stays in the memory of your own window.
 - **Network Monitor** shows country and network owner for the connections of every program.
 - **Traffic Management:** download and upload limits for this PC, a program or a folder, with daily times, priorities and a temporary boost.
+- **Gaming Accelerator:** notices games, shows median, P95, jitter and loss to the game server, and holds other programs back while you play. Five profiles. NEXUS says when a figure is only an estimate.
+- **Route Lab:** compares the direct connection and your WireGuard VPN, each with and without QoS, with real measurements.
 - **Data Usage:** internet traffic per program for each day, week or month, with charts and export.
 - **Data allowances:** warnings at 50, 80, 90 and 100 percent, then notify, slow down or block, with temporary exceptions.
 - **VPN-only programs:** Windows blocks them whenever no tunnel is up.
@@ -18,6 +20,7 @@
 - The packet engine no longer sends part of the data twice on about half of all connections.
 
 **Changed**
+- While a game runs, tunnels and Traffic Management cannot be switched, because that would cut the game off.
 - Traffic that passes the packet engine or a tunnel is no longer counted twice.
 - The database moves to version 2. It is copied to `nexus.db.v1.bak` first, and nothing is deleted.
 

@@ -2,7 +2,7 @@
         xmlns:l="clr-namespace:Nexus.App" Title="NEXUS" Width="1280" Height="820" MinWidth="980" MinHeight="620" WindowStartupLocation="CenterScreen"
         Icon="Assets/nexus.ico" Background="{DynamicResource NxPage}" Foreground="{DynamicResource NxInk}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13">
   <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries>
-    <ResourceDictionary Source="Styles.xaml"/><ResourceDictionary Source="Pages.xaml"/><ResourceDictionary Source="Pages/Usage.xaml"/><ResourceDictionary Source="Pages/Traffic.xaml"/><ResourceDictionary Source="Pages/Browser.xaml"/>
+    <ResourceDictionary Source="Styles.xaml"/><ResourceDictionary Source="Pages.xaml"/><ResourceDictionary Source="Pages/Usage.xaml"/><ResourceDictionary Source="Pages/Traffic.xaml"/><ResourceDictionary Source="Pages/Browser.xaml"/><ResourceDictionary Source="Pages/Gaming.xaml"/>
   </ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
   <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition/></Grid.ColumnDefinitions>

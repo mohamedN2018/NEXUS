@@ -11,7 +11,7 @@ Updated with every milestone. The state of each single feature is in the [featur
 | 1.1 | M1 Data usage and local allowances | Done, confirmed by system tests |
 | 1.1 | M2 Traffic management and VPN-only programs | Done, confirmed by system tests. Engine speed is above the target, see below |
 | 1.1 | Chrome Requests, country and network owner | Done, checked with Chrome 159 |
-| 1.1 | M3 Gaming: detection, measurements, profiles, route lab | Planned |
+| 1.1 | [M3 Gaming](GAMING_ENGINE.md): detection, measurements, profiles, route lab | Done, confirmed by a system test with a stand-in for a game, not yet with a real match |
 | 1.1 | M4 Privacy report, security center | Planned |
 | 1.1 | M5 Network intelligence: explained recommendations | Planned |
 | 1.1 | M6 Security review, upgrade test, release | Planned |

@@ -9,6 +9,7 @@
     <Project Path="src/Nexus.Engine.Firewall/Nexus.Engine.Firewall.csproj">
       <Platform Project="x64" />
     </Project>
+    <Project Path="src/Nexus.Engine.Gaming/Nexus.Engine.Gaming.csproj" />
     <Project Path="src/Nexus.Engine.Monitoring/Nexus.Engine.Monitoring.csproj" />
     <Project Path="src/Nexus.Engine.Vpn/Nexus.Engine.Vpn.csproj">
       <Platform Project="x64" />

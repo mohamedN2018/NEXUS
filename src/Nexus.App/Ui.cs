@@ -75,11 +75,18 @@ public sealed class FormatConverter : IValueConverter
         double? n = v is IConvertible and not string and not bool and not Enum ? System.Convert.ToDouble(v, CultureInfo.InvariantCulture) : null;
         return (string?)p switch
         {
-            "bytes" => Ui.Bytes(n), "rate" => Ui.Rate(n), "ms" => Ui.Ms(n),
+            "bytes" => Ui.Bytes(n), "rate" => Ui.Rate(n), "ms" => Ui.Ms(n), "lat" => n is { } l && l < 10 ? l.ToString("0.0", CultureInfo.InvariantCulture) + " ms" : Ui.Ms(n),
             "pct" => n is { } x ? x.ToString("0.#", CultureInfo.InvariantCulture) + "%" : "—",
             "time" => v is DateTimeOffset d ? d.LocalDateTime.ToString(d.LocalDateTime.Date == DateTime.Today ? "HH:mm:ss" : "MM-dd HH:mm", CultureInfo.InvariantCulture) : "—",
             "file" => v is string f ? Path.GetFileName(f) : "—",
             "loc" => v switch { null or "" => "—", Enum e => Loc.Name(e), true => Loc.T("Yes"), false => Loc.T("No"), _ => Loc.T(v.ToString()!) },
+            "profile" => Loc.T(v is GamingProfile g ? Loc.Name(g) : "Standard profile"),
+            "note" => v is string { Length: > 0 } text ? Loc.T(text) : "",
+            "source" => Loc.T(v switch
+            {
+                LatencySource.Connection => "measured by Windows on the game’s own connection", LatencySource.Ping => "estimate: ping to the same server address, not the ping that the game itself shows",
+                LatencySource.TestPoint => "test point, not a game server", _ => "not measured yet",
+            }),
             "dash" when v is TransportProtocol tp => tp.ToString().ToUpperInvariant(),
             "dash" => v is null or "" ? "—" : System.Convert.ToString(v, CultureInfo.InvariantCulture),
             "vis" => v is null or false or "" or 0 ? Visibility.Collapsed : Visibility.Visible,

@@ -12,6 +12,7 @@ Network monitoring, encrypted DNS, a firewall and split tunnelling for Windows 1
 - **Chrome requests:** every request with its address, kind of site, country, server and network owner. Visible only to you, and HTTPS stays encrypted.
 - **Data usage:** internet traffic per program by day, week and month, with allowances that warn, slow down or block.
 - **Speed limits:** download and upload limits and priorities for programs on this PC.
+- **Gaming:** notices games, measures the latency to the server, holds other programs back while you play, and compares routes with real measurements.
 - **Websites:** checks DNS, TCP, TLS and HTTP separately, names the cause of a failure, and offers **Fix Connection**.
 - **Private DNS:** DNS over HTTPS or TLS for the whole PC, with caching, fallback and a leak test.
 - **Tunnels:** your own WireGuard server, SOCKS5 proxy or HTTPS proxy, with a kill switch and rules per application or domain.

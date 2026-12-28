@@ -33,6 +33,7 @@ The app holds no privileges and no secrets. Everything that needs rights happens
 | `Nexus.Infrastructure` | SQLite, DPAPI, journal and restorer, logs |
 | `Nexus.Engine.*` | Monitoring, Dns, Firewall, Vpn, Connectivity |
 | `Nexus.Engine.Browser` | Chrome request list, country and network data, kinds of sites, pipe receiver |
+| `Nexus.Engine.Gaming` | Game detection, latency probes, [route lab](GAMING_ENGINE.md) |
 | `Nexus.BrowserBridge` | Passes messages from Chrome to the app and stores nothing |
 | `browser-extension` | Chrome extension: observes requests, changes nothing |
 | `Nexus.Service` | Host, coordinator (`NexusCore`), feature modules (`IServiceModule`), pipe server, service registration |

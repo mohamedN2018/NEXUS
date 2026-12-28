@@ -376,6 +376,71 @@ await Test("engine performance", async s =>
     Check(Math.Max(rtt, shapedRtt) - bare < 1, "less than 1 ms added at P95");
 });
 
+await Test("gaming", async s =>
+{
+    // The probe takes the name of a known game and keeps one connection busy with small web requests.
+    string game = Path.Combine(outDir, "game", "cs2.exe");
+    Directory.CreateDirectory(Path.GetDirectoryName(game)!);
+    foreach (var f in Directory.GetFiles(AppContext.BaseDirectory).Where(f => Path.GetFileName(f).StartsWith("Nexus.SystemTests.", StringComparison.Ordinal) || Path.GetExtension(f) == ".dll")) File.Copy(f, f.EndsWith("Nexus.SystemTests.exe", StringComparison.Ordinal) ? game : Path.Combine(Path.GetDirectoryName(game)!, Path.GetFileName(f)), true);
+    async Task<Process> Play()
+    {
+        for (int i = 0; ; i++)
+        {
+            var g = Process.Start(new ProcessStartInfo(game, ["--probe", "play", "1.1.1.1", "80", "100"]) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+            await Task.Delay(3000);
+            if (!g.HasExited || i == 3) return g; // A firewall may cut the first connection of an unknown program.
+            Say($"    the test game was cut off, trying again: {g.StandardOutput.ReadToEnd()}");
+        }
+    }
+    async Task<ActiveGame?> Active() => (await s.Get<GamingStatus>("gaming")).Active;
+    async Task Measured(string what)
+    {
+        try { await Eventually(async () => await Active() is { Source: LatencySource.Connection, Latency.Samples: >= 5 }, what, 45); }
+        catch { var a = await Active(); Say($"    seen: {a?.Server} {a?.Source} {a?.Note} {a?.Latency} router {a?.Router}"); throw; }
+    }
+    await s.Do("gaming.settings", new GamingSettings { Profile = GamingProfile.Competitive });
+    var settings = await s.Get<NexusSettings>("settings");
+    await s.Do("settings.save", settings with { DriverConsent = true, LinkDownBps = 8_000_000, LinkUpBps = 4_000_000 });
+
+    using (var play = await Play())
+    {
+        await Eventually(async () => await Active() is { Game.Name: "Counter-Strike 2" }, "the game is noticed", 15);
+        await Measured("Windows measures the connection of the game");
+        var a = (await Active())!;
+        var ping = (await new Ping().SendPingAsync(IPAddress.Parse("1.1.1.1"), 2000)).RoundtripTime;
+        Say($"    server {a.Server}: median {a.Latency.Median:0.0} ms, jitter {a.Latency.Jitter:0.0} ms; ordinary ping {ping} ms; router {a.Router.Median:0.0} ms");
+        Check(a.Server == "1.1.1.1:80" && a.Latency.Median is > 0.3 and < 1000, "the right server, with a plausible figure");
+        Check(a is { BackgroundReduced: false, BackgroundNote: not null }, "it says that nothing is held back yet, and why");
+        string? refused = null;
+        try { await s.Do("traffic.enable", new EnableRequest(true), 60); } catch (NexusException e) { refused = e.Message; }
+        Check(refused?.StartsWith("A game is running", StringComparison.Ordinal) == true && !play.HasExited, "the engine is not started under a running game");
+        play.Kill();
+    }
+    await Eventually(async () => await Active() is null, "the end of the game is noticed", 25);
+
+    await s.Do("traffic.enable", new EnableRequest(true), 60);
+    using (var play = await Play())
+    {
+        await Eventually(async () => await Active() is { BackgroundReduced: true, BackgroundDownBps: 1_200_000 }, "other programs are held back with Traffic Management", 15);
+        await Measured("the real connection is measured behind the packet engine");
+        var a = (await Active())!;
+        Say($"    through the engine: median {a.Latency.Median:0.0} ms");
+        Check(a.Latency.Median > 0.3, "not the connection inside this PC");
+        var r = Curl("https://speed.cloudflare.com/__down?bytes=2000000", "-m", "40");
+        Say($"    another program: {r}");
+        var speed = double.Parse(r.Out.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture) * 8 / 1e6;
+        Check(r.Code == 0 && speed is > 0.7 and < 1.5, "another program gets its share of 1.2 Mbit/s and not more");
+        play.Kill();
+    }
+    await Eventually(async () => await Active() is null && (await s.Get<TrafficStatus>("traffic")).Policies.Count == 0, "the limits end with the game", 25);
+    var lab = await s.Get<LabReport>("gaming.lab", new LabRequest("1.1.1.1", null, 10_000_000), 90);
+    foreach (var x in lab.Results) Say($"    {x.Case}: quiet {x.Idle.Median:0.0}/{x.Idle.P95:0.0} ms, full {x.Load.Median:0.0}/{x.Load.P95:0.0} ms, {x.ThroughputBps / 1e6:0.0} Mbit/s, {x.Bytes / 1e6:0.0} MB {x.Error}");
+    Say($"    {lab.Best}: {lab.Verdict}");
+    Check(lab.Results[0] is { Error: null, Idle.Median: not null, Load.Median: not null } && lab.Results[1] is { Error: null }, "both direct cases are measured while the engine runs");
+    Check(lab.Results.All(x => x.Bytes <= 10_000_000) && lab.Results[2].Error is not null, "no more data than allowed, and no VPN figure without a VPN");
+    await s.Do("traffic.enable", new EnableRequest(false), 60);
+});
+
 await Test("wireguard tunnel", async s =>
 {
     await Consent(s);
@@ -460,7 +525,13 @@ static class Probe
             using var c = new TcpClient { NoDelay = true };
             await c.ConnectAsync(to);
             var s = c.GetStream();
-            if (kind == "up")
+            if (kind == "play")
+            {
+                var b = new byte[16 * 1024];
+                while (t.Elapsed.TotalSeconds < seconds) { await s.WriteAsync("GET /robots.txt HTTP/1.1\r\nHost: 1.1.1.1\r\n\r\n"u8.ToArray()); if (await s.ReadAsync(b) == 0) return 3; await Task.Delay(500); }
+                result = 0;
+            }
+            else if (kind == "up")
             {
                 var b = new byte[64 * 1024];
                 using var end = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));

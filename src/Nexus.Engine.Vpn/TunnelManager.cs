@@ -90,6 +90,23 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
         if (plan.Rules.Any(r => r is { Match: RouteMatch.Domain, Target: RouteTarget.Direct }) && !plan.Rules.Any(r => r.Match == RouteMatch.Application && r.Pattern.Equals(app, StringComparison.OrdinalIgnoreCase))) return [];
         return RoutePolicy.Decide(plan.Rules, plan.ProfileId, app, null).Target == RouteTarget.Profile ? [_tun.Luid] : [];
     }
+    /// <summary>
+    /// The local address from which an echo request takes the same way as the program's traffic. Echo requests do not pass
+    /// the packet engine, so they must name their way. Possible is false when that way cannot carry them, as with a proxy.
+    /// </summary>
+    public (bool Possible, IPAddress? Source) ProbeSource(string? app)
+    {
+        if (_plan is not { } plan || _tun is null) return (true, null);
+        var d = RoutePolicy.Decide(plan.Rules, plan.ProfileId, app, null);
+        return d.Target switch { RouteTarget.Direct => ProbeSource(IEgress.Direct), RouteTarget.Profile => ProbeSource(d.ProfileId!.Value), _ => (false, null) };
+    }
+    public (bool Possible, IPAddress? Source) ProbeSource(Guid path)
+    {
+        if (path != IEgress.Direct) return _links.TryGetValue(path, out var l) && l.Config.Addresses.FirstOrDefault(a => a.Address.AddressFamily == AddressFamily.InterNetwork).Address is { } own ? (true, own) : (false, null);
+        return !IsActive || _physical is not { } p ? (true, null) : NetConfig.AddressOf(p.Index) is { } ip ? (true, ip) : (false, null);
+    }
+    /// <summary>The router of the network this PC is connected to.</summary>
+    public IPAddress? Router => (_physical ?? NetConfig.Physical([]))?.Gateway;
     /// <summary>Servers whose packets carry the traffic of other programs.</summary>
     public IReadOnlyList<IPEndPoint> CarrierEndpoints => [.. _links.Values.Select(l => l.Endpoint)];
     public event Action? Changed;

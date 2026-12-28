@@ -113,6 +113,11 @@ static unsafe partial class NetConfig
         return best;
     }
 
+    /// <summary>The IPv4 address of an interface.</summary>
+    public static IPAddress? AddressOf(uint index) => NetworkInterface.GetAllNetworkInterfaces()
+        .Where(n => n.OperationalStatus == OperationalStatus.Up && n.Supports(NetworkInterfaceComponent.IPv4)).Select(n => n.GetIPProperties()).FirstOrDefault(p => p.GetIPv4Properties()?.Index == index)?
+        .UnicastAddresses.Select(a => a.Address).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
+
     /// <summary>The interface Windows would use for a destination right now.</summary>
     public static ulong? RouteTo(IPAddress dest)
     {

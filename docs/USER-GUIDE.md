@@ -75,6 +75,19 @@ To let one program go first, give it **High priority** and enter the speed of yo
 
 Limits work for this PC only, not for other devices at home.
 
+## Play games
+
+Open **Gaming Accelerator**. NEXUS notices games from Steam, Epic Games and many known online games. Add any other game with **Add a program** or **Add a folder**.
+
+1. Under **Traffic Management**, enter the speed of your line and turn it on **before** you start the game.
+2. Choose a profile. **Competitive** leaves other programs 15% of the line, **Casual** 50%.
+3. Play. The page shows the latency to the game server and to your router. If only the router figure is high, the problem is your Wi-Fi or cable.
+
+- "Estimate" means a ping to the server's address. The game itself may show another figure. Many servers do not answer pings; then no figure is shown.
+- While a game runs, NEXUS refuses to start or stop a tunnel, because that would cut the game off.
+- NEXUS cannot shorten the way to a server. It helps when your own downloads raise the ping.
+- **Route Lab** compares the direct connection with your WireGuard VPN. It asks before it downloads test data.
+
 ## Data usage and allowances
 
 **Data Usage** shows what each program used per day, week or month. Select a program to see only its chart.

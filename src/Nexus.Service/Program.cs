@@ -89,6 +89,8 @@ s.AddSingleton<TrafficModule>();
 s.AddSingleton<IServiceModule>(p => p.GetRequiredService<TrafficModule>());
 s.AddSingleton<UsageModule>();
 s.AddSingleton<IServiceModule>(p => p.GetRequiredService<UsageModule>());
+s.AddSingleton<GamingModule>();
+s.AddSingleton<IServiceModule>(p => p.GetRequiredService<GamingModule>());
 s.AddHostedService<Worker>();
 s.Configure<HostOptions>(o => { o.ShutdownTimeout = TimeSpan.FromSeconds(20); o.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.StopHost; });
 var host = builder.Build();

@@ -53,6 +53,10 @@ public sealed class NexusCore(
     /// <summary>Why the wanted mode is not active yet, for example because there is no network.</summary>
     public string? PendingReason => _pendingMode ? _pendingReason : null;
     public bool FirewallAvailable => _firewallOk;
+    /// <summary>Name of the game that runs now. Starting or stopping a tunnel would cut its connection.</summary>
+    public Func<string?>? RunningGame { get; set; }
+    /// <summary>Lines are said to be busy from 70% of their speed. Null when the speed is not known.</summary>
+    public bool? LineBusy => _settings is { LinkDownBps: null, LinkUpBps: null } ? null : monitor.DownloadBps > _settings.LinkDownBps * 0.7 || monitor.UploadBps > _settings.LinkUpBps * 0.7;
 
     public void AddWatcher() => Interlocked.Increment(ref _watchers);
     public void RemoveWatcher() => Interlocked.Decrement(ref _watchers);
@@ -132,7 +136,7 @@ public sealed class NexusCore(
         DateTimeOffset flush = started, slow = started, health = started, trim = started, overrides = started.AddMinutes(30);
         while (!ct.IsCancellationRequested)
         {
-            int interval = _watchers > 0 ? _settings.MonitorIntervalMs : Math.Max(5000, _settings.MonitorIntervalMs);
+            int interval = _watchers > 0 || RunningGame?.Invoke() is not null ? _settings.MonitorIntervalMs : Math.Max(5000, _settings.MonitorIntervalMs);
             try
             {
                 await Task.Delay(interval, ct);
@@ -236,7 +240,7 @@ public sealed class NexusCore(
     }
 
     /// <summary>Moves the system to the state described by the settings, or back to the previous state when any step fails.</summary>
-    async Task ApplyModeAsync(NexusSettings next, CancellationToken ct)
+    async Task ApplyModeAsync(NexusSettings next, CancellationToken ct, bool resume = false)
     {
         await _mode.WaitAsync(ct);
         try
@@ -244,6 +248,8 @@ public sealed class NexusCore(
             var plan = DesiredPlan(next);
             if (plan is not null && !next.DriverConsent) throw new NexusException("Tunnels need a signed network driver. Approve driver installation under Local VPN first.");
             if ((plan is not null || next.Mode != PrivacyMode.Standard) && !identity.Elevated) throw new NexusException("This needs the installed NEXUS service. It is running without administrator rights.");
+            // Protection that was already wanted before, for example after a restart, does not wait for the game.
+            if (!resume && RunningGame?.Invoke() is not null && (plan is null ? tunnel.IsActive : !SamePlan(tunnel.Plan, plan))) throw new NexusException(GameRuns);
             try
             {
                 if (plan is null) { if (tunnel.IsActive) await tunnel.StopAsync(); }
@@ -266,6 +272,8 @@ public sealed class NexusCore(
         finally { _mode.Release(); }
     }
 
+    public const string GameRuns = "A game is running, and this change would cut its connection. Close the game first. If this is not a game, say so under Gaming Accelerator.";
+
     static bool SamePlan(TunnelPlan? a, TunnelPlan b) => a is not null && a.ProfileId == b.ProfileId && a.KillSwitch == b.KillSwitch && a.AllowLan == b.AllowLan && a.Shape == b.Shape && a.AnswerDns == b.AnswerDns &&
         a.Rules.Select(r => (r.Match, r.Pattern, r.Target, r.ProfileId)).SequenceEqual(b.Rules.Select(r => (r.Match, r.Pattern, r.Target, r.ProfileId)));
 
@@ -287,7 +295,7 @@ public sealed class NexusCore(
 
     async Task TryPendingModeAsync(CancellationToken ct)
     {
-        try { await ApplyModeAsync(_settings, ct); _pendingMode = false; _pendingReason = null; log.LogInformation("Privacy mode {Mode} is active", _settings.Mode); }
+        try { await ApplyModeAsync(_settings, ct, resume: true); _pendingMode = false; _pendingReason = null; log.LogInformation("Privacy mode {Mode} is active", _settings.Mode); }
         catch (NexusException e) { _pendingReason = e.Message; log.LogWarning("Privacy mode {Mode} not active yet: {Reason}", _settings.Mode, e.Message); }
     }
 
@@ -503,6 +511,7 @@ public sealed class NexusCore(
     /// <summary>Puts sites back on the normal route once that works again.</summary>
     async Task RestoreRoutesAsync(CancellationToken ct)
     {
+        if (RunningGame?.Invoke() is not null) return;
         foreach (var o in _overrides.Where(o => o.ProfileId is not null && time.GetUtcNow() - o.CreatedAt > TimeSpan.FromMinutes(30)).ToList())
         {
             var r = await Prober!.ProbeViaAsync(o.Host, IEgress.Direct, ct);

@@ -28,8 +28,6 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
     sealed record Peak(double Down, double Up);
 
     public IReadOnlyList<TrafficPolicy> Policies => [.. _sources.OrderBy(s => s.Key).SelectMany(s => s.Value)];
-    /// <summary>Set while a game is running: starting or stopping the engine would cut its connection.</summary>
-    public Func<bool>? SessionProtected { get; set; }
     public bool Enforcing => core.Settings.TrafficControl && tunnel.EngineRunning;
 
     public void Register(IpcMethods m)
@@ -54,7 +52,7 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
     async Task EnableAsync(bool on, CancellationToken ct)
     {
         if (on == core.Settings.TrafficControl) return;
-        if (SessionProtected?.Invoke() == true) throw new NexusException("A game is running. Changing this now would cut its connection, so close the game first.");
+        if (core.RunningGame?.Invoke() is not null) throw new NexusException(NexusCore.GameRuns);
         await core.UpdateSettingsAsync(core.Settings with { TrafficControl = on }, ct);
         repo.AddAudit("Traffic Management", on ? "Turned on" : "Turned off");
         Apply();

@@ -15,6 +15,13 @@
 | Limit for a folder or the whole PC, daily times | Unverified | Unit | Same engine as the limit per program |
 | Priorities | Unverified | Unit | Need the speed of the line. Only traffic of this PC is ordered |
 | Limits for other devices at home | No | – | Impossible from one PC, unless their traffic goes through the 1.2 gateway |
+| **Gaming** | | | |
+| Detection from Steam, Epic, known names and by hand | Yes | Unit, system | Known name tested live, libraries with sample files |
+| Latency of TCP games from Windows' counters | Yes | System | Also behind the packet engine |
+| Latency of UDP games by ping | Unverified | Unit | An estimate. Many servers do not answer |
+| Holding other programs back while a game runs | Yes | Unit, system | Needs Traffic Management and the line speed |
+| Route lab, direct with and without QoS | Yes | Unit, system | |
+| Route lab through WireGuard | Unverified | Unit | Needs a connected tunnel with internet |
 | **Allowances** | | | |
 | Warnings and actions | Yes | Unit, system | Local, not binding |
 | Block when used up, temporary exception | Yes | Unit, system | The local network stays open |
@@ -29,6 +36,6 @@
 | **Tools** | | | |
 | Website diagnosis and repair | Yes | Unit | |
 | LAN devices | Yes | Unit | |
-| Gaming, route lab, security center, intelligence | Planned | – | M3 to M5 |
+| Security center, intelligence | Planned | – | M4, M5 |
 | Own gateway: VPN, isolation, limit per device | Unverified | Local Docker | Not deployed. See [GATEWAY.md](GATEWAY.md) |
 | Device management in the app, binding limits | Planned | – | 1.2 |

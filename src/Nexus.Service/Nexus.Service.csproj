@@ -17,6 +17,8 @@
     <ProjectReference Include="..\Nexus.Engine.Vpn\Nexus.Engine.Vpn.csproj" />
     <ProjectReference Include="..\Nexus.Engine.Firewall\Nexus.Engine.Firewall.csproj" />
     <ProjectReference Include="..\Nexus.Engine.Connectivity\Nexus.Engine.Connectivity.csproj" />
+    <ProjectReference Include="..\Nexus.Engine.Gaming\Nexus.Engine.Gaming.csproj" />
+    <InternalsVisibleTo Include="Nexus.Tests" />
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.*" />
     <None Include="..\..\third_party\wintun\wintun.dll" CopyToOutputDirectory="PreserveNewest" Link="wintun.dll" />
     <None Include="..\..\third_party\wireguard-nt\wireguard.dll" CopyToOutputDirectory="PreserveNewest" Link="wireguard.dll" />
