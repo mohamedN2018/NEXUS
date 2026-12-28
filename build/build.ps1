@@ -1,6 +1,6 @@
 # Tests, publishes and packages NEXUS into dist\NEXUS.exe.
 # Needs the .NET 10 SDK and Inno Setup 6, from .tools (see docs/BUILDING.md) or installed on the PC.
-param([string]$Version = '1.0.0', [switch]$SkipTests)
+param([string]$Version = '1.1.0-beta.1', [switch]$SkipTests)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (Test-Path "$root\.tools\dotnet\dotnet.exe") { $env:DOTNET_ROOT = "$root\.tools\dotnet"; $env:PATH = "$env:DOTNET_ROOT;$env:PATH"; $env:NUGET_PACKAGES = "$root\.tools\nuget" }
@@ -25,6 +25,6 @@ Copy-Item "$root\docs\THIRD-PARTY.md" "$publish\licenses\THIRD-PARTY.md"
 
 $iscc = @("$root\.tools\inno\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup 6 was not found.' }
-Invoke-Checked { & $iscc /Qp "/DVersion=$Version" "/DSource=$publish" "$root\installer\nexus.iss" }
+Invoke-Checked { & $iscc /Qp "/DVersion=$Version" "/DFileVersion=$(($Version -split '-')[0])" "/DSource=$publish" "$root\installer\nexus.iss" }
 $out = Get-Item "$root\dist\NEXUS.exe"
 "{0}  {1:N1} MB  SHA-256 {2}" -f $out.FullName, ($out.Length / 1MB), (Get-FileHash $out).Hash

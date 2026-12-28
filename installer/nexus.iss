@@ -2,6 +2,9 @@
 #ifndef Version
   #define Version "1.0.0"
 #endif
+#ifndef FileVersion
+  #define FileVersion Version
+#endif
 #ifndef Source
   #define Source "..\.artifacts\publish"
 #endif
@@ -12,7 +15,7 @@ AppName=NEXUS
 AppVersion={#Version}
 AppVerName=NEXUS {#Version}
 AppPublisher=NEXUS
-VersionInfoVersion={#Version}
+VersionInfoVersion={#FileVersion}
 DefaultDirName={autopf}\NEXUS
 DefaultGroupName=NEXUS
 DisableProgramGroupPage=yes
