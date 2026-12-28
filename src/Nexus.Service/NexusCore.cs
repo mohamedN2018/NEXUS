@@ -260,7 +260,7 @@ public sealed class NexusCore(
             if ((plan is not null || next.Mode != PrivacyMode.Standard) && !identity.Elevated) throw new NexusException("This needs the installed NEXUS service. It is running without administrator rights.");
             // Protection that was already wanted before, for example after a restart, does not wait for the game.
             if (!resume && CutsGame(next)) throw new NexusException(GameRuns);
-            if (!_pendingMode && next.Mode == _effective && (plan is null ? !tunnel.IsActive : SamePlan(tunnel.Plan, plan)))
+            if (!_pendingMode && next.Mode == _effective && (plan is null ? !tunnel.IsActive : plan.SameAs(tunnel.Plan)))
             {
                 // Nothing to build up. A DNS provider that does not answer right now is no reason to take a working tunnel down.
                 var last = _dnsApplied;
@@ -277,7 +277,7 @@ public sealed class NexusCore(
             try
             {
                 if (plan is null) { if (tunnel.IsActive) await tunnel.StopAsync(); }
-                else if (!SamePlan(tunnel.Plan, plan)) await tunnel.StartAsync(plan, ct);
+                else if (!plan.SameAs(tunnel.Plan)) await tunnel.StartAsync(plan, ct);
 
                 ConfigureDns(next);
                 // Domain routing relies on NEXUS seeing DNS answers, so smart routing uses the proxy as well.
@@ -303,7 +303,7 @@ public sealed class NexusCore(
     static bool SameDns(NexusSettings a, NexusSettings b) => a.ResolverOrder.SequenceEqual(b.ResolverOrder) && a.CustomResolvers.SequenceEqual(b.CustomResolvers) && a.AllowPlainDnsFallback == b.AllowPlainDnsFallback;
 
     /// <summary>True when a game runs, and this state could only be reached by cutting its connection.</summary>
-    bool CutsGame(NexusSettings s) => RunningGame?.Invoke() is not null && (DesiredPlan(s) is { } p ? !SamePlan(tunnel.Plan, p) : tunnel.IsActive);
+    bool CutsGame(NexusSettings s) => RunningGame?.Invoke() is not null && (DesiredPlan(s) is { } p ? !p.SameAs(tunnel.Plan) : tunnel.IsActive);
 
     /// <summary>One change at a time, each based on the result of the one before.</summary>
     readonly SemaphoreSlim _change = new(1, 1);
@@ -316,9 +316,6 @@ public sealed class NexusCore(
     Task ChangeAsync(Func<Task> body, CancellationToken ct) => ChangeAsync(async () => { await body(); return true; }, ct);
 
     public const string GameRuns = "A game is running, and this change would cut its connection. Close the game first. If this is not a game, say so under Gaming Accelerator.";
-
-    static bool SamePlan(TunnelPlan? a, TunnelPlan b) => a is not null && a.ProfileId == b.ProfileId && a.KillSwitch == b.KillSwitch && a.AllowLan == b.AllowLan && a.Shape == b.Shape && a.AnswerDns == b.AnswerDns &&
-        a.Rules.Select(r => (r.Match, r.Pattern, r.Target, r.ProfileId)).SequenceEqual(b.Rules.Select(r => (r.Match, r.Pattern, r.Target, r.ProfileId)));
 
     void StopDns()
     {

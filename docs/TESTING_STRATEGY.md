@@ -7,7 +7,7 @@ Commands are in [BUILDING.md](BUILDING.md#tests), the latest results in [PROJECT
 | Unit | Decisions: rules, arbiter, allowances, diagnosis, privacy report, recommendations. Parsers with broken input | `tests/Nexus.Tests` |
 | Integration | Engine and shaper against an in-memory network, the service as a real process, live DNS | `tests/Nexus.Tests` |
 | System | Behaviour in Windows: firewall, DNS, tunnels, limits, crash recovery | `tests/Nexus.SystemTests` |
-| Interface | Every page and dialog of the real window at six sizes, in both languages and themes: nothing cut off, every control named, the open page marked. Contrast, search, and that a report holds no addresses or names | `tests/Nexus.UiTests`, `build/ui-test.sh` |
+| Interface | Every page and dialog of the real window at six sizes, in both languages and themes: nothing cut off, every control named, the open page marked. Contrast, search, and that a report holds no addresses or names. Settings changed in quick succession are all saved, whatever cuts a tunnel asks first, and new colours lose nothing that was typed | `tests/Nexus.UiTests`, `build/ui-test.sh` |
 | Supply chain | Known weaknesses, secrets in files and history, licences, signed drivers, list of parts | `build/security.ps1` |
 | Installer | Install, upgrade, crash and uninstall leave Windows as it was | `build/installer-test.ps1` |
 | Gateway | Isolation, limits and persistence in real containers | `server/gateway/tests` |

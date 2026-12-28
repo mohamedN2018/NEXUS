@@ -58,6 +58,15 @@ public sealed partial class ShellVm
     /// <summary>Whether traffic runs through the packet engine now, so that stopping it cuts connections.</summary>
     public bool EngineRuns => Snap?.Tunnel.State is TunnelState.Up or TunnelState.Degraded or TunnelState.Starting;
 
+    /// <summary>The kill switch belongs to the plan of the tunnel, so changing it in the tunnel mode builds the tunnel again.</summary>
+    public async Task<bool> PreviewKillSwitchAsync(NexusSettings s, bool on)
+    {
+        bool now = s.Mode == PrivacyMode.Tunnel;
+        return !on && !now || await PreviewAsync(on ? "killswitch" : "killswitch.off", now && EngineRuns);
+    }
+    /// <summary>The exception for the local network changes something only while a kill switch works.</summary>
+    public async Task<bool> PreviewLanAsync(NexusSettings s, bool on) => s is not ({ Mode: PrivacyMode.MaximumPrivacy } or { Mode: PrivacyMode.Tunnel, KillSwitch: true }) || await PreviewAsync(on ? "lan.on" : "lan.off", EngineRuns);
+
     [RelayCommand] void Search() { if (Dialog is null) _ = AskAsync(new SearchVm(Index())); }
     public IReadOnlyList<Hit> Index()
     {
@@ -90,7 +99,11 @@ public sealed partial class ShellVm
         _ => "All traffic goes through your own server, and nothing may leave past it.",
     });
     partial void OnSnapChanged(DashboardSnapshot? value) => States();
-    partial void OnConnectedChanged(bool value) => States();
+    partial void OnConnectedChanged(bool value)
+    {
+        States();
+        if (value && Dialog is WelcomeVm w) w.Reload(); // The first start of the portable copy opens the first steps before its other part answers.
+    }
     void States() { foreach (var p in new[] { nameof(InternetText), nameof(ProtectionText), nameof(ProtectionOk), nameof(ProtectionNote) }) OnPropertyChanged(p); }
 
     /// <summary>Starts the other part of the portable copy again. Set by the program.</summary>
@@ -116,11 +129,11 @@ public sealed partial class ShellVm
         Line("Windows", Environment.OSVersion.Version);
         Line("Time", DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture));
         Line("Page", Guide.Id(Current));
-        if (error is not null) Line("Message", Hide(error));
+        if (error is not null) Line("Message", Hide(error, Snap?.Tunnel.ProfileName));
         Line("Service connected", Connected);
         if (Snap is { } s)
         {
-            Line("Internet", s.InternetUp); Line("Mode", s.Mode); Line("Tunnel", $"{s.Tunnel.State}, {s.Tunnel.Nature}"); Line("Tunnel message", Hide(s.Tunnel.Error ?? "none"));
+            Line("Internet", s.InternetUp); Line("Mode", s.Mode); Line("Tunnel", $"{s.Tunnel.State}, {s.Tunnel.Nature}"); Line("Tunnel message", Hide(s.Tunnel.Error ?? "none", s.Tunnel.ProfileName));
             Line("DNS", $"running {s.Dns.ProxyRunning}, used by Windows {s.Dns.SystemUsesProxy}, encrypted {s.Dns.Encrypted}"); Line("DNS message", Hide(s.Dns.Error ?? "none")); Line("DNS latency", s.Dns.AverageLatencyMs);
             Line("Capabilities", $"traffic {s.Capabilities.PerAppTraffic}, firewall {s.Capabilities.Firewall}, tunnel {s.Capabilities.Tunnel}, dns {s.Capabilities.SystemDns}, {s.Capabilities.Reason ?? "complete"}");
             Line("Connections", s.ActiveConnections); Line("Resent packets %", s.RetransmitPercent); Line("Network", s.Condition);
@@ -128,8 +141,9 @@ public sealed partial class ShellVm
         }
         return b.ToString();
     }
-    /// <summary>Messages can contain an address, a site or a file.</summary>
-    public static string Hide(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"[A-Za-z]:\\[^""\r\n]*|\\\\[^\s""]+|(?<![\w.])(?:[\w-]+\.)+[A-Za-z]{2,}(?![\w.])|\b\d{1,3}(?:\.\d{1,3}){3}\b|(?:[0-9a-fA-F]{0,4}:){2,}[0-9a-fA-F.]*", "[hidden]");
+    /// <summary>Messages can contain an address, a site, a file or the name of a tunnel.</summary>
+    public static string Hide(string text, string? name) => Hide(name is { Length: > 0 } ? text.Replace(name, "[hidden]", StringComparison.OrdinalIgnoreCase) : text);
+    public static string Hide(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"[A-Za-z]:\\[^""\r\n]*|\\\\[^""\r\n]+|(?<=The tunnel ).+(?= is not connected)|(?<![\w.])(?:[\w-]+\.)+(?:xn--[\w-]+|\p{L}{2,})(?!\w)|\b\d{1,3}(?:\.\d{1,3}){3}\b|(?:[0-9a-fA-F]{0,4}:){2,}[0-9a-fA-F.]*", "[hidden]");
     public void SaveReport()
     {
         var d = new Microsoft.Win32.SaveFileDialog { FileName = $"nexus-report-{DateTime.Now:yyyyMMdd-HHmm}.txt", Filter = "Text|*.txt" };

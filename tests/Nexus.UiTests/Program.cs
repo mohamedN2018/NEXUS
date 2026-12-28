@@ -75,6 +75,7 @@ static class Program
                     if (shots is not null) Layout.Save(window, Path.Combine(shots, $"{i:00}-{size.Width}x{size.Height}-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
                 }
             }
+            if (pages is null || args.Contains("--dialogs")) foreach (var f in Behaviour.Broken(shell, window, client, light)) failures.Add("behaviour: " + f);
             // Questions, first steps, search and help, in the smallest window and in a common one.
             if (pages is null || args.Contains("--dialogs"))
                 foreach (var size in sizes.Take(1).Concat(sizes.Where(s => s.Width == 1280)).Distinct())
@@ -125,14 +126,14 @@ static class Program
         return Directory.EnumerateFiles(Path.Combine(root!.FullName, "src", "Nexus.Service", "bin"), "Nexus.Service.exe", SearchOption.AllDirectories).Where(f => !f.Contains("win-x64")).MaxBy(File.GetLastWriteTimeUtc)!;
     }
 
-    static void Pump(int ms)
+    internal static void Pump(int ms)
     {
         var frame = new DispatcherFrame();
         var t = new DispatcherTimer(TimeSpan.FromMilliseconds(ms), DispatcherPriority.ApplicationIdle, (_, _) => frame.Continue = false, Dispatcher.CurrentDispatcher);
         Dispatcher.PushFrame(frame);
         t.Stop();
     }
-    static void Wait(Func<bool> done, int seconds) { var t = Stopwatch.StartNew(); while (!done()) { if (t.Elapsed.TotalSeconds > seconds) throw new TimeoutException(); Pump(50); } }
+    internal static void Wait(Func<bool> done, int seconds) { var t = Stopwatch.StartNew(); while (!done()) { if (t.Elapsed.TotalSeconds > seconds) throw new TimeoutException(); Pump(50); } }
     static void Wait(Task t) { while (!t.IsCompleted) Pump(50); t.GetAwaiter().GetResult(); }
 }
 
@@ -158,7 +159,7 @@ static class Rules
                     if (Contrast(Of(front, light), Of(back, light)) is var c && c < least) yield return $"contrast {(light ? "light" : "dark")}: {front} on {back} is {c:0.00}, needs {least}";
 
         // Nothing that identifies the user leaves in a report.
-        foreach (var (text, secret) in new[] { (@"The file C:\Users\Somebody\my file.conf is missing", "Somebody"), ("Could not reach mail.example.co.uk today", "example"), ("No answer from 203.0.113.7:51820", "203.0.113"), ("No answer from 2001:db8::15", "2001:db8"), (@"\\server\share\x is offline", "server") })
+        foreach (var (text, secret) in new[] { (@"The file C:\Users\Somebody\my file.conf is missing", "Somebody"), ("Could not reach mail.example.co.uk today", "example"), ("No answer from 203.0.113.7:51820", "203.0.113"), ("No answer from 2001:db8::15", "2001:db8"), (@"\\server\share\x is offline", "server"), (@"Access to \\nas\My Docs\Ahmed\x.csv is denied", "Ahmed"), ("Could not find mail.example.com.", "example"), ("Could not find موقع.مصر today", "موقع"), ("The tunnel My Company is not connected.", "Company") })
             if (ShellVm.Hide(text).Contains(secret, StringComparison.OrdinalIgnoreCase)) yield return $"a report would contain \"{secret}\": {ShellVm.Hide(text)}";
         if (ShellVm.Hide("The service did not answer in time.") != "The service did not answer in time.") yield return "a report hides an ordinary message";
 
@@ -177,6 +178,79 @@ static class Rules
         File.WriteAllText(file, "{ not json");
         if (UiPrefs.Load() is not { Look: ThemeChoice.System }) yield return "damaged preferences are read wrongly";
         File.Delete(file);
+    }
+}
+
+/// <summary>What the pages do, tried in the real window with the real service.</summary>
+static class Behaviour
+{
+    public static IEnumerable<string> Broken(ShellVm shell, MainWindow window, NexusClient client, bool light)
+    {
+        var failures = new List<string>();
+        void Expect(bool ok, string what) { if (!ok) failures.Add(what); }
+        NexusSettings Saved() { var t = client.GetAsync<NexusSettings>("settings"); Program.Wait(() => t.IsCompleted, 10); return t.Result; }
+
+        // Three settings changed faster than one can be saved: none is lost, and the rows show what the service has.
+        shell.OpenPage(10);
+        Program.Pump(500);
+        var page = (SettingsVm)shell.Current;
+        T Row<T>(string id) where T : SettingVm => (T)page.All.Single(r => r.Id == id);
+        var before = Saved();
+        Row<ToggleSetting>("history").Value = !before.KeepConnectionHistory;
+        Row<ToggleSetting>("queries").Value = !before.LogDnsQueries;
+        Row<NumberSetting>("days").Value = "12";
+        Program.Wait(() => !page.Busy, 20);
+        var after = Saved();
+        Expect(after.KeepConnectionHistory != before.KeepConnectionHistory && after.LogDnsQueries != before.LogDnsQueries && after.HistoryDays == 12, "a setting that was changed while another was being saved is lost");
+        Expect(Row<ToggleSetting>("history").Value == after.KeepConnectionHistory && Row<ToggleSetting>("queries").Value == after.LogDnsQueries && page.Info is not null, "the settings show other values than the service has");
+        // A refused value is told, even if a later change works, and does not stay on the screen.
+        Row<NumberSetting>("days").Value = "9999";
+        Row<ToggleSetting>("history").Value = before.KeepConnectionHistory;
+        Program.Wait(() => !page.Busy, 20);
+        Expect(page.Error is not null && Row<NumberSetting>("days").Value == "12" && Saved().KeepConnectionHistory == before.KeepConnectionHistory, "a refused setting is not told or stays on the screen");
+        (page.Error, page.Info) = (null, null);
+        // Ctrl+B and the row for the menu are the same switch.
+        shell.NarrowMenu = !shell.NarrowMenu;
+        Expect(Row<ToggleSetting>("menu").Value == shell.NarrowMenu, "the row for the narrow menu is out of date");
+        shell.NarrowMenu = !shell.NarrowMenu;
+
+        // Whatever cuts the tunnel is explained first, and what changes nothing now is not.
+        bool Asks(Task<bool> t) { bool asks = shell.Dialog is not null; shell.Dialog?.No(); Program.Wait(() => t.IsCompleted, 5); return asks; }
+        NexusSettings plain = new(), tunnel = new() { Mode = PrivacyMode.Tunnel }, strict = tunnel with { KillSwitch = true };
+        Expect(Asks(shell.PreviewKillSwitchAsync(tunnel, true)) && Asks(shell.PreviewKillSwitchAsync(strict, false)) && Asks(shell.PreviewLanAsync(strict, true)) && Asks(shell.PreviewLanAsync(strict, false)), "a change of the kill switch cuts the tunnel without a question");
+        Expect(!Asks(shell.PreviewKillSwitchAsync(plain, false)) && !Asks(shell.PreviewLanAsync(tunnel, false)) && !Asks(shell.PreviewLanAsync(plain, true)), "a change without an effect asks a question");
+
+        // Another server can be chosen while a tunnel is on.
+        shell.OpenPage(5);
+        Program.Pump(500);
+        var vpn = (VpnVm)shell.Current;
+        var real = vpn.Settings;
+        Expect(vpn.Selected is not null && !vpn.CanUseSelected, "a profile can be used without a tunnel mode");
+        vpn.Settings = real with { Mode = PrivacyMode.Tunnel, ActiveProfileId = Guid.NewGuid() };
+        Expect(vpn.CanUseSelected, "another profile cannot be used while a tunnel is on");
+        vpn.Settings = real with { Mode = PrivacyMode.Tunnel, ActiveProfileId = vpn.Selected?.Data.Id };
+        Expect(!vpn.CanUseSelected, "the profile in use is offered again");
+        vpn.Settings = real;
+
+        // Windows changes from day to night: other colours, and nothing that was typed or asked is lost.
+        vpn.ProxyHost = "half typed";
+        var ask = shell.PreviewAsync("restore");
+        Program.Pump(150);
+        foreach (bool l in new[] { !light, light })
+        {
+            Theme.Apply(System.Windows.Application.Current, l);
+            window.Repaint();
+            Program.Pump(300);
+            Expect(shell.Current == vpn && vpn.ProxyHost == "half typed" && shell.Dialog is not null, "a change of the colours loses what was typed or asked");
+            Expect(Layout.Marked(window).ToHashSet().SetEquals([shell.Section, shell.Current]), "a change of the colours loses the marked page");
+            Expect(((SolidColorBrush)window.Background).Color == Theme.Of(Theme.Tokens.Single(t => t.Key == "NxPage"), l), "the window keeps the old colours");
+            foreach (var p in Layout.Problems(window)) failures.Add("after new colours: " + p);
+            foreach (var p in Layout.OldColours(window, l).Distinct()) failures.Add("old colour after a change of the colours: " + p);
+        }
+        shell.Dialog?.No();
+        Program.Wait(() => ask.IsCompleted, 5);
+        vpn.ProxyHost = "";
+        return failures;
     }
 }
 
@@ -220,6 +294,13 @@ static class Layout
 
     /// <summary>The sections and tabs that look selected.</summary>
     public static IEnumerable<object> Marked(Window w) => Visible((FrameworkElement)w.Content).OfType<ListBoxItem>().Where(i => i.IsSelected).Select(i => i.DataContext).Where(x => x is PageVm or SectionVm);
+
+    /// <summary>Texts in a colour that only the other theme has.</summary>
+    public static IEnumerable<string> OldColours(Window w, bool light)
+    {
+        var old = Theme.Tokens.Select(t => Theme.Of(t, !light)).Except(Theme.Tokens.Select(t => Theme.Of(t, light))).ToHashSet();
+        return Visible((FrameworkElement)w.Content).OfType<TextBlock>().Where(t => t.Text.Length > 0 && t.Foreground is SolidColorBrush b && old.Contains(b.Color)).Select(t => t.Text);
+    }
 
     /// <summary>The binding or the page part, to find the control in the markup.</summary>
     static string Near(FrameworkElement e) => (BindingOperations.GetBinding(e, e switch { TextBox => TextBox.TextProperty, ComboBox => Selector.SelectedItemProperty, ToggleButton => ToggleButton.IsCheckedProperty, _ => ButtonBase.CommandProperty })?.Path.Path) ?? e.Name;

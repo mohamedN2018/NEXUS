@@ -47,6 +47,14 @@ public partial class MainWindow : Window
         parent.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent, Source = grid });
     }));
 
+    /// <summary>Draws everything again after the colours changed. What was typed, opened or asked lives in the view models and stays.</summary>
+    public void Repaint()
+    {
+        DataContext = null;
+        DataContext = _vm;
+        Tabs.SelectedIndex = _vm.Section.Pages.ToList().IndexOf(_vm.Current);
+    }
+
     public void ForceClose() { _force = true; Close(); }
 
     // Closing hides to the tray, because alerts need the app to keep running. "Exit" is in the tray menu.

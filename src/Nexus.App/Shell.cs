@@ -132,7 +132,7 @@ public sealed partial class ShellVm : ObservableObject
         _current = Pages[Math.Clamp(page, 0, Pages.Count - 1)];
         _section = Sections.First(x => x.Pages.Contains(_current));
         _section.Page = _current;
-        _connected = client.Connected;
+        (_connected, _impostor) = (client.Connected, client.Impostor);
         client.ConnectionChanged += OnConnection;
         client.Snapshot += OnSnapshot;
         _timer.Tick += async (_, _) => await Guard(Current.TickAsync);

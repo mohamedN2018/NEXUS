@@ -160,9 +160,9 @@ public sealed partial class SmartVm(ShellVm s) : PageVm(s, "Smart Connectivity",
     [ObservableProperty] IReadOnlyList<DnsAnswerInfo>? _answers;
     [ObservableProperty] IReadOnlyList<SiteOverride>? _overrides;
     public override async Task LoadAsync() => Overrides = await Api.GetAsync<List<SiteOverride>>("overrides");
-    [RelayCommand] public Task Fix() => Run(async () => { Report = null; Report = await Api.GetAsync<FixReport>("site.fix", new FixRequest(Host, AllowDns, AllowRoute), 180); await LoadAsync(); });
+    [RelayCommand] public Task Fix() => Run(async () => { if (AllowRoute && !await Preview("site.route", true)) return; Report = null; Report = await Api.GetAsync<FixReport>("site.fix", new FixRequest(Host, AllowDns, AllowRoute), 180); await LoadAsync(); });
     [RelayCommand] Task Compare() => Run(async () => Answers = await Api.GetAsync<List<DnsAnswerInfo>>("dns.compare", new HostRequest(Host)));
-    [RelayCommand] Task Revert(SiteOverride o) => Run(async () => { await Api.DoAsync("override.revert", new HostRequest(o.Host)); await LoadAsync(); }, "The original connection was restored.");
+    [RelayCommand] Task Revert(SiteOverride o) => Run(async () => { if (o.ProfileId is not null && !await Preview("site.direct", Shell.EngineRuns, o.Host)) throw new OperationCanceledException(); await Api.DoAsync("override.revert", new HostRequest(o.Host)); await LoadAsync(); }, "The original connection was restored.");
 }
 
 public sealed partial class ModeInfo(PrivacyMode mode, string name, string summary) : ObservableObject
@@ -223,7 +223,11 @@ public sealed partial class VpnVm(ShellVm s) : PageVm(s, "Local VPN", "\uE705")
         return true;
     }
 
-    partial void OnSettingsChanged(NexusSettings value) { foreach (var m in Modes) m.InUse = m.Mode == value.Mode; }
+    partial void OnSettingsChanged(NexusSettings value) { foreach (var m in Modes) m.InUse = m.Mode == value.Mode; OnPropertyChanged(nameof(CanUseSelected)); }
+    partial void OnSelectedChanged(Row<TunnelProfile>? value) => OnPropertyChanged(nameof(CanUseSelected));
+    /// <summary>A tunnel mode is on, and another profile than its own is selected.</summary>
+    public bool CanUseSelected => Settings.Mode is PrivacyMode.Tunnel or PrivacyMode.MaximumPrivacy && Selected is { } p && p.Data.Id != Settings.ActiveProfileId;
+    [RelayCommand] Task UseSelected() => SetMode(Settings.Mode);
     [RelayCommand] Task SetMode(PrivacyMode m) => Run(async () =>
     {
         if (m is PrivacyMode.Tunnel or PrivacyMode.MaximumPrivacy)
@@ -237,8 +241,8 @@ public sealed partial class VpnVm(ShellVm s) : PageVm(s, "Local VPN", "\uE705")
         await LoadAsync();
         Info = T("Done.");
     });
-    [RelayCommand] async Task ToggleKillSwitch() { if (Settings.KillSwitch || await Preview("killswitch")) await Save(Settings with { KillSwitch = !Settings.KillSwitch }); else OnPropertyChanged(nameof(Settings)); }
-    [RelayCommand] Task ToggleLan() => Save(Settings with { KillSwitchAllowLan = !Settings.KillSwitchAllowLan });
+    [RelayCommand] async Task ToggleKillSwitch() { if (await Shell.PreviewKillSwitchAsync(Settings, !Settings.KillSwitch)) await Save(Settings with { KillSwitch = !Settings.KillSwitch }); else OnPropertyChanged(nameof(Settings)); }
+    [RelayCommand] async Task ToggleLan() { if (await Shell.PreviewLanAsync(Settings, !Settings.KillSwitchAllowLan)) await Save(Settings with { KillSwitchAllowLan = !Settings.KillSwitchAllowLan }); else OnPropertyChanged(nameof(Settings)); }
     [RelayCommand] Task Import() => Run(async () =>
     {
         var d = new Microsoft.Win32.OpenFileDialog { Filter = "WireGuard|*.conf" };
@@ -262,13 +266,14 @@ public sealed partial class VpnVm(ShellVm s) : PageVm(s, "Local VPN", "\uE705")
     [RelayCommand] void PickApp() { if (PickExe() is { } p) RulePattern = p; }
     [RelayCommand] Task AddRule() => Run(async () =>
     {
-        if (!await Consent()) return;
+        if (RulePattern.Trim().Length == 0) throw new NexusException(T("Enter a program or a site first."));
+        if (!await Preview("split.add", true, RulePattern.Trim()) || !await Consent()) return;
         bool app = Path.IsPathFullyQualified(RulePattern);
         await Api.DoAsync("routing.save", new RoutingRule { Match = app ? RouteMatch.Application : RouteMatch.Domain, Pattern = RulePattern.Trim(), Target = RuleTarget, ProfileId = RuleTarget == RouteTarget.Profile ? Selected?.Data.Id : null }, 90);
         RulePattern = "";
         await LoadAsync();
     });
-    [RelayCommand] Task DeleteRule(RoutingRule r) => Run(async () => { await Api.DoAsync("routing.delete", new IdRequest(r.Id), 90); await LoadAsync(); });
+    [RelayCommand] Task DeleteRule(RoutingRule r) => Run(async () => { if (!await Preview("split.delete", Shell.EngineRuns, r.Pattern)) return; await Api.DoAsync("routing.delete", new IdRequest(r.Id), 90); await LoadAsync(); });
 }
 
 public sealed partial class DnsVm(ShellVm s) : PageVm(s, "DNS Protection", "\uEA18")

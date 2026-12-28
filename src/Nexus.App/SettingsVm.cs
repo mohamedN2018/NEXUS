@@ -38,7 +38,7 @@ public abstract class ValueSetting<T>(string id, string group, SettingLevel leve
     T _value = standard;
     public T Value { get => _value; set { if (Equals(value, _value)) return; _value = value; Refreshed(); _ = save(value); } }
     /// <summary>A value that was read, so it is not saved.</summary>
-    public void Show(T v) { _value = v; Refreshed(); }
+    public void Show(T v) { if (Equals(v, _value)) return; _value = v; Refreshed(); } // Unchanged: a number that is being typed stays.
     public override bool IsStandard => Equals(_value, _standard);
     protected virtual string Text(T v) => v?.ToString() ?? "";
     public override string? StandardText => Text(_standard);
@@ -74,7 +74,6 @@ public sealed partial class SettingsVm : PageVm
     [ObservableProperty] string _search = "";
     [ObservableProperty] SettingChoice _level;
     [ObservableProperty] bool _nothing;
-    NexusSettings _s = new();
 
     public string About => $"NEXUS {ShellVm.Version}" + (Portable.Active ? " · " + Loc.T("portable copy") : "");
     public string DataNote => Portable.Active ? Loc.T("NEXUS has no telemetry and no account. All data stays in the folder Data next to NEXUS.") : Loc.T("NEXUS has no telemetry and no account. All data stays in C:\\ProgramData\\NEXUS on this PC.");
@@ -84,8 +83,8 @@ public sealed partial class SettingsVm : PageVm
         const SettingLevel basic = SettingLevel.Basic, advanced = SettingLevel.Advanced, expert = SettingLevel.Expert;
         string look = Loc.T("Appearance"), general = Loc.T("General"), monitor = Loc.T("Monitoring"), notify = Loc.T("Notifications"), sites = Loc.T("Websites"), data = Loc.T("History and data"), privacy = Loc.T("Privacy and DNS"), vpn = Loc.T("VPN"), traffic = Loc.T("Traffic and games"), security = Loc.T("Security"), help = Loc.T("Help and repair");
         var std = new NexusSettings();
-        ToggleSetting Flag(string id, string group, SettingLevel level, Func<NexusSettings, bool> get, Func<NexusSettings, bool, NexusSettings> set, string? preview = null, string? previewOff = null) =>
-            new(id, group, level, get(std), async v => { if ((v ? preview : previewOff) is { } p && !await Preview(p)) { await ReadAsync(); return; } await Change(x => set(x, v)); });
+        ToggleSetting Flag(string id, string group, SettingLevel level, Func<NexusSettings, bool> get, Func<NexusSettings, bool, NexusSettings> set, Func<NexusSettings, bool, Task<bool>>? ask = null) =>
+            new(id, group, level, get(std), v => Change(x => set(x, v), ask is null ? null : x => ask(x, v)));
         ToggleSetting GamingFlag(string id, Func<GamingSettings, bool> get, Func<GamingSettings, bool, GamingSettings> set) =>
             new(id, traffic, advanced, get(new GamingSettings()), v => Do(async () => await Api.DoAsync("gaming.settings", set((await Api.GetAsync<GamingStatus>("gaming")).Settings, v))));
         LinkSetting Link(string id, string group, SettingLevel level, int page) => new(id, group, level, "Open", () => Shell.OpenPage(page));
@@ -110,11 +109,11 @@ public sealed partial class SettingsVm : PageVm
             Link("browser", data, advanced, 14),
             Link("mode", privacy, basic, 5),
             Link("resolver", privacy, advanced, 6),
-            Flag("plaindns", privacy, advanced, x => x.AllowPlainDnsFallback, (x, v) => x with { AllowPlainDnsFallback = v }, "plaindns.on", "plaindns.off"),
+            Flag("plaindns", privacy, advanced, x => x.AllowPlainDnsFallback, (x, v) => x with { AllowPlainDnsFallback = v }, (_, v) => Preview(v ? "plaindns.on" : "plaindns.off")),
             Link("blocklists", privacy, advanced, 20),
             Link("profile", vpn, advanced, 5),
-            Flag("killswitch", vpn, advanced, x => x.KillSwitch, (x, v) => x with { KillSwitch = v }, "killswitch"),
-            Flag("killswitchlan", vpn, advanced, x => x.KillSwitchAllowLan, (x, v) => x with { KillSwitchAllowLan = v }),
+            Flag("killswitch", vpn, advanced, x => x.KillSwitch, (x, v) => x with { KillSwitch = v }, Shell.PreviewKillSwitchAsync),
+            Flag("killswitchlan", vpn, advanced, x => x.KillSwitchAllowLan, (x, v) => x with { KillSwitchAllowLan = v }, Shell.PreviewLanAsync),
             Link("split", vpn, advanced, 5),
             Link("gateway", vpn, expert, 22),
             Link("engine", traffic, advanced, 12),
@@ -125,7 +124,7 @@ public sealed partial class SettingsVm : PageVm
             Link("automation", traffic, advanced, 21),
             Link("policy", security, advanced, 7),
             Link("alerts", security, basic, 18),
-            new LinkSetting("welcome", help, basic, "Show", () => _ = Shell.WelcomeAsync()),
+            new LinkSetting("welcome", help, basic, "Show", () => _ = Do(() => Shell.WelcomeAsync(), null)),
             new LinkSetting("report", help, basic, "Save…", Shell.SaveReport),
             new LinkSetting("restore", help, basic, "Restore…", () => _ = RestoreNetwork()),
         ];
@@ -133,7 +132,7 @@ public sealed partial class SettingsVm : PageVm
         if (!Portable.Active)
         {
             rows.Insert(3, new ToggleSetting("startup", general, basic, false, v => { Startup.Enabled = v; return Task.CompletedTask; }));
-            rows.Insert(rows.FindIndex(r => r.Id == "welcome"), Flag("lock", security, expert, x => x.RequireElevationForChanges, (x, v) => x with { RequireElevationForChanges = v }, "lock"));
+            rows.Insert(rows.FindIndex(r => r.Id == "welcome"), Flag("lock", security, expert, x => x.RequireElevationForChanges, (x, v) => x with { RequireElevationForChanges = v }, async (_, v) => !v || await Preview("lock")));
         }
         All = rows;
         foreach (var r in rows) _rows[r.Id] = r;
@@ -143,8 +142,12 @@ public sealed partial class SettingsVm : PageVm
         ((ChoiceSetting)_rows["language"]).ShowValue(Loc.IsArabic);
         ((ChoiceSetting)_rows["theme"]).ShowValue(s.Prefs.Look);
         ((ToggleSetting)_rows["menu"]).Show(s.Prefs.NarrowMenu);
+        FollowMenu();
         if (_rows.TryGetValue("startup", out var start)) ((ToggleSetting)start).Show(Startup.Enabled);
     }
+
+    /// <summary>The narrow menu also changes with Ctrl+B.</summary>
+    void FollowMenu() => Shell.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ShellVm.NarrowMenu)) ((ToggleSetting)_rows["menu"]).Show(Shell.NarrowMenu); };
 
     /// <summary>A search looks at every level, so that nothing is hidden from somebody who knows its name.</summary>
     bool Matches(SettingVm r)
@@ -163,7 +166,9 @@ public sealed partial class SettingsVm : PageVm
     public override Task LoadAsync() => ReadAsync();
     async Task ReadAsync()
     {
-        var x = _s = await Api.GetAsync<NexusSettings>("settings");
+        int changes = _changes;
+        var x = await Api.GetAsync<NexusSettings>("settings");
+        if (changes != _changes) return; // Changed meanwhile. That change reads again when it is done.
         void Flag(string id, bool v) { if (_rows.TryGetValue(id, out var r)) ((ToggleSetting)r).Show(v); }
         void Now(string id, string v) => ((LinkSetting)_rows[id]).Now = v;
         Flag("publicip", x.ShowPublicIp); Flag("newapps", x.NotifyNewApps); Flag("notifysites", x.NotifySites); Flag("autofix", x.AutoFixSites); Flag("autorestore", x.AutoRestoreRoutes);
@@ -181,17 +186,46 @@ public sealed partial class SettingsVm : PageVm
         Now("split", (await Api.GetAsync<List<RoutingRule>>("routing")).Count.ToString(CultureInfo.InvariantCulture));
         Now("quotas", (await Api.GetAsync<List<QuotaStatus>>("quotas")).Count.ToString(CultureInfo.InvariantCulture));
         var g = (await Api.GetAsync<GamingStatus>("gaming")).Settings;
+        if (changes != _changes) return;
         Flag("gamedetect", g.Detect); Flag("gamereduce", g.ReduceBackground); Flag("gamemeasure", g.Measure);
         Now("automation", Loc.Name((await Api.GetAsync<IntelligenceStatus>("intelligence")).Settings.Level));
         Now("browser", Loc.T(Shell.Prefs.Browser ? "On" : "Off"));
     }
 
     void Wrong(string text) => Error = text;
-    /// <summary>Reads first, because other pages may have changed settings since. Reads again afterwards, so a refused value does not stay on the screen.</summary>
-    Task Change(Func<NexusSettings, NexusSettings> f) => Do(async () => await Api.DoAsync("settings.save", f(await Api.GetAsync<NexusSettings>("settings")), 90));
-    Task Do(Func<Task> work) => Run(async () => { try { await work(); } finally { await ReadAsync(); } }, "Saved.");
+    /// <summary>Reads first, because other pages may have changed settings since. <paramref name="ask"/>: shows the effects and returns the answer.</summary>
+    Task Change(Func<NexusSettings, NexusSettings> f, Func<NexusSettings, Task<bool>>? ask = null) => Do(async () =>
+    {
+        var now = await Api.GetAsync<NexusSettings>("settings");
+        if (ask is not null) { if (!await ask(now)) throw new OperationCanceledException(); now = await Api.GetAsync<NexusSettings>("settings"); }
+        await Api.DoAsync("settings.save", f(now), 90);
+    });
+
+    readonly SemaphoreSlim _turn = new(1);
+    int _changes, _open;
+    string? _failed, _done;
+    /// <summary>
+    /// One change after the other. A change that comes while another is being saved waits, and is not lost. After the last one
+    /// everything is read again, so a refused value does not stay on the screen, and a failure is told even if a later change worked.
+    /// </summary>
+    async Task Do(Func<Task> work, string? done = "Saved.")
+    {
+        _changes++;
+        _open++;
+        (Busy, Error, Info) = (true, null, null);
+        await _turn.WaitAsync();
+        try { await work(); _done = done; }
+        catch (NexusException e) { _failed ??= e.Message; }
+        catch (OperationCanceledException) { } // The user said no.
+        finally { _turn.Release(); _open--; }
+        if (_open > 0) return;
+        try { await ReadAsync(); } catch (NexusException e) { _failed ??= e.Message; }
+        if (_open > 0) return;
+        (Busy, Error, Info) = (false, _failed, _failed is null && _done is not null ? Loc.T(_done) : null);
+        (_failed, _done) = (null, null);
+    }
 
     [RelayCommand] Task Reset(SettingVm r) => r.ResetAsync();
     [RelayCommand] void ClearSearch() => Search = "";
-    [RelayCommand] Task RestoreNetwork() => Run(async () => { if (!await Preview("restore", Shell.EngineRuns)) throw new OperationCanceledException(); await Api.DoAsync("network.restore"); }, "Done.");
+    [RelayCommand] Task RestoreNetwork() => Do(async () => { if (!await Preview("restore", Shell.EngineRuns)) throw new OperationCanceledException(); await Api.DoAsync("network.restore"); }, "Done.");
 }

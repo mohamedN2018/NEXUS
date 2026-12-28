@@ -928,5 +928,7 @@
   "Open": "فتح",
   "out of 100": "من 100",
   "portable copy": "نسخة تعمل بدون تثبيت",
-  "Windows is busy and did not accept the firewall change in time. Nothing was changed. Try again in a minute.": "Windows مشغول ولم يقبل تغيير الجدار الناري في الوقت المحدد. لم يتغير شيء. حاول مرة أخرى بعد دقيقة."
+  "Windows is busy and did not accept the firewall change in time. Nothing was changed. Try again in a minute.": "Windows مشغول ولم يقبل تغيير الجدار الناري في الوقت المحدد. لم يتغير شيء. حاول مرة أخرى بعد دقيقة.",
+  "Use the selected profile": "استخدام الملف المحدد",
+  "Enter a program or a site first.": "أدخل برنامجًا أو موقعًا أولًا."
 }

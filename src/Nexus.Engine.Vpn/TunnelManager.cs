@@ -20,6 +20,14 @@ public sealed record TunnelPlan
     public bool Shape { get; init; }
     /// <summary>False when only speeds are controlled: name lookups then keep using the servers that Windows is set to.</summary>
     public bool AnswerDns { get; init; } = true;
+
+    /// <summary>
+    /// Whether this plan needs nothing else than the other one. Another plan builds the tunnel again, and that cuts every open
+    /// connection, so a value that has no effect now, such as the local network without a kill switch, does not count.
+    /// </summary>
+    public bool SameAs(TunnelPlan? other) => other is not null && ProfileId == other.ProfileId && KillSwitch == other.KillSwitch && (!KillSwitch || AllowLan == other.AllowLan) && Shape == other.Shape && AnswerDns == other.AnswerDns &&
+        Rules.Select(Key).SequenceEqual(other.Rules.Select(Key));
+    static (RouteMatch, string, RouteTarget, Guid?) Key(RoutingRule r) => (r.Match, r.Pattern, r.Target, r.ProfileId);
 }
 
 public interface IProfileSource

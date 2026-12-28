@@ -232,6 +232,20 @@ public class FirewallTests
 
 public class VpnTests
 {
+    /// <summary>Building a tunnel again cuts every connection, so only what really differs may cause it.</summary>
+    [Fact]
+    public void A_tunnel_is_built_again_only_for_a_change_with_an_effect()
+    {
+        var rule = new RoutingRule { Match = RouteMatch.Domain, Pattern = "example.com", Target = RouteTarget.Direct };
+        var plan = new TunnelPlan { ProfileId = Guid.NewGuid(), Rules = [rule] };
+        Assert.False(plan.SameAs(null));
+        Assert.True((plan with { Rules = [rule with { Id = Guid.NewGuid() }] }).SameAs(plan));
+        Assert.True((plan with { AllowLan = false }).SameAs(plan)); // Without a kill switch the local network is reachable anyway.
+        var strict = plan with { KillSwitch = true };
+        Assert.False((strict with { AllowLan = false }).SameAs(strict));
+        Assert.All(new[] { strict, plan with { ProfileId = null }, plan with { Rules = [] }, plan with { Shape = true }, plan with { AnswerDns = false } }, p => Assert.False(p.SameAs(plan)));
+    }
+
     sealed class CaptureDevice : IPacketDevice
     {
         public readonly System.Collections.Concurrent.BlockingCollection<byte[]> Out = [];

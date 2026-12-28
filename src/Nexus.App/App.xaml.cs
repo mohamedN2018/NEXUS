@@ -79,12 +79,20 @@ public partial class App : System.Windows.Application
     void FollowWindows()
     {
         if (_shell is null || (_shell.Prefs.IsLight, SystemParameters.HighContrast) == _look) return;
-        Open(_shell.Prefs, Array.IndexOf(_shell.Pages.ToArray(), _shell.Current), _window!.IsVisible);
+        Recolour();
+    }
+
+    /// <summary>Other colours in the window that is open. It keeps its place, its contents and an open question, and does not come to the front.</summary>
+    void Recolour()
+    {
+        _look = (_shell!.Prefs.IsLight, SystemParameters.HighContrast);
+        Theme.Apply(this, _look.Light);
+        _window!.Repaint();
     }
 
     static string? Arg(StartupEventArgs e, string name) { int i = Array.IndexOf(e.Args, name); return i >= 0 && i + 1 < e.Args.Length ? e.Args[i + 1] : null; }
 
-    /// <summary>Language and theme change by building the window again, so every string and brush is consistent.</summary>
+    /// <summary>The language changes by building the window again, so every text is consistent.</summary>
     void Open(UiPrefs prefs, int page, bool show)
     {
         Loc.IsArabic = prefs.Arabic;
@@ -94,7 +102,7 @@ public partial class App : System.Windows.Application
         var before = _shell;
         _shell = new ShellVm(_client!, _browser, prefs, page) { Restart = Portable.Active ? StartAgain : null, HelpOpen = before?.HelpOpen == true };
         _shell.Starting = before?.Starting ?? Portable.Active;
-        _shell.LookChanged += () => Dispatcher.BeginInvoke(() => Open(_shell.Prefs, Array.IndexOf(_shell.Pages.ToArray(), _shell.Current), true));
+        _shell.LookChanged += () => Dispatcher.BeginInvoke(() => { if (_shell.Prefs.Arabic == Loc.IsArabic) Recolour(); else Open(_shell.Prefs, Array.IndexOf(_shell.Pages.ToArray(), _shell.Current), true); });
         _window = new MainWindow(_shell);
         if (old is not null) { (_window.Left, _window.Top, _window.Width, _window.Height, _window.WindowStartupLocation) = (old.Left, old.Top, old.Width, old.Height, WindowStartupLocation.Manual); }
         MainWindow = _window;

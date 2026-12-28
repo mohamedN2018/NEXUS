@@ -18,6 +18,8 @@
 - "Limit speed…", "Fix Connection" and links in alerts could open an empty page.
 - In the Arabic window, figures and units such as "231 KB" stood in the wrong order.
 - Input fields had no names for screen readers.
+- Turning the kill switch off, the exception for the local network, routing rules and website routes cut open connections without a warning. They now show their effects first, and a change that has no effect cuts nothing.
+- Several changes to the firewall in a short time could fail while Windows was busy. NEXUS now tries again.
 - In the portable copy, a stopped service gave advice that only fits the installed version. There is now a button to start it again.
 
 **Good to know**

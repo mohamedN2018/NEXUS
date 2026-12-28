@@ -84,6 +84,7 @@ public sealed partial class WelcomeVm : DialogVm
     public ThemeName Theme { get => Themes.First(t => t.Value == _shell.Prefs.Look); set { if (value.Value != _shell.Prefs.Look) _shell.SetLook(Loc.IsArabic, value.Value); } }
 
     partial void OnStepChanged(int value) => Show();
+    public void Reload() => _ = LoadAsync(Step);
     [RelayCommand] void Next() { if (Last) Yes(); else Step++; }
     [RelayCommand] void Back() { if (!First) Step--; }
 
