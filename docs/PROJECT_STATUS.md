@@ -38,6 +38,8 @@ Planned features do not appear in the app until they work.
 
 Two reviews of version 1.2 found 19 problems. All are fixed.
 
+Version 1.3: 347 of 347 unit and integration tests. The system tests "portable", "private dns" and "dns crash recovery" passed. The other system tests were not repeated, because their code did not change. The setup program of 1.3 was not tested and is not published. The fix for manual IPv6 DNS servers is not confirmed on a real adapter.
+
 Skipped in 1.1 and not repeated for 1.2: the system test "automation". It measured the quiet line, but it needs a download that fills the line for two minutes, and the public test servers slow this address down after a few seconds. Recognising and holding back the program that fills the line is therefore proven by unit tests only. It never happens by itself unless you choose the automatic level.
 
 | Packet engine, measured on this PC without the internet line | Target | Result |
