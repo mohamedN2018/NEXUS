@@ -56,14 +56,17 @@ public sealed class Blocklist
     }
 
     /// <summary>True for a listed domain and everything below it.</summary>
-    public bool Contains(string host)
+    public bool Contains(string host) => Entry(host) is not null;
+
+    /// <summary>The listed domain that covers this host.</summary>
+    public string? Entry(string host)
     {
         var s = host.AsSpan().TrimEnd('.');
         while (true)
         {
             int dot = s.IndexOf('.');
-            if (dot < 0) return false;
-            if (Array.BinarySearch(_hashes, Hash(s)) >= 0) return true;
+            if (dot < 0) return null;
+            if (Array.BinarySearch(_hashes, Hash(s)) >= 0) return s.ToString();
             s = s[(dot + 1)..];
         }
     }

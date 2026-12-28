@@ -105,7 +105,7 @@ sealed unsafe partial class Wfp : IDisposable
             if (s.AppPath is not null)
             {
                 uint rc = FwpmGetAppIdFromFileName0(s.AppPath, out appId);
-                if (rc is 2 or 3) return null; // An uninstalled program has no file and therefore no traffic to filter.
+                if (rc is 2 or 3 or 15 or 21 or 53 or 55 or 67 or 1005 or 1006 or 1167) return null; // An uninstalled program, or one on a missing drive, has no traffic to filter. The caller renews the filters when it returns.
                 Check(rc, "Application id");
                 Cond(cond, CondApp, 0, 12, (ulong)appId);
             }

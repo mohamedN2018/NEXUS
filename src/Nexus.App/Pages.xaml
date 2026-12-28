@@ -30,6 +30,7 @@
             <StackPanel>
               <TextBlock Style="{StaticResource Small}" Text="{l:T 'Network health'}"/>
               <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.HealthScore, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
+              <TextBlock Style="{StaticResource Small}" Text="{Binding DataContext.Snap.Condition, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
             </StackPanel>
           </Border>
           <Border Style="{StaticResource Card}">

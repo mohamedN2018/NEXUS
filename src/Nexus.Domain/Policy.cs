@@ -48,6 +48,7 @@ public sealed record TrafficPolicy
     public string? Validate()
     {
         if (string.IsNullOrWhiteSpace(Name) || Name.Length > 200) return "Rule name must be 1-200 characters.";
+        if (!Enum.IsDefined(Target) || (Priority is { } p && !Enum.IsDefined(p))) return "The request is missing its data.";
         if (Target is TrafficTarget.Application or TrafficTarget.Folder && (Path is null || !System.IO.Path.IsPathFullyQualified(Path) || Path.Length > 1024)) return "Application path must be a full path.";
         if (Target == TrafficTarget.Folder && System.IO.Path.GetPathRoot(Path)!.TrimEnd('\\') == Path!.TrimEnd('\\')) return "Choose a program folder, not a whole drive.";
         if (DownBps is < MinBps or > MaxBps || UpBps is < MinBps or > MaxBps) return "A speed limit must be at least 64 kbit/s.";

@@ -30,6 +30,7 @@ public sealed record QuotaPolicy
     public string? Validate()
     {
         if (string.IsNullOrWhiteSpace(Name) || Name.Length > 200) return "Rule name must be 1-200 characters.";
+        if (!Enum.IsDefined(Period) || !Enum.IsDefined(Direction) || !Enum.IsDefined(Action) || !Enum.IsDefined(Target)) return "The request is missing its data.";
         if (Target == TrafficTarget.Background) return "Choose this PC, a program or a folder.";
         if (Target != TrafficTarget.Device && (Path is null || !System.IO.Path.IsPathFullyQualified(Path))) return "Application path must be a full path.";
         if (LimitBytes is < 1_000_000 or > 1_000_000_000_000_000) return "The allowance must be at least 1 MB.";

@@ -66,7 +66,8 @@ public sealed class IpcServer(NexusCore core, INotifier notifier, IpcOptions opt
         m.Act("publicip.refresh", async _ => await c.RefreshPublicIpAsync());
 
         m.Read("settings", () => c.Settings);
-        m.Act<NexusSettings>("settings.save", async (s, ct) => { await c.UpdateSettingsAsync(s, ct); return c.Settings; });
+        // Both have their own commands. A page that was opened earlier must not take them back.
+        m.Act<NexusSettings>("settings.save", async (s, ct) => { await c.UpdateSettingsAsync(now => s with { TrafficControl = now.TrafficControl, VpnOnlyApps = now.VpnOnlyApps }, ct); return c.Settings; });
         m.Act<SetModeRequest>("mode.set", async (r, ct) => { await c.SetModeAsync(r.Mode, ct); return null; });
         m.Act("network.restore", async _ => { await c.RestoreNetworkAsync(); return null; });
 

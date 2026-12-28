@@ -30,7 +30,7 @@ public static class Loc
     }
 
     /// <summary>A text, or data such as "Ollama (11434)". Data keeps its left-to-right order inside the Arabic layout.</summary>
-    public static string Data(string text) => T(text) is var t && IsArabic && ReferenceEquals(t, text) && text.Length > 0 && char.IsAscii(text[0]) ? "\u202A" + text + "\u202C" : t;
+    public static string Data(string text) => T(text) is var t && IsArabic && t == text && text.Length > 0 && char.IsAscii(text[0]) ? "\u200E" + text + "\u200E" : t;
 
     /// <summary>Readable name of an enum value in the current language.</summary>
     public static string Name(Enum e) => T((e, e.ToString()) switch
@@ -88,6 +88,13 @@ public static class Loc
         (AlertKind.UnsignedDownload, _) => "An unsigned program from Downloads goes online",
         (AlertKind.ManyTargets, _) => "Contacts many devices on administration ports",
         (AlertKind.DangerousSite, _) => "A site from the list of dangerous sites was asked for and blocked",
+        (NetworkCondition.Unknown, _) => "Not enough data",
+        (NetworkCondition.Good, _) => "Everything flows",
+        (NetworkCondition.Busy, _) => "In heavy use",
+        (NetworkCondition.LocalProblem, _) => "Weak connection to the router",
+        (NetworkCondition.OutsideProblem, _) => "Delay outside this PC",
+        (ActionState.Active, _) => "In force",
+        (ActionState.NoGain, _) => "Undone, no gain",
         (NetworkKind.Domain, _) => "Company network",
         (QuotaDirection.Both, _) => "Download and upload",
         (QuotaAction.Notify, _) => "Only tell me",

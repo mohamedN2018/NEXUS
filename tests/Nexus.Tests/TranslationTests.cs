@@ -47,6 +47,22 @@ public class TranslationTests
         Assert.Empty(Missing(Enum.GetValues<Nexus.Engine.Browser.SiteCategory>().Select(c => Name(c)).Concat(Enum.GetValues<Nexus.Engine.Browser.RequestKind>().Select(k => Name(k)))));
     }
 
+    /// <summary>Recommendations carry values, so their texts are compared as templates.</summary>
+    [Fact]
+    public void Every_recommendation_is_translated()
+    {
+        var root = Path.GetFullPath(Path.Combine(App(), ".."));
+        var used = new HashSet<string>();
+        foreach (var f in new[] { @"Nexus.Domain\Intelligence.cs", @"Nexus.Service\IntelligenceModule.cs" })
+            foreach (Match m in Regex.Matches(Regex.Replace(File.ReadAllText(Path.Combine(root, f)), @"(?m)///?.*$|LogWarning\(.*$|AddAudit\(.*$", ""), @"\$?""((?:[A-Z]|\{)[^""]* [^""]*)"""))
+            {
+                int n = 0;
+                used.Add(Regex.Replace(m.Groups[1].Value, @"\{[^}]*\}", _ => $"{{{n++}}}"));
+            }
+        Assert.True(used.Count > 60, used.Count.ToString());
+        { var m = Missing(used); Assert.True(m.Count == 0, "Not translated:\n" + string.Join("\n", m)); }
+    }
+
     [Fact]
     public void Placeholders_match()
     {

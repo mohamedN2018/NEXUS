@@ -1,0 +1,110 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Nexus.App">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Styles.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate DataType="{x:Type l:IntelligenceVm}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,12,0">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Icon}" FontSize="20" Margin="0,0,10,4" Text="{Binding Status.Condition, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Status.Condition, Converter={StaticResource F}, ConverterParameter=status}"/>
+              <TextBlock Style="{StaticResource Value}" Text="{Binding Status.Condition, Converter={StaticResource F}, ConverterParameter=loc}"/>
+            </StackPanel>
+            <TextBlock Style="{StaticResource Note}" Text="{Binding Status.Explanation, Converter={StaticResource F}, ConverterParameter=note}"/>
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Stat}" ToolTip="{l:T 'Time that packets wait in queues, on top of the way itself.'}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Extra delay'}"/><TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Status.Now.DelayMs, Converter={StaticResource F}, ConverterParameter=ms}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Typical round trip'}"/><TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Status.Now.RttMs, Converter={StaticResource F}, ConverterParameter=ms}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'To your router'}"/><TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Status.Now.RouterMs, Converter={StaticResource F}, ConverterParameter=lat}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'DNS answer'}"/><TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Status.Now.DnsMs, Converter={StaticResource F}, ConverterParameter=ms}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}" ToolTip="{l:T 'Share of the line speed that you entered, or else of the fastest speed seen so far.'}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Use of the line'}"/><TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Use}"/></StackPanel>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'How much NEXUS may do'}"/>
+            <WrapPanel>
+              <ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding Level}" ItemTemplate="{StaticResource LocItem}" Width="200" Margin="0,0,12,6" AutomationProperties.Name="{l:T 'How much NEXUS may do'}"/>
+              <TextBlock VerticalAlignment="Center" Margin="0,0,0,6" TextWrapping="Wrap" Text="{Binding About}"/>
+            </WrapPanel>
+            <CheckBox Content="{l:T 'Measure more exactly with a ping to 1.1.1.1 every five seconds'}" IsChecked="{Binding Ping}"/>
+            <TextBlock Style="{StaticResource Note}" Margin="0,4,0,0" Text="{l:T 'Without the ping, NEXUS reads the round trips that Windows measures for connections that exist anyway, and pings only your router. Your own rules, games and allowances always come before automation.'}"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Recommendations'}"/>
+            <TextBlock Foreground="{DynamicResource NxMuted}" Text="{Binding NoAdvice}" Visibility="{Binding NoAdvice, Converter={StaticResource F}, ConverterParameter=vis}"/>
+            <ItemsControl ItemsSource="{Binding Advice}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,6">
+                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Text="&#xE82F;" FontSize="15" Width="28" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource NxWarn}"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                      <Button Content="{l:T 'Apply'}" Margin="0,0,8,0" Style="{DynamicResource AccentButtonStyle}" Command="{Binding DataContext.ApplyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Data}" Visibility="{Binding Data.Appliable, Converter={StaticResource F}, ConverterParameter=vis}"/>
+                      <Button Content="{l:T 'Open page'}" Margin="0,0,8,0" Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Data.Page}" Visibility="{Binding Data.Page, Converter={StaticResource F}, ConverterParameter=vis}"/>
+                      <Button Content="{l:T 'Not now'}" Command="{Binding DataContext.DismissCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Data}"/>
+                    </StackPanel>
+                    <StackPanel>
+                      <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding Data.Title, Converter={StaticResource F}, ConverterParameter=note}"/>
+                      <TextBlock TextWrapping="Wrap" Text="{Binding Data.Reason, Converter={StaticResource F}, ConverterParameter=note}"/>
+                      <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource NxMuted}" Text="{Binding Data.Expected, Converter={StaticResource F}, ConverterParameter=note}"/>
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Rules in force now'}"/>
+            <TextBlock Foreground="{DynamicResource NxMuted}" Text="{l:T 'No rule changes your traffic right now.'}" Visibility="{Binding Policies.Count, Converter={StaticResource F}, ConverterParameter=invis}"/>
+            <DataGrid ItemsSource="{Binding Policies}" MaxHeight="260" Visibility="{Binding Policies.Count, Converter={StaticResource F}, ConverterParameter=vis}">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="{l:T 'Decided by'}" Binding="{Binding Data.Source, Converter={StaticResource F}, ConverterParameter=note}" SortMemberPath="Data.Source" Width="170" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.Name, Converter={StaticResource F}, ConverterParameter=maybe}" SortMemberPath="Data.Name" Width="*" MinWidth="140" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Reason'}" Binding="{Binding Data.Text, Converter={StaticResource F}, ConverterParameter=maybe}" SortMemberPath="Data.Text" Width="*" MinWidth="160" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Download'}" Binding="{Binding Data.DownBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.DownBps" Width="110" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Upload'}" Binding="{Binding Data.UpBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.UpBps" Width="110" ElementStyle="{StaticResource Ltr}"/>
+              </DataGrid.Columns>
+            </DataGrid>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="{Binding Chart, Converter={StaticResource F}, ConverterParameter=vis}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Last 24 hours'}"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+              <Rectangle Width="9" Height="9" Fill="{DynamicResource NxDown}" Margin="0,0,6,0"/><TextBlock Text="{l:T 'Extra delay'}" Foreground="{DynamicResource NxMuted}"/>
+              <Rectangle Width="9" Height="9" Fill="{DynamicResource NxUp}" Margin="16,0,6,0"/><TextBlock Text="{l:T 'To your router'}" Foreground="{DynamicResource NxMuted}"/>
+            </StackPanel>
+            <l:TimeChart Series="{Binding Chart}" Unit="ms" Height="170" AutomationProperties.Name="{l:T 'Latency over time'}"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel><Button DockPanel.Dock="Right" Content="{l:T 'Export'}" Command="{Binding ExportCommand}" Margin="0,0,0,6" Visibility="{Binding Actions.Count, Converter={StaticResource F}, ConverterParameter=vis}"/><TextBlock Style="{StaticResource Head}" Text="{l:T 'What NEXUS did'}"/></DockPanel>
+            <TextBlock Foreground="{DynamicResource NxMuted}" Text="{l:T 'NEXUS has not changed anything by recommendation yet.'}" Visibility="{Binding Actions.Count, Converter={StaticResource F}, ConverterParameter=invis}"/>
+            <ItemsControl ItemsSource="{Binding Actions}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,6">
+                    <TextBlock DockPanel.Dock="Left" Width="96" FlowDirection="LeftToRight" TextAlignment="{l:LtrStart}" Foreground="{DynamicResource NxMuted}" Text="{Binding Data.At, Converter={StaticResource F}, ConverterParameter=time}"/>
+                    <Button DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Content="{l:T 'Undo'}" Command="{Binding DataContext.UndoCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Data}" Visibility="{Binding Data.Open, Converter={StaticResource F}, ConverterParameter=vis}"/>
+                    <StackPanel>
+                      <TextBlock TextWrapping="Wrap"><Run FontWeight="SemiBold" Text="{Binding Data.Title, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=note}"/>  ·  <Run Text="{Binding Data.State, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=loc}"/></TextBlock>
+                      <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource NxMuted}"><Run Text="{l:T 'Reason:'}"/> <Run Text="{Binding Data.Reason, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=note}"/></TextBlock>
+                      <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource NxMuted}"><Run Text="{l:T 'Expected:'}"/> <Run Text="{Binding Data.Expected, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=note}"/></TextBlock>
+                      <TextBlock TextWrapping="Wrap" FontSize="12" Visibility="{Binding Data.Result, Converter={StaticResource F}, ConverterParameter=vis}"><Run Text="{l:T 'Result:'}"/> <Run Text="{Binding Data.Result, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=note}"/>  <Run Text="{l:T 'Before:'}"/> <Run Text="{Binding Data.BeforeMs, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=ms}"/>  <Run Text="{l:T 'After:'}"/> <Run Text="{Binding Data.AfterMs, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=ms}"/></TextBlock>
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

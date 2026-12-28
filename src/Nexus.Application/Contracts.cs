@@ -283,6 +283,7 @@ public sealed record DashboardSnapshot
     public int? HealthScore { get; init; }
     public required Capabilities Capabilities { get; init; }
     public IReadOnlyList<FeatureStatus> Features { get; init; } = [];
+    public NetworkCondition Condition { get; init; }
 }
 
 /// <summary>Ready: works when used. Active: doing something now. NeedsSetup: waits for the user. Attention: works, but the user should look.</summary>

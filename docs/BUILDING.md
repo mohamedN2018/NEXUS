@@ -18,7 +18,7 @@ This runs the unit tests, publishes the app and the service, and writes `dist\NE
 
 The system tests use the real Windows filtering platform, DNS settings and tunnel drivers. They interrupt this PC's network for a few seconds at a time, take about five minutes, and compare the network configuration before and after every test. Run only some of them with `-Filter "split,firewall"`. Results are in `.artifacts\system\report.txt`. A line saying that a probe was cut off is normal with Avast: its firewall ends the first connection of an unknown program to each new port, and the test tries again.
 
-The installer test installs `dist\NEXUS.exe`, upgrades it, kills the service three times, uninstalls it while Private DNS is on, and checks that DNS, routes, firewall rules and root certificates are unchanged. Results are in `.artifacts\installer\report.txt`.
+The installer test installs `dist\NEXUS.exe`, upgrades it (from an older version with `-From old\NEXUS.exe`, which also compares CPU and memory), kills the service three times, uninstalls it while Private DNS is on, and checks that DNS, routes, firewall rules and root certificates are unchanged. Results are in `.artifacts\installer\report.txt`.
 
 ## Country and network data
 

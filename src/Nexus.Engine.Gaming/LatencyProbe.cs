@@ -8,7 +8,7 @@ using Nexus.Domain;
 namespace Nexus.Engine.Gaming;
 
 /// <summary>Counters that Windows keeps for one TCP connection. Differences between two reads describe the time between them.</summary>
-public readonly record struct TcpPath(ulong SumRttMs, ulong CountRtt, ulong Retransmitted)
+public readonly record struct TcpPath(ulong SumRttMs, ulong CountRtt, ulong Retransmitted, ulong MinRttMs = 0)
 {
     /// <summary>Mean round trip of the segments since an earlier read, or null when none was measured.</summary>
     public double? RttSince(TcpPath earlier) => CountRtt > earlier.CountRtt && SumRttMs >= earlier.SumRttMs ? (double)(SumRttMs - earlier.SumRttMs) / (CountRtt - earlier.CountRtt) : null;
@@ -18,7 +18,7 @@ public readonly record struct TcpPath(ulong SumRttMs, ulong CountRtt, ulong Retr
 public static unsafe partial class TcpRtt
 {
     // TCP_ESTATS_PATH_ROD_v0 has 40 counters. Windows refuses any other size.
-    const int PathStats = 3, RodSize = 40 * 4, PktsRetrans = 5, SumRtt = 31, CountRtt = 32;
+    const int PathStats = 3, RodSize = 40 * 4, PktsRetrans = 5, MinRtt = 30, SumRtt = 31, CountRtt = 32;
 
     [LibraryImport("iphlpapi.dll")] private static partial uint SetPerTcpConnectionEStats(byte* row, int type, byte* rw, uint rwVersion, uint rwSize, uint offset);
     [LibraryImport("iphlpapi.dll")] private static partial uint GetPerTcpConnectionEStats(byte* row, int type, byte* rw, uint rwVersion, uint rwSize, byte* ros, uint rosVersion, uint rosSize, byte* rod, uint rodVersion, uint rodSize);
@@ -50,7 +50,7 @@ public static unsafe partial class TcpRtt
             return rc == 0 ? new TcpPath(0, 0, 0) : null;
         }
         var v = (uint*)rod;
-        return new TcpPath(v[SumRtt], v[CountRtt], v[PktsRetrans]);
+        return new TcpPath(v[SumRtt], v[CountRtt], v[PktsRetrans], v[MinRtt]);
     }
 }
 

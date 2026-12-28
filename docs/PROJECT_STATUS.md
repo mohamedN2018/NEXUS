@@ -13,8 +13,8 @@ Updated with every milestone. The state of each single feature is in the [featur
 | 1.1 | Chrome Requests, country and network owner | Done, checked with Chrome 159 |
 | 1.1 | [M3 Gaming](GAMING_ENGINE.md): detection, measurements, profiles, route lab | Done, confirmed by a system test with a stand-in for a game, not yet with a real match |
 | 1.1 | [M4 Privacy report, Security Center, blocklists](SECURITY_CENTER.md) | Done, confirmed by a system test |
-| 1.1 | M5 Network intelligence: explained recommendations | Planned |
-| 1.1 | M6 Security review, upgrade test, release | Planned |
+| 1.1 | [M5 Network Intelligence](NANI_DESIGN.md): explained recommendations, one automatic action | Written, 33 unit tests. The system test on the real line is still open, see below |
+| 1.1 | M6 Security review, upgrade test, release | Review done, 13 findings fixed. Upgrade test and release follow |
 | 1.2 | [WireGuard gateway](GATEWAY.md) container | Tested in local Docker, not deployed |
 | 1.2 | Control panel, device management, binding allowances | Planned |
 
@@ -22,11 +22,13 @@ Planned features do not appear in the app until they work.
 
 ## Test results
 
-2026-12-28, Windows 11, Intel i5-14600K: all 282 unit and integration tests, all 11 system tests and all 8 gateway tests pass.
+2026-12-28, Windows 11, Intel i5-14600K: all 325 unit and integration tests, 12 of 13 system tests and all 8 gateway tests pass.
+
+Open: the system test "automation" needs a download that fills the line. The public speed test limits the amount of data for each address and refused it. The test is repeated when the limit has ended.
 
 | Packet engine, measured on this PC without the internet line | Target | Result |
 |---|---|---|
-| Download through the engine | 300 Mbit/s | 529 to 1058 Mbit/s |
+| Download through the engine | 300 Mbit/s | 529 to 1241 Mbit/s |
 | Added delay (P95) | under 1 ms | 0.3 to 0.5 ms |
 | Download limit of 50 and 5 Mbit/s | exact | 49.8 and 5.00 |
 | UDP download and TCP upload limit of 5 Mbit/s | exact | 4.98 and 5.00 |

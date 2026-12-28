@@ -20,6 +20,7 @@ Network monitoring, encrypted DNS, a firewall and split tunnelling for Windows 1
 - **VPN-only programs:** blocked whenever no tunnel is up.
 - **Privacy report:** shows who can see what right now, and what websites can read from your browser.
 - **Security Center:** checks Windows and your network, lists open ports, alerts you to unusual programs with the reason, and blocks dangerous sites and ads with public lists.
+- **Network Intelligence:** explains the state of your line and recommends what would help. Automatic actions are off until you choose them, temporary, measured and undoable.
 - **LAN devices:** finds devices on your own network.
 - English and Arabic (right to left), dark and light.
 

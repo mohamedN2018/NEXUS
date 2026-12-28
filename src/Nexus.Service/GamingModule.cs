@@ -335,6 +335,8 @@ public sealed class GamingModule(NexusCore core, TrafficModule traffic, TunnelMa
         lock (s) return LatencyStats.From([.. s.Points.Where(p => p.At >= since)], s.Source != LatencySource.Connection);
     }
 
+    public LabReport? LastLab => _labState.Last;
+
     public GamingStatus Status()
     {
         var games = _catalog.Games;

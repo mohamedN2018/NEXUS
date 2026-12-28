@@ -13,11 +13,12 @@
 | Application Control | Applications, Firewall, VPN-only | Windows Filtering Platform works |
 | Device Manager | LAN Devices | Ready |
 | Security Center | Security status, Network exposure, Blocklists | Open alerts, or a check that found a problem |
+| Network Intelligence | Network Intelligence | Manual level, or an action is in force |
 | Diagnostics & Tools | Websites, Smart Connectivity | Ready |
 | Reports & History | History | History is kept or off |
 | Settings | Settings | – |
 
-Added with their features: Network Intelligence, Gateway Management.
+Added with its feature: Gateway Management.
 
 ## Rules
 

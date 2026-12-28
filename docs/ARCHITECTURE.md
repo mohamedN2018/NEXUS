@@ -35,6 +35,7 @@ The app holds no privileges and no secrets. Everything that needs rights happens
 | `Nexus.Engine.Browser` | Chrome request list, country and network data, kinds of sites, pipe receiver |
 | `Nexus.Engine.Gaming` | Game detection, latency probes, [route lab](GAMING_ENGINE.md) |
 | `Nexus.Engine.Security` | Windows state, signatures, [blocklists](SECURITY_CENTER.md). Reads only |
+| `IntelligenceModule` in `Nexus.Service` | [Recommendations and automation](NANI_DESIGN.md). Rules in `Nexus.Domain` |
 | `Nexus.BrowserBridge` | Passes messages from Chrome to the app and stores nothing |
 | `browser-extension` | Chrome extension: observes requests, changes nothing |
 | `Nexus.Service` | Host, coordinator (`NexusCore`), feature modules (`IServiceModule`), pipe server, service registration |
@@ -53,6 +54,8 @@ Two changes survive the process: the DNS servers of network adapters, and one ho
 2. when the service starts again; Windows restarts it after 1 second, then after 5 seconds,
 3. by `Nexus.Service.exe --restore`, which Windows runs as the third recovery action,
 4. when NEXUS is uninstalled.
+
+Changes run one after another. A change that a running game or a silent DNS provider forbids is refused before it is saved. If a mode fails for another reason, Windows gets its own configuration back, and NEXUS tries the mode again every 15 seconds.
 
 NEXUS never edits Windows Firewall rules.
 
@@ -124,6 +127,7 @@ By default, any program that runs under an administrator account can send comman
 - Counts leave out packet headers, so the provider's figure is usually 3 to 5 percent higher.
 - IPv6 blocking for limited programs is tested in the rule compiler only, because the development network has no IPv6.
 - Turning Traffic Management on or off cuts open connections once.
+- Games are recognised in every session of the PC. A program with the name of a game that another user runs therefore also delays changes of the tunnel. Mark it as "not a game" under Gaming Accelerator.
 - Other programs that limit speed, such as NetLimiter, see engine traffic twice: at the program and at NEXUS. Their limit for the whole PC then lets only about half the speed through.
 
 **Tunnels**

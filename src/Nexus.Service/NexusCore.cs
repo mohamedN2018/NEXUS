@@ -55,6 +55,8 @@ public sealed class NexusCore(
     public bool FirewallAvailable => _firewallOk;
     /// <summary>Name of the game that runs now. Starting or stopping a tunnel would cut its connection.</summary>
     public Func<string?>? RunningGame { get; set; }
+    public Func<NetworkCondition>? Condition { get; set; }
+    public bool? InternetUp => _internet;
     /// <summary>Lines are said to be busy from 70% of their speed. Null when the speed is not known.</summary>
     public bool? LineBusy => _settings is { LinkDownBps: null, LinkUpBps: null } ? null : monitor.DownloadBps > _settings.LinkDownBps * 0.7 || monitor.UploadBps > _settings.LinkUpBps * 0.7;
 
@@ -93,14 +95,17 @@ public sealed class NexusCore(
         ApplyLightSettings();
         monitor.Start(repo.LoadAll<KnownApp>("app"));
         _firewallOk = firewall.Start();
-        if (_firewallOk) firewall.Apply(_rules, _settings.FirewallPolicy, _settings.AllowedApps);
+        if (_firewallOk) ApplyFilters(_rules, _settings);
         ApplyDomainRules();
-        dns.Configure(_settings);
+        ConfigureDns(_settings);
         ApplyOverrides();
         sites.Load();
         NetworkChange.NetworkAddressChanged += (_, _) => _internet = null;
         monitor.Tick();
-        foreach (var m in Modules) await m.StartAsync(ct);
+        // One feature with damaged data must not take the firewall and the tunnel down with it.
+        foreach (var m in Modules)
+            try { await m.StartAsync(ct); }
+            catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Module {Module} did not start", m.GetType().Name); }
         NotifyModules();
         _ready.TrySetResult();
 
@@ -114,9 +119,8 @@ public sealed class NexusCore(
         var rows = p == TransportProtocol.Tcp ? IpHelper.TcpSockets() : IpHelper.UdpSockets();
         // UDP sockets are usually bound to the wildcard address.
         var row = rows.FirstOrDefault(r => r.Key.LocalPort == local.Port && (r.Key.Local == addr || (p == TransportProtocol.Udp && FlowKey.ToAddress(r.Key.Local) is var a && (a.Equals(IPAddress.Any) || a.Equals(IPAddress.IPv6Any)))));
-        return row.Key.Pid == 0 ? null : _resolver.Resolve(row.Key.Pid).Path;
+        return row.Key.Pid == 0 ? null : ProcessResolver.Now(row.Key.Pid).Path; // Windows reuses process numbers, so a remembered name could be that of another program.
     }
-    readonly ProcessResolver _resolver = new();
 
     void ApplyLightSettings()
     {
@@ -124,6 +128,11 @@ public sealed class NexusCore(
         sites.Notify = _settings.NotifySites;
         sites.SlowMs = _settings.SlowSiteMs;
     }
+
+    string _ruleFiles = "";
+    /// <summary>Windows can only filter a program whose file is there, so filters are renewed when a drive or program comes back.</summary>
+    string RuleFiles() => string.Concat(_rules.Select(r => r.ApplicationPath).Concat(_settings.AllowedApps).OfType<string>().Select(p => File.Exists(p) ? '1' : '0'));
+    void ApplyFilters(IReadOnlyList<FirewallRule> rules, NexusSettings s) { firewall.Apply(rules, s.FirewallPolicy, s.AllowedApps); _ruleFiles = RuleFiles(); }
 
     void ApplyDomainRules() => dns.SetBlockedDomains(_rules.Where(r => r.Domain is not null && r.Action == RuleAction.Block && r.IsEffective(time.GetUtcNow())).Select(r => r.Domain!).ToList());
     void ApplyOverrides() => dns.SetOverrides(_overrides.Where(o => o.ResolverId is not null).ToDictionary(o => o.Host, o => o.ResolverId!));
@@ -153,6 +162,7 @@ public sealed class NexusCore(
                     slow = now.AddSeconds(15);
                     _internet = IsInternetConnected();
                     ApplyDomainRules();
+                    if (_firewallOk && RuleFiles() != _ruleFiles) ApplyFilters(_rules, _settings);
                     if (_pendingMode) await TryPendingModeAsync(ct);
                     if (_internet == true) Background(sites.RunDueAsync(ct), "website checks");
                 }
@@ -206,7 +216,7 @@ public sealed class NexusCore(
             DownloadBps = monitor.DownloadBps, UploadBps = monitor.UploadBps, TotalDownloaded = monitor.TotalDownloaded, TotalUploaded = monitor.TotalUploaded,
             ActiveConnections = connections, ActiveApplications = applications, RetransmitPercent = monitor.RetransmitPercent, SitesUp = up, SitesTotal = known.Count,
             HealthScore = HealthScore.ForNetwork(_internet, d.AverageLatencyMs, monitor.RetransmitPercent, known.Count == 0 ? null : up * 100.0 / known.Count),
-            Capabilities = new Capabilities(monitor.HasEtw, _firewallOk, _firewallOk, identity.Elevated, monitor.EtwError), Features = Features(),
+            Capabilities = new Capabilities(monitor.HasEtw, _firewallOk, _firewallOk, identity.Elevated, monitor.EtwError), Features = Features(), Condition = Condition?.Invoke() ?? NetworkCondition.Unknown,
         };
     }
 
@@ -249,14 +259,27 @@ public sealed class NexusCore(
             if (plan is not null && !next.DriverConsent) throw new NexusException("Tunnels need a signed network driver. Approve driver installation under Local VPN first.");
             if ((plan is not null || next.Mode != PrivacyMode.Standard) && !identity.Elevated) throw new NexusException("This needs the installed NEXUS service. It is running without administrator rights.");
             // Protection that was already wanted before, for example after a restart, does not wait for the game.
-            if (!resume && RunningGame?.Invoke() is not null && (plan is null ? tunnel.IsActive : !SamePlan(tunnel.Plan, plan))) throw new NexusException(GameRuns);
+            if (!resume && CutsGame(next)) throw new NexusException(GameRuns);
+            if (!_pendingMode && next.Mode == _effective && (plan is null ? !tunnel.IsActive : SamePlan(tunnel.Plan, plan)))
+            {
+                // Nothing to build up. A DNS provider that does not answer right now is no reason to take a working tunnel down.
+                var last = _dnsApplied;
+                ConfigureDns(next);
+                if (dns.Status.SystemUsesProxy && !SameDns(last, next) && !await AnswersAsync(ct))
+                {
+                    // Either the new providers do not work, or the whole line is down. Only the old ones can tell.
+                    ConfigureDns(last);
+                    if (await AnswersAsync(ct)) throw new NexusException(DnsRefused);
+                    ConfigureDns(next);
+                }
+                return;
+            }
             try
             {
                 if (plan is null) { if (tunnel.IsActive) await tunnel.StopAsync(); }
                 else if (!SamePlan(tunnel.Plan, plan)) await tunnel.StartAsync(plan, ct);
 
-                dns.Configure(next);
-                dns.ResetConnections();
+                ConfigureDns(next);
                 // Domain routing relies on NEXUS seeing DNS answers, so smart routing uses the proxy as well.
                 if (next.Mode == PrivacyMode.Standard && plan is not { AnswerDns: true }) StopDns();
                 else { dns.Start(); await dns.EnableSystemAsync(ct); }
@@ -266,11 +289,31 @@ public sealed class NexusCore(
             catch
             {
                 await ResetNetworkAsync();
+                _pendingMode = _settings.Mode != PrivacyMode.Standard || DesiredPlanSafe(); // What the user wants is tried again on the next cycle.
                 throw;
             }
         }
         finally { _mode.Release(); }
     }
+
+    const string DnsRefused = "The new DNS providers do not answer, so the old ones stay in use.";
+    NexusSettings _dnsApplied = new();
+    void ConfigureDns(NexusSettings s) { dns.Configure(s); dns.ResetConnections(); _dnsApplied = s; }
+    async Task<bool> AnswersAsync(CancellationToken ct) => (await dns.ResolveAsync("example.com", ct)).Count > 0;
+    static bool SameDns(NexusSettings a, NexusSettings b) => a.ResolverOrder.SequenceEqual(b.ResolverOrder) && a.CustomResolvers.SequenceEqual(b.CustomResolvers) && a.AllowPlainDnsFallback == b.AllowPlainDnsFallback;
+
+    /// <summary>True when a game runs, and this state could only be reached by cutting its connection.</summary>
+    bool CutsGame(NexusSettings s) => RunningGame?.Invoke() is not null && (DesiredPlan(s) is { } p ? !SamePlan(tunnel.Plan, p) : tunnel.IsActive);
+
+    /// <summary>One change at a time, each based on the result of the one before.</summary>
+    readonly SemaphoreSlim _change = new(1, 1);
+    async Task<T> ChangeAsync<T>(Func<Task<T>> body, CancellationToken ct)
+    {
+        await _change.WaitAsync(ct);
+        try { return await body(); }
+        finally { _change.Release(); }
+    }
+    Task ChangeAsync(Func<Task> body, CancellationToken ct) => ChangeAsync(async () => { await body(); return true; }, ct);
 
     public const string GameRuns = "A game is running, and this change would cut its connection. Close the game first. If this is not a game, say so under Gaming Accelerator.";
 
@@ -295,23 +338,24 @@ public sealed class NexusCore(
 
     async Task TryPendingModeAsync(CancellationToken ct)
     {
+        if (!await _change.WaitAsync(0, ct)) return; // A change is under way and decides itself. Otherwise the next cycle tries again.
         try { await ApplyModeAsync(_settings, ct, resume: true); _pendingMode = false; _pendingReason = null; log.LogInformation("Privacy mode {Mode} is active", _settings.Mode); }
         catch (NexusException e) { _pendingReason = e.Message; log.LogWarning("Privacy mode {Mode} not active yet: {Reason}", _settings.Mode, e.Message); }
+        finally { _change.Release(); }
     }
 
-    public async Task SetModeAsync(PrivacyMode mode, CancellationToken ct)
+    public Task SetModeAsync(PrivacyMode mode, CancellationToken ct) => ChangeAsync(async () =>
     {
         var next = _settings with { Mode = mode };
-        try { await ApplyModeAsync(next, ct); }
-        catch when (_settings.Mode != PrivacyMode.Standard || DesiredPlanSafe()) { _pendingMode = true; throw; } // The old mode comes back on the next cycle.
+        await ApplyModeAsync(next, ct); // After a failure the old mode comes back on the next cycle.
         _pendingMode = false;
-        SaveSettings(next);
+        SaveSettings(_settings with { Mode = mode });
         repo.AddAudit("Privacy mode", mode.ToString());
-    }
+    }, ct);
 
     bool DesiredPlanSafe() { try { return DesiredPlan(_settings) is not null; } catch (NexusException) { return false; } }
 
-    public async Task RestoreNetworkAsync()
+    public Task RestoreNetworkAsync() => ChangeAsync(async () =>
     {
         await _mode.WaitAsync();
         try { await ResetNetworkAsync(); firewall.ReleaseKillSwitch(); }
@@ -324,36 +368,41 @@ public sealed class NexusCore(
         (_overrides, _routing) = ([], []);
         ApplyOverrides();
         repo.AddAudit("Restore network", "Original network configuration restored");
-    }
+    }, CancellationToken.None);
 
     void SaveSettings(NexusSettings s) { _settings = s; repo.SaveSettings(s); ApplyLightSettings(); }
 
-    public async Task UpdateSettingsAsync(NexusSettings s, CancellationToken ct)
+    public Task UpdateSettingsAsync(Func<NexusSettings, NexusSettings> change, CancellationToken ct) => ChangeAsync(async () =>
     {
+        var s = change(_settings);
         if (s.Validate() is { } err) throw new NexusException(err);
         // The mode has its own command, because it can fail and must be verified.
         s = s with { Mode = _settings.Mode };
         var old = _settings;
-        if (_firewallOk) firewall.Apply(_rules, s.FirewallPolicy, s.AllowedApps);
+        bool affects = _effective != PrivacyMode.Standard || tunnel.IsActive || s.TrafficControl, waiting = _pendingMode;
+        // Refused before anything is saved, or a switch would show a protection that is not there.
+        if (affects && !waiting && CutsGame(s)) throw new NexusException(GameRuns);
+        if (_firewallOk) ApplyFilters(_rules, s);
         else if (s.FirewallPolicy != old.FirewallPolicy) throw new NexusException(firewall.Status.Error ?? "The firewall is not available.");
         SaveSettings(s);
         repo.AddAudit("Settings", "Settings changed");
-        if (_effective != PrivacyMode.Standard || tunnel.IsActive || s.TrafficControl)
+        if (affects)
         {
             try { await ApplyModeAsync(s, ct); }
-            catch (NexusException e) when (_pendingMode && s.TrafficControl == old.TrafficControl) { _pendingReason = e.Message; } // Already waiting, for example for a network.
+            catch (NexusException e) when (e.Message == DnsRefused) { SaveSettings(s with { ResolverOrder = old.ResolverOrder, CustomResolvers = old.CustomResolvers, AllowPlainDnsFallback = old.AllowPlainDnsFallback }); throw; }
+            catch (NexusException e) when (waiting && s.TrafficControl == old.TrafficControl) { _pendingReason = e.Message; } // Already waiting, for example for a network.
             catch (Exception) when (s.TrafficControl && !old.TrafficControl)
             {
                 // The switch goes back, so that it never shows "on" while nothing is enforced.
                 SaveSettings(s with { TrafficControl = false });
-                _pendingMode = s.Mode != PrivacyMode.Standard || _routing.Count > 0;
+                if (_pendingMode) _pendingMode = s.Mode != PrivacyMode.Standard || _routing.Count > 0;
                 throw;
             }
         }
-        else dns.Configure(s);
+        else ConfigureDns(s);
         NotifyModules();
         if (!s.ShowPublicIp) _publicIp = null; else if (!old.ShowPublicIp) _ = RefreshPublicIpAsync();
-    }
+    }, ct);
 
     void NotifyModules() { foreach (var m in Modules) try { m.OnTunnelChanged(); } catch (Exception e) { log.LogError(e, "Module {Module} failed", m.GetType().Name); } }
 
@@ -407,25 +456,27 @@ public sealed class NexusCore(
         catch (Exception e) when (e is not OperationCanceledException) { profiles.SetHealth(id, false, null, time.GetUtcNow()); throw e is NexusException ? e : new NexusException(e.Message, e); }
     }
 
-    public async Task SaveRoutingRuleAsync(RoutingRule r, CancellationToken ct)
+    public Task SaveRoutingRuleAsync(RoutingRule r, CancellationToken ct) => ChangeAsync(async () =>
     {
         if (r.Validate() is { } err) throw new NexusException(err);
         if (r.ProfileId is { } id && profiles.Find(id) is null) throw new NexusException("The selected profile no longer exists.");
         var before = _routing;
         _routing = [.. before.Where(x => x.Id != r.Id && !(x.Match == r.Match && x.Pattern.Equals(r.Pattern, StringComparison.OrdinalIgnoreCase))), r];
         try { await ApplyModeAsync(_settings, ct); }
-        catch { _routing = before; _pendingMode = _settings.Mode != PrivacyMode.Standard || _settings.TrafficControl || before.Count > 0; throw; }
+        catch { _routing = before; if (_pendingMode) _pendingMode = _settings.Mode != PrivacyMode.Standard || _settings.TrafficControl || before.Count > 0; throw; }
         foreach (var x in before.Except(_routing)) repo.Delete("routing", x.Id.ToString());
         repo.Upsert("routing", r.Id.ToString(), r);
         repo.AddAudit("Routing rule", $"{r.Pattern} → {r.Target}");
-    }
+    }, ct);
 
-    public async Task DeleteRoutingRuleAsync(Guid id, CancellationToken ct)
+    public Task DeleteRoutingRuleAsync(Guid id, CancellationToken ct) => ChangeAsync(async () =>
     {
-        _routing = [.. _routing.Where(r => r.Id != id)];
+        var before = _routing;
+        _routing = [.. before.Where(r => r.Id != id)];
+        if (CutsGame(_settings)) { _routing = before; throw new NexusException(GameRuns); }
         repo.Delete("routing", id.ToString());
         await ApplyModeAsync(_settings, ct);
-    }
+    }, ct);
 
     // ---- Firewall --------------------------------------------------------------------------------------------------
 
@@ -472,7 +523,7 @@ public sealed class NexusCore(
     void ApplyRules(List<FirewallRule> next)
     {
         if (!_firewallOk && next.Any(r => r.Domain is null)) throw new NexusException(firewall.Status.Error ?? "The firewall is not available.");
-        if (_firewallOk) firewall.Apply(next, _settings.FirewallPolicy, _settings.AllowedApps);
+        if (_firewallOk) ApplyFilters(next, _settings);
         _rules = next;
         ApplyDomainRules();
         dns.FlushCache();
@@ -535,24 +586,26 @@ public sealed class NexusCore(
         return Task.CompletedTask;
     }
 
-    public async Task RouteAsync(string host, TunnelProfile profile, string reason, CancellationToken ct)
+    public Task RouteAsync(string host, TunnelProfile profile, string reason, CancellationToken ct) => ChangeAsync(async () =>
     {
         var before = _overrides;
         PutOverride(new SiteOverride { Host = host, ProfileId = profile.Id, RouteName = profile.Name, CreatedAt = time.GetUtcNow(), Reason = reason });
         try { await ApplyModeAsync(_settings, ct); }
-        catch { _overrides = before; repo.Delete("override", host); ApplyOverrides(); _pendingMode = _settings.Mode != PrivacyMode.Standard || _settings.TrafficControl; throw; }
+        catch { _overrides = before; repo.Delete("override", host); ApplyOverrides(); if (_pendingMode) _pendingMode = _settings.Mode != PrivacyMode.Standard || _settings.TrafficControl; throw; }
         repo.AddAudit("Website route", $"{host} → {profile.Name}");
-    }
+    }, ct);
 
-    public async Task RevertAsync(string host, CancellationToken ct)
+    public Task RevertAsync(string host, CancellationToken ct) => ChangeAsync(async () =>
     {
         if (_overrides.FirstOrDefault(o => o.Host == host) is not { } o) return;
-        _overrides = [.. _overrides.Where(x => x.Host != host)];
+        var before = _overrides;
+        _overrides = [.. before.Where(x => x.Host != host)];
+        if (o.ProfileId is not null && CutsGame(_settings)) { _overrides = before; throw new NexusException(GameRuns); }
         repo.Delete("override", host);
         ApplyOverrides();
         if (o.ProfileId is not null) await ApplyModeAsync(_settings, ct);
         repo.AddAudit("Website route", $"{host} → original connection");
-    }
+    }, ct);
 
     // ---- LAN -------------------------------------------------------------------------------------------------------
 

@@ -66,8 +66,8 @@ public sealed partial class ShellVm : ObservableObject
         (Client, Browser, Prefs) = (client, browser, prefs);
         PageVm dash = new DashboardVm(this), monitor = new MonitorVm(this), apps = new AppsVm(this), sites = new SitesVm(this), smart = new SmartVm(this), vpn = new VpnVm(this), dns = new DnsVm(this), firewall = new FirewallVm(this),
             lan = new LanVm(this), history = new HistoryVm(this), settings = new SettingsVm(this), usage = new UsageVm(this), traffic = new TrafficVm(this), vpnOnly = new VpnOnlyVm(this), requests = new BrowserVm(this),
-            gaming = new GamingVm(this), lab = new RouteLabVm(this), privacy = new PrivacyVm(this), security = new SecurityVm(this), exposure = new ExposureVm(this), lists = new BlocklistVm(this);
-        Pages = [dash, monitor, apps, sites, smart, vpn, dns, firewall, lan, history, settings, usage, traffic, vpnOnly, requests, gaming, lab, privacy, security, exposure, lists];
+            gaming = new GamingVm(this), lab = new RouteLabVm(this), privacy = new PrivacyVm(this), security = new SecurityVm(this), exposure = new ExposureVm(this), lists = new BlocklistVm(this), brain = new IntelligenceVm(this);
+        Pages = [dash, monitor, apps, sites, smart, vpn, dns, firewall, lan, history, settings, usage, traffic, vpnOnly, requests, gaming, lab, privacy, security, exposure, lists, brain];
         Sections =
         [
             new SectionVm("Overview", "\uE80F", "overview", dash),
@@ -79,6 +79,7 @@ public sealed partial class ShellVm : ObservableObject
             new SectionVm("Application Control", "\uE71D", "apps", apps, firewall, vpnOnly),
             new SectionVm("Device Manager", "\uE968", "devices", lan),
             new SectionVm("Security Center", "\uEA18", "security", security, exposure, lists),
+            new SectionVm("Network Intelligence", "\uE950", "intelligence", brain),
             new SectionVm("Diagnostics & Tools", "\uE90F", "tools", sites, smart),
             new SectionVm("Reports & History", "\uE81C", "history", history),
             new SectionVm("Settings", "\uE713", "settings", settings),

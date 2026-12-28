@@ -1,0 +1,25 @@
+# Testing strategy
+
+Commands are in [BUILDING.md](BUILDING.md#tests), the latest results in [PROJECT_STATUS.md](PROJECT_STATUS.md#test-results).
+
+| Level | What it proves | Where |
+|---|---|---|
+| Unit | Decisions: rules, arbiter, allowances, diagnosis, privacy report, recommendations. Parsers with broken input | `tests/Nexus.Tests` |
+| Integration | Engine and shaper against an in-memory network, the service as a real process, live DNS | `tests/Nexus.Tests` |
+| System | Behaviour in Windows: firewall, DNS, tunnels, limits, crash recovery | `tests/Nexus.SystemTests` |
+| Installer | Install, upgrade, crash and uninstall leave Windows as it was | `build/installer-test.ps1` |
+| Gateway | Isolation, limits and persistence in real containers | `server/gateway/tests` |
+| By hand | Every page in Arabic and English, dark and light. Chrome extension in real Chrome | Before each release |
+
+## Rules
+
+- Logic that decides something is a pure function in `Nexus.Domain`, so that it can be tested without a network.
+- Every system test compares DNS and routes before and after. A difference is a failure, also if the test itself passed.
+- Limits are measured with real traffic, not read back from the settings.
+- `TranslationTests` fails when a text has no Arabic entry.
+- Tests that need load use servers on this PC, or a public speed test with a fixed amount of data. No test scans or loads the systems of others.
+- Something that is only covered by unit tests is called **Unverified** in the [feature matrix](FEATURE_MATRIX.md).
+
+## Not covered
+
+They are listed under **Not tested** in the [architecture document](ARCHITECTURE.md#known-limitations).

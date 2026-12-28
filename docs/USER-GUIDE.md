@@ -114,6 +114,18 @@ Under **New allowance** you set how much may be used. NEXUS warns you at 50, 80,
 
 If your browser uses its own encrypted DNS ("Secure DNS" in Chrome), turn that off, or the lists do not work there.
 
+## Network Intelligence
+
+The page tells you whether your line is free, busy or congested, and what would help. Each recommendation states its reason and the expected effect. **Not now** hides it for a week.
+
+Choose how much NEXUS may do:
+
+- **Manual:** it only measures.
+- **Recommended:** it explains, and you decide. This is the default.
+- **Automatic:** it also holds back a program that fills the line, for at most 30 minutes. This needs Traffic Management. NEXUS measures the delay again after a minute and undoes the limit if it did not help.
+
+**What NEXUS did** lists every action with the figures before and after, and **Undo** takes it back. For more exact figures, turn on the ping to 1.1.1.1.
+
 ## See what Chrome requests
 
 **Network Monitor → Chrome Requests** lists every request of your Chrome: its address, the kind of site, the country, the server address and who runs that network. Choose a site on the left to see only what that site loads, and filter by country or kind.

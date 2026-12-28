@@ -114,6 +114,7 @@ public class SecurityTests
     public void A_wrong_list_cannot_block_essential_sites()
     {
         var l = List("microsoft.com\ngoogle.com\ncom\nads.google.com\n");
+        Assert.Equal("ads.google.com", l.Entry("a.b.ads.google.com")); // Alerts are kept for the listed domain, not for each name below it.
         Assert.False(l.Contains("update.microsoft.com")); Assert.False(l.Contains("www.google.com")); Assert.True(l.Contains("ads.google.com"));
     }
 

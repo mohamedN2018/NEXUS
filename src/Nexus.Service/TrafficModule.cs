@@ -30,6 +30,9 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
     public IReadOnlyList<TrafficPolicy> Policies => [.. _sources.OrderBy(s => s.Key).SelectMany(s => s.Value)];
     public bool Enforcing => core.Settings.TrafficControl && tunnel.EngineRunning;
 
+    /// <summary>Speed of the line as entered, or else the fastest speed seen on it, once that says something about the line.</summary>
+    public (double? Down, double? Up) Line => ((double?)core.Settings.LinkDownBps ?? (_peakDown > 5e6 ? (double?)_peakDown : null), (double?)core.Settings.LinkUpBps ?? (_peakUp > 1e6 ? (double?)_peakUp : null));
+
     public void Register(IpcMethods m)
     {
         m.Read("traffic", Status);
@@ -37,7 +40,7 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
         m.Do<TrafficPolicy>("traffic.save", Save);
         m.Do<IdRequest>("traffic.delete", r => Delete(r.Id));
         m.Do<BoostRequest>("traffic.boost", Boost);
-        m.Act<LinkSpeedRequest>("traffic.link", async (r, ct) => { await core.UpdateSettingsAsync(core.Settings with { LinkDownBps = r.DownBps, LinkUpBps = r.UpBps }, ct); Apply(); return null; });
+        m.Act<LinkSpeedRequest>("traffic.link", async (r, ct) => { await core.UpdateSettingsAsync(s => s with { LinkDownBps = r.DownBps, LinkUpBps = r.UpBps }, ct); Apply(); return null; });
         m.Act<VpnOnlyRequest>("vpnonly.set", async (r, ct) => { await SetVpnOnlyAsync(r, ct); return null; });
     }
 
@@ -53,7 +56,7 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
     {
         if (on == core.Settings.TrafficControl) return;
         if (core.RunningGame?.Invoke() is not null) throw new NexusException(NexusCore.GameRuns);
-        await core.UpdateSettingsAsync(core.Settings with { TrafficControl = on }, ct);
+        await core.UpdateSettingsAsync(s => s with { TrafficControl = on }, ct);
         repo.AddAudit("Traffic Management", on ? "Turned on" : "Turned off");
         Apply();
     }
@@ -106,8 +109,11 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
     async Task SetVpnOnlyAsync(VpnOnlyRequest r, CancellationToken ct)
     {
         if (!Path.IsPathFullyQualified(r.ApplicationPath) || (r.Enabled && !File.Exists(r.ApplicationPath))) throw new NexusException("The application file was not found.");
-        var apps = core.Settings.VpnOnlyApps.Where(a => !a.Equals(r.ApplicationPath, StringComparison.OrdinalIgnoreCase));
-        await core.UpdateSettingsAsync(core.Settings with { VpnOnlyApps = r.Enabled ? [.. apps, r.ApplicationPath] : [.. apps] }, ct);
+        await core.UpdateSettingsAsync(s =>
+        {
+            var apps = s.VpnOnlyApps.Where(a => !a.Equals(r.ApplicationPath, StringComparison.OrdinalIgnoreCase));
+            return s with { VpnOnlyApps = r.Enabled ? [.. apps, r.ApplicationPath] : [.. apps] };
+        }, ct);
         repo.AddAudit("VPN-only program", $"{Path.GetFileName(r.ApplicationPath)}: {(r.Enabled ? "on" : "off")}");
     }
 
@@ -120,17 +126,23 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
         Apply();
     }
 
+    /// <summary>Called from several threads. Each one reads and applies in one step, or an older state could win.</summary>
+    readonly Lock _applying = new();
     public void Apply()
     {
-        var s = core.Settings;
-        // Without the master switch the engine may still run for routing rules, and then it must not slow anything down.
-        if (s.TrafficControl) tunnel.Shaper.Update(Policies, s.LinkDownBps, s.LinkUpBps);
-        else tunnel.Shaper.Update([], null, null);
-        ApplyIpv6();
+        lock (_applying)
+        {
+            var s = core.Settings;
+            // Without the master switch the engine may still run for routing rules, and then it must not slow anything down.
+            if (s.TrafficControl) tunnel.Shaper.Update(Policies, s.LinkDownBps, s.LinkUpBps);
+            else tunnel.Shaper.Update([], null, null);
+            ApplyIpv6();
+        }
     }
 
     /// <summary>The engine carries IPv4 only, so a limited program must not have IPv6 as a way around the limit.</summary>
-    void ApplyIpv6()
+    void ApplyIpv6() { lock (_applying) ApplyIpv6Locked(); }
+    void ApplyIpv6Locked()
     {
         var now = time.GetUtcNow();
         IReadOnlyList<string>? apps = [];
@@ -140,7 +152,7 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
             if (limits.Any(p => p.Target is TrafficTarget.Device or TrafficTarget.Background)) apps = null;
             else apps = [.. limits.SelectMany(p => p.Target == TrafficTarget.Application ? [p.Path!] : Programs(p.Path!)).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
         }
-        var key = apps is null ? "*" : string.Join('|', apps);
+        var key = apps is null ? "*" : Present(apps);
         if (key == _ipv6) return;
         try { firewall.SetIpv6BlockFor(apps); _ipv6 = key; _error = null; }
         catch (NexusException e) { _error = e.Message; log.LogWarning("IPv6 filter for speed limits failed: {Reason}", e.Message); }
@@ -155,8 +167,14 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
         return seen.Concat(files);
     }
 
+    /// <summary>The programs, and whether their files are there. Windows cannot filter a missing file, so filters are renewed when it comes back.</summary>
+    public static string Present(IEnumerable<string> apps) => string.Join('|', apps.Select(a => File.Exists(a) ? a : "?" + a));
+
+    string _vpnOnlyFiles = "";
+    DateTimeOffset _nextFiles;
     public void ApplyVpnOnly()
     {
+        _vpnOnlyFiles = Present(core.Settings.VpnOnlyApps);
         try { firewall.SetVpnOnly([.. core.Settings.VpnOnlyApps.Select(a => new VpnOnlyRule(a, tunnel.TunnelInterfacesFor(a)))]); }
         catch (NexusException e) { _error = e.Message; log.LogWarning("VPN-only filter failed: {Reason}", e.Message); }
     }
@@ -168,6 +186,7 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
         _peakDown = Math.Max(_peakDown, monitor.DownloadBps);
         _peakUp = Math.Max(_peakUp, monitor.UploadBps);
         if (now - _peakSaved > TimeSpan.FromMinutes(5)) { _peakSaved = now; repo.Upsert("traffic-peak", "current", new Peak(_peakDown, _peakUp)); }
+        if (now >= _nextFiles) { _nextFiles = now.AddSeconds(5); if (Present(core.Settings.VpnOnlyApps) != _vpnOnlyFiles) ApplyVpnOnly(); }
         if (!Enforcing) { _usage = new Dictionary<Guid, PolicyUsage>(); _limiting = []; return Task.CompletedTask; }
         var usage = tunnel.Shaper.Usage().ToDictionary(u => u.Id);
         _limiting = [.. usage.Values.Where(u => _delayed.TryGetValue(u.Id, out var d) && u.DelayedBytes > d).Select(u => u.Id)];

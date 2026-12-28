@@ -40,13 +40,21 @@ public sealed class SecurityModule(NexusCore core, MonitoringEngine monitor, Dns
     long _listBlocks;
     int _working, _scanning, _measuring;
     MtuResult? _mtu;
+    public MtuResult? LastMtu => _mtu;
+    public bool ListsActive => _active.Count > 0;
 
     string FileOf(string id) => Path.Combine(paths.Root, "lists", id + ".txt");
 
     public void Register(IpcMethods m)
     {
         m.Read("security", Status);
-        m.Read("security.scan", () => { Scan(); return Status(); });
+        m.Read("security.scan", () =>
+        {
+            bool recent;
+            lock (_gate) recent = time.GetUtcNow() - _scanned < TimeSpan.FromSeconds(10);
+            if (!recent) Scan(); // Every account may ask, so asking often must cost nothing.
+            return Status();
+        });
         m.Do<AlertRequest>("security.alert", r =>
         {
             lock (_gate)
@@ -87,7 +95,8 @@ public sealed class SecurityModule(NexusCore core, MonitoringEngine monitor, Dns
     void OnListBlocked(string host, string list)
     {
         Interlocked.Increment(ref _listBlocks);
-        if (_active.Any(a => a.Name == list && a.Threats)) Raise(AlertKind.DangerousSite, host.ToLowerInvariant(), "", TimeSpan.FromDays(1));
+        // One alert for the listed domain, however many names below it are asked for.
+        if (_active.FirstOrDefault(a => a.Name == list && a.Threats).List?.Entry(host) is { } entry) Raise(AlertKind.DangerousSite, entry.ToLowerInvariant(), "", TimeSpan.FromDays(1));
     }
 
     void LoadLists()
@@ -264,11 +273,26 @@ public sealed class SecurityModule(NexusCore core, MonitoringEngine monitor, Dns
             _alerts[id] = a = new SecurityAlert { Id = id, Kind = kind, At = now, Subject = subject, Detail = detail };
             repo.Upsert(AlertKindName, id, a);
             // What the user marked as known stays, or it would be reported again.
-            foreach (var x in _alerts.Values.Where(x => !x.Known).OrderByDescending(x => x.At).Skip(MaxAlerts).ToList()) { _alerts.Remove(x.Id); repo.Delete(AlertKindName, x.Id); }
+            // Hints go before warnings, so that many hints cannot push a warning out.
+            foreach (var x in _alerts.Values.Where(x => !x.Known).OrderByDescending(x => x.Level == CheckLevel.Warning).ThenByDescending(x => x.At).Skip(MaxAlerts).ToList()) { _alerts.Remove(x.Id); repo.Delete(AlertKindName, x.Id); }
         }
         log.LogWarning("Security alert {Kind}: {Subject}", kind, subject);
+        if (kind == AlertKind.DangerousSite && !SiteNoticeAllowed(now)) return;
         if (kind == AlertKind.DangerousSite) notifier.Publish(NotificationKind.SecurityAlert, "A dangerous site was blocked", subject, subject);
         else if (a.Level == CheckLevel.Warning) notifier.Publish(NotificationKind.SecurityAlert, "Unusual program", Path.GetFileName(subject), subject);
+    }
+
+    readonly Queue<DateTimeOffset> _siteNotices = new();
+    /// <summary>At most ten messages about sites within an hour. The list on the page still has them all.</summary>
+    bool SiteNoticeAllowed(DateTimeOffset now)
+    {
+        lock (_gate)
+        {
+            while (_siteNotices.TryPeek(out var t) && now - t > TimeSpan.FromHours(1)) _siteNotices.Dequeue();
+            if (_siteNotices.Count >= 10) return false;
+            _siteNotices.Enqueue(now);
+            return true;
+        }
     }
 
     // ---- MTU -------------------------------------------------------------------------------------------------------

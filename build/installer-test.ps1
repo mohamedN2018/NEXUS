@@ -1,12 +1,14 @@
 # Installs, upgrades, crashes and uninstalls dist\NEXUS.exe on this PC and checks that Windows is left as it was.
 # One UAC prompt. Private DNS is on during the test, so name lookups can pause for a few seconds.
-param([switch]$Elevated)
+# -From names the installer of an older version. It is installed first, so the upgrade and its data are tested as well.
+param([string]$From, [switch]$Elevated)
 $root = Split-Path $PSScriptRoot
 $out = "$root\.artifacts\installer"
 if (-not $Elevated) {
     New-Item -ItemType Directory -Force $out | Out-Null
     Remove-Item "$out\report.txt" -ErrorAction SilentlyContinue
-    $p = Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Elevated'
+    $more = if ($From) { '-From', "`"$((Resolve-Path $From).Path)`"" } else { @() }
+    $p = Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -PassThru -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Elevated') + $more)
     $p.WaitForExit()
     Get-Content "$out\report.txt"
     exit $p.ExitCode
@@ -28,20 +30,25 @@ function Send-Request($method, $body) {
     try {
         $pipe.Connect(10000)
         $msg = @{ id = 1; method = $method }; if ($body) { $msg.body = $body }
-        $b = [Text.Encoding]::UTF8.GetBytes(($msg | ConvertTo-Json -Compress -Depth 5))
+        $b = [Text.Encoding]::UTF8.GetBytes(($msg | ConvertTo-Json -Compress -Depth 9))
         $pipe.Write([BitConverter]::GetBytes($b.Length), 0, 4); $pipe.Write($b, 0, $b.Length)
         $r = New-Object IO.BinaryReader $pipe
         while ($true) { $n = $r.ReadInt32(); $o = [Text.Encoding]::UTF8.GetString($r.ReadBytes($n)) | ConvertFrom-Json; if ($o.id -eq 1) { return $o } }
     } finally { $pipe.Dispose() }
 }
 function Get-ServicePid { (Get-CimInstance Win32_Service -Filter "Name='NEXUS'").ProcessId }
+function Write-Load($label) {
+    Start-Sleep 20 # Starting up is not what counts.
+    $p = Get-Process -Id (Get-ServicePid); $c = $p.TotalProcessorTime.TotalMilliseconds; Start-Sleep 30; $p.Refresh()
+    Write-Line ("INFO  service {0}: {1:N2}% of one CPU core, {2:N0} MB private memory" -f $label, (($p.TotalProcessorTime.TotalMilliseconds - $c) / 300), ($p.PrivateMemorySize64 / 1MB))
+}
 function Test-ProxyDns { @(Get-DnsClientServerAddress -AddressFamily IPv4 | Where-Object { $_.ServerAddresses -contains '127.0.0.1' }).Count -gt 0 }
 function Invoke-Setup($file, $arguments) { $p = Start-Process $file -ArgumentList $arguments -PassThru; [void]$p.Handle; if (-not $p.WaitForExit(120000)) { return 'timeout' }; $p.ExitCode }
 
 if ((Get-Service NEXUS -ErrorAction SilentlyContinue) -or (Test-Path $app) -or (Test-Path $data)) { Write-Line 'NEXUS is already installed here. Uninstall it first: this test deletes its data.'; exit 2 }
 $before = Get-State
 try {
-    $code = Invoke-Setup "$root\dist\NEXUS.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en /TASKS=desktopicon /LOG=`"$out\install.log`""
+    $code = Invoke-Setup $(if ($From) { $From } else { "$root\dist\NEXUS.exe" }) "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en /TASKS=desktopicon /LOG=`"$out\install.log`""
     Test-That 'silent install' ($code -eq 0) "exit $code"
     Test-That 'service is running' (Wait-Until { (Get-Service NEXUS -ErrorAction SilentlyContinue).Status -eq 'Running' } 20)
     $snap = Send-Request 'snapshot'
@@ -50,12 +57,26 @@ try {
     $acl = (Get-Acl $data).Access | ForEach-Object { $_.IdentityReference.Value }
     Test-That 'data folder is for SYSTEM and administrators only' (@($acl | Where-Object { $_ -notmatch 'SYSTEM|Administrators' }).Count -eq 0) ($acl -join ', ')
 
+    $version = (Get-Item "$app\Nexus.exe").VersionInfo.ProductVersion -replace '\+.*'
+    $settings = (Send-Request 'settings').body; $settings.historyDays = 17
+    $r = Send-Request 'settings.save' $settings
+    $r2 = Send-Request 'rule.save' @{ id = [guid]::NewGuid(); name = 'Upgrade test'; action = 'Block'; domain = 'upgrade.example'; enabled = $true }
+    Test-That 'a setting and a rule are saved' (-not $r.error -and -not $r2.error) "$($r.error) $($r2.error)"
+
+    if ($From) { Write-Load $version }
     $r = Send-Request 'mode.set' @{ mode = 'PrivateDns' }
     Test-That 'Private DNS turns on' (Wait-Until { Test-ProxyDns } 15) $r.error
     $code = Invoke-Setup "$root\dist\NEXUS.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en /TASKS=desktopicon /LOG=`"$out\upgrade.log`""
     Test-That 'install over a running version' ($code -eq 0) "exit $code"
     Test-That 'the mode survives the upgrade' (Wait-Until { (Get-Service NEXUS).Status -eq 'Running' -and (Test-ProxyDns) } 30)
+    Test-That 'the setting and the rule survive the upgrade' ((Send-Request 'settings').body.historyDays -eq 17 -and @((Send-Request 'rules').body | Where-Object name -eq 'Upgrade test').Count -eq 1)
+    if ($From) {
+        Test-That 'the new version is in place' (((Get-Item "$app\Nexus.exe").VersionInfo.ProductVersion -replace '\+.*') -ne $version) "$version -> $((Get-Item "$app\Nexus.exe").VersionInfo.ProductVersion -replace '\+.*')"
+        if ($version -eq '1.0.0') { Test-That 'the old database was copied before its upgrade' (Test-Path "$data\nexus.db.v1.bak") }
+    }
     Test-That 'names resolve through the service' (Wait-Until { Clear-DnsClientCache; [bool](Resolve-DnsName example.com -Type A -QuickTimeout -ErrorAction SilentlyContinue) } 30)
+
+    if ($From) { Send-Request 'mode.set' @{ mode = 'Standard' } | Out-Null; Write-Load 'after the upgrade'; Send-Request 'mode.set' @{ mode = 'PrivateDns' } | Out-Null }
 
     foreach ($i in 1, 2) {
         $old = Get-ServicePid; Stop-Process -Id $old -Force

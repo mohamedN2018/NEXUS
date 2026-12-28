@@ -34,7 +34,7 @@ public sealed class UsageModule(MonitoringEngine monitor, FirewallEngine firewal
 
     public Task StartAsync(CancellationToken ct)
     {
-        _quotas = [.. repo.LoadAll<QuotaPolicy>(Kind)];
+        _quotas = [.. repo.LoadAll<QuotaPolicy>(Kind).Where(q => q.Validate() is null)];
         _states = repo.LoadAll<QuotaState>(StateKind).ToDictionary(s => s.Id);
         Evaluate(time.GetUtcNow());
         return Task.CompletedTask;
@@ -132,7 +132,7 @@ public sealed class UsageModule(MonitoringEngine monitor, FirewallEngine firewal
         var block = list.Where(s => s.ActiveAction == QuotaAction.Block).Select(s => s.Policy).ToList();
         IReadOnlyList<string>? apps = block.Any(q => q.Target == TrafficTarget.Device) ? null
             : [.. block.SelectMany(q => q.Target == TrafficTarget.Application ? [q.Path!] : traffic.Programs(q.Path!)).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
-        var key = apps is null ? "*" : string.Join('|', apps);
+        var key = apps is null ? "*" : TrafficModule.Present(apps);
         if (key == _blocked) return true;
         try { firewall.SetQuotaBlock(apps); _blocked = key; return true; }
         catch (NexusException e) { if (_warned != e.Message) log.LogWarning("Data allowance could not be enforced: {Reason}", _warned = e.Message); return false; }

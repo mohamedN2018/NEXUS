@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (in development)
+## 1.1.0 (2026-12-28)
 
 **New**
 - **Chrome Requests:** every request of Chrome with its address, kind of site, country, server address and network owner. The list stays in the memory of your own window.
@@ -14,11 +14,15 @@
 - **Privacy report:** who can see what at this moment, from the real state of your connection. A test page shows what websites can read from your browser.
 - **Security Center:** checks Windows, your network and NEXUS, lists programs that accept connections, and alerts you to unusual programs with the reason.
 - **Blocklists:** optional public lists of dangerous sites and of ads, for all programs that use Private DNS.
+- **Network Intelligence:** says whether the line is free, busy or congested, recommends what would help, and gives the reason. If you choose the automatic level, it holds back a program that fills the line, measures the effect, and undoes it if it did not help.
 - **Packet size test:** finds a wrong MTU, a common reason for sites that hang.
 - The pages are grouped into sections. Each section shows its real state.
 - Every export can be saved as CSV or JSON.
 
 **Fixed**
+- Saving a setting while no DNS provider answered could end the tunnel and its kill switch until the next change. A running tunnel now stays up.
+- Speed limits, routes and rules could apply to the wrong program when Windows reused a process number.
+- Rules for a program on a drive that was connected later now take effect within seconds.
 - Two copies of the NEXUS service can use the firewall at the same time. Before, the second one failed with 0x80320009.
 - Programs that run for a second or two are named in the usage figures. Before, their traffic could appear as "Unknown".
 - The packet engine no longer sends part of the data twice on about half of all connections.

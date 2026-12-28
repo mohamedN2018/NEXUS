@@ -27,6 +27,9 @@ public sealed partial class ProcessResolver
         }
     }
 
+    /// <summary>Asks Windows without the memory of this object.</summary>
+    public static ProcessIdentity Now(int pid) => Lookup(pid);
+
     public ProcessIdentity Resolve(int pid)
     {
         lock (_cache)

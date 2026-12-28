@@ -130,3 +130,26 @@ public sealed record SecurityStatus
 }
 
 public sealed record AlertRequest(string Id, bool Known);
+
+// ---- Intelligence ------------------------------------------------------------------------------------------------------
+
+/// <summary>A rule that is in force now. Source and Text are fixed texts; Name comes from the user or a program.</summary>
+public sealed record AppliedPolicy(string Source, string Name, string? Text, long? DownBps, long? UpBps, int Page);
+
+public sealed record IntelligenceStatus
+{
+    public required IntelligenceSettings Settings { get; init; }
+    public NetworkCondition Condition { get; init; }
+    public string Explanation { get; init; } = "";
+    /// <summary>Medians of the last half minute.</summary>
+    public NetworkSample Now { get; init; }
+    public bool LineKnown { get; init; }
+    public double? LineDownBps { get; init; }
+    public double? LineUpBps { get; init; }
+    public IReadOnlyList<Advice> Advice { get; init; } = [];
+    public IReadOnlyList<AppliedPolicy> Policies { get; init; } = [];
+    public IReadOnlyList<AutomationAction> Actions { get; init; } = [];
+}
+
+public sealed record AdviceRequest(string Id);
+public sealed record NetworkHistoryRequest(int Hours = 24);
