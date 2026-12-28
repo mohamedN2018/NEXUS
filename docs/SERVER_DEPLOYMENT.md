@@ -35,7 +35,7 @@ Existing applications, their domains, networks and data are not touched. No pack
 4. **Owner.** Open a terminal in `nexus-panel-web` and run `python manage.py createsuperuser`. Sign in at the domain.
 5. **Gateway in the panel.** In the same terminal run `python manage.py add_gateway "Home" vpn.example.com:51820`. It prints a token once.
 6. **Port.** Allow UDP 51820 in the provider's firewall. The name in step 5 must point directly to the server, because the Cloudflare proxy does not carry WireGuard.
-7. **Gateway.** Create a second Compose application with the path `server/gateway/docker-compose.yml`. Set `NEXUS_ENDPOINT`, `NEXUS_TOTAL_MBIT` (about half of the server's line), `NEXUS_PANEL_URL` (`https://` and the domain) and `NEXUS_PANEL_TOKEN`.
+7. **Gateway.** Create a second Compose application with the path `server/gateway/docker-compose.yml`. Set `NEXUS_ENDPOINT`, `NEXUS_TOTAL_MBIT` (about half of the server's line), `NEXUS_PANEL_URL` (`https://` and the domain) and `NEXUS_PANEL_TOKEN`. If the server has more public addresses than the one in `NEXUS_ENDPOINT`, list them in `NEXUS_SERVER_ADDRESSES`, so that devices reach only its websites there. `inspect.sh` names them.
 8. **First device.** In the panel, add a policy, an account and an enrolment code.
 9. **Check.** The gateway is shown as online within a minute. The other applications answer as before.
 

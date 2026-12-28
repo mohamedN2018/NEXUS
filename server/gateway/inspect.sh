@@ -21,6 +21,10 @@ if ! docker info >/dev/null 2>&1; then bad "Docker is not usable from this accou
 fi
 if ss -Hlun "sport = :$PORT" 2>/dev/null | grep -q .; then bad "UDP $PORT is in use"; else ok "UDP $PORT is free"; fi
 
+# Private and shared ranges are left out: devices never reach those anyway.
+addr=$(ip -4 -o addr show scope global 2>/dev/null | awk '{sub("/.*","",$4); print $4}' | grep -Ev '^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)' | sort -u)
+if [ "$(echo "$addr" | grep -c .)" -gt 1 ]; then note "this server has several public addresses; put those that NEXUS_ENDPOINT does not use into NEXUS_SERVER_ADDRESSES: $(echo $addr)"; fi
+
 echo "--- for the control panel ---"
 free=$(free -m 2>/dev/null | awk '/^Mem/{print $7}')
 if [ "${free:-0}" -ge 900 ]; then ok "enough memory for the panel (up to 740 MB) and the gateway (up to 128 MB)"; else note "only ${free:-?} MB of memory available; panel and gateway may use up to 870 MB"; fi
