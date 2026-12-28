@@ -1,5 +1,8 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using Microsoft.Extensions.Logging;
 using Nexus.Application;
 
 namespace Nexus.Engine.Vpn;
@@ -22,6 +25,27 @@ static class NativeLibraries
             if (!Convert.ToHexString(SHA256.HashData(stream)).Equals(Pinned[file], StringComparison.OrdinalIgnoreCase))
                 throw new NexusException($"{file} is not the official signed version and was not loaded.");
             return Loaded[file] = NativeLibrary.Load(path);
+        }
+    }
+}
+
+static class Adapters
+{
+    /// <summary>
+    /// After a program with an adapter has ended suddenly, Windows can need half a minute to remove it, and refuses a new one
+    /// with the same identity until then. A lack of rights does not change by waiting.
+    /// </summary>
+    public static async Task<T> CreateAsync<T>(Func<T> create, ILogger log, CancellationToken ct, int limitMs = 40_000, int pauseMs = 1000)
+    {
+        var t = Stopwatch.StartNew();
+        for (bool first = true; ; first = false)
+        {
+            try { return create(); }
+            catch (Win32Exception e) when (t.ElapsedMilliseconds < limitMs && e.NativeErrorCode != 5)
+            {
+                if (first) log.LogWarning("{Message} ({Code}). An earlier one may still be going away; trying again", e.Message, e.NativeErrorCode);
+            }
+            await Task.Delay(pauseMs, ct).ConfigureAwait(false);
         }
     }
 }

@@ -232,6 +232,20 @@ public class FirewallTests
 
 public class VpnTests
 {
+    [Fact]
+    public async Task An_adapter_that_is_still_going_away_is_waited_for()
+    {
+        int calls = 0;
+        Task<int> Create(int failures, int code, int limitMs, CancellationToken ct = default) { calls = 0; return Adapters.CreateAsync(() => ++calls > failures ? 7 : throw new System.ComponentModel.Win32Exception(code), NullLogger.Instance, ct, limitMs, 10); }
+        Assert.Equal((7, 4), (await Create(3, 183, 5000), calls));
+        await Assert.ThrowsAsync<System.ComponentModel.Win32Exception>(() => Create(int.MaxValue, 183, 60));
+        Assert.True(calls > 1);
+        await Assert.ThrowsAsync<System.ComponentModel.Win32Exception>(() => Create(3, 5, 5000)); // No rights: waiting would not help.
+        Assert.Equal(1, calls);
+        using var stop = new CancellationTokenSource(50);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Create(int.MaxValue, 183, 60_000, stop.Token));
+    }
+
     /// <summary>Building a tunnel again cuts every connection, so only what really differs may cause it.</summary>
     [Fact]
     public void A_tunnel_is_built_again_only_for_a_change_with_an_effect()

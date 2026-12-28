@@ -20,6 +20,7 @@
 - Input fields had no names for screen readers.
 - Turning the kill switch off, the exception for the local network, routing rules and website routes cut open connections without a warning. They now show their effects first, and a change that has no effect cuts nothing.
 - Several changes to the firewall in a short time could fail while Windows was busy. NEXUS now tries again.
+- After a crash, Windows can need half a minute to remove the old network adapter. Until then tunnels and Traffic Management failed to start. NEXUS now waits for it.
 - In the portable copy, a stopped service gave advice that only fits the installed version. There is now a button to start it again.
 
 **Good to know**

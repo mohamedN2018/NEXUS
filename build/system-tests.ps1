@@ -2,7 +2,12 @@
 # -Service names another Nexus.Service.exe to test, for example the one of the finished package in .artifacts\publish.
 param([string]$Filter = '', [string]$Configuration = 'Debug', [string]$Service = '')
 $root = Split-Path $PSScriptRoot
-$bin = "$root\tests\Nexus.SystemTests\bin\x64\$Configuration\net10.0-windows10.0.22000.0"
+# Solution and project builds write to different folders. An old copy in the other one must not be tested by mistake.
+$exe = Get-Item "$root\tests\Nexus.SystemTests\bin\x64\$Configuration\net10.0-windows10.0.22000.0\Nexus.SystemTests.dll", "$root\tests\Nexus.SystemTests\bin\$Configuration\net10.0-windows10.0.22000.0\Nexus.SystemTests.dll" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+if (-not $exe) { 'Build the solution first.'; exit 1 }
+$bin = $exe.DirectoryName
+$newer = Get-ChildItem "$root\tests\Nexus.SystemTests" -Filter *.cs | Where-Object LastWriteTime -gt $exe.LastWriteTime
+if ($newer) { "Build the solution first: $($newer.Name -join ', ') changed after the last build."; exit 1 }
 $out = "$root\.artifacts\system"
 New-Item -ItemType Directory -Force $out | Out-Null
 Remove-Item "$out\report.txt", "$out\console.txt" -ErrorAction SilentlyContinue # Never show the results of an earlier run.

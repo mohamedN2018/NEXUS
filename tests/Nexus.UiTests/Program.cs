@@ -114,6 +114,8 @@ static class Program
         {
             service.Kill();
             service.WaitForExit(5000);
+            // A killed service leaves its network trace running in Windows.
+            using (var tidy = Process.Start(new ProcessStartInfo(service.StartInfo.FileName, ["--restore", "--data", data, "--pipe", pipe]) { UseShellExecute = false, CreateNoWindow = true })) tidy?.WaitForExit(10_000);
             if (args.Contains("--keep")) Console.WriteLine(data); else try { Directory.Delete(data, true); } catch (IOException) { }
         }
     }

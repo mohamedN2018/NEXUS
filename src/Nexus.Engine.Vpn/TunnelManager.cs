@@ -213,7 +213,7 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
         else if (main is not null) await ProbeProxyAsync(main.Id, ct).ConfigureAwait(false);
 
         var luids = _links.Values.Select(l => l.Adapter.Luid).ToList();
-        if (!direct) { StartPacketEngine(plan); luids.Add(_tun!.Luid); }
+        if (!direct) { await StartPacketEngineAsync(plan, ct).ConfigureAwait(false); luids.Add(_tun!.Luid); }
 
         bool v6 = direct && _links[main!.Id].Config is var c && c.Addresses.Any(a => a.Address.AddressFamily == AddressFamily.InterNetworkV6) && c.AllowedIps.Any(a => a.Address.Equals(IPAddress.IPv6Any) && a.PrefixLength == 0);
         // Interception without a tunnel must not take IPv6 away. A tunnel without IPv6 must, or traffic would bypass it.
@@ -260,7 +260,7 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
     {
         var config = profiles.WireGuard(p.Id);
         var endpoint = await EndpointAsync(config, ct).ConfigureAwait(false);
-        var adapter = new WireGuardAdapter(AdapterName(p), p.Id);
+        var adapter = await Adapters.CreateAsync(() => new WireGuardAdapter(AdapterName(p), p.Id), log, ct).ConfigureAwait(false);
         var link = new WgLink(adapter, config, endpoint);
         _links[p.Id] = link;
         adapter.Configure(config, endpoint);
@@ -308,10 +308,10 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
         throw new NexusException("The WireGuard server did not answer. Check the server address, the keys, and that UDP is not blocked on this network.");
     }
 
-    void StartPacketEngine(TunnelPlan plan)
+    async Task StartPacketEngineAsync(TunnelPlan plan, CancellationToken ct)
     {
         var hooks = Hooks ?? throw new InvalidOperationException("Tunnel hooks are not configured.");
-        _tun = new WintunDevice("NEXUS Local Tunnel", TunId);
+        _tun = await Adapters.CreateAsync(() => new WintunDevice("NEXUS Local Tunnel", TunId), log, ct).ConfigureAwait(false);
         NetConfig.SetInterface(_tun.Luid, false, 1, 1500);
         NetConfig.AddAddress(_tun.Luid, TunAddress, 30);
         _stack = new TunStack(_tun, TunAddress, (app, domain) => RoutePolicy.Decide(plan.Rules, plan.ProfileId, app, domain), ConnectAsync, OpenUdpAsync, hooks, log, Shaper, plan.AnswerDns);
@@ -439,7 +439,7 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
         var config = profiles.WireGuard(id);
         var ep = await EndpointAsync(config, ct).ConfigureAwait(false);
         long t = Stopwatch.GetTimestamp();
-        using var adapter = new WireGuardAdapter("NEXUS Test", ProbeId);
+        using var adapter = await Adapters.CreateAsync(() => new WireGuardAdapter("NEXUS Test", ProbeId), log, ct).ConfigureAwait(false);
         // Keepalive makes the driver start a handshake by itself, without any address or route.
         adapter.Configure(config with { KeepAlive = 1 }, ep);
         adapter.SetUp(true);
