@@ -113,6 +113,7 @@ By default, any program that runs under an administrator account can send comman
 **Privacy**
 - The kill switch fails open. If the service crashes, Windows lifts the block and traffic uses the normal connection until the service is back.
 - With *Keep access to the local network* on, programs can still use the DNS server of the local network. Maximum Privacy blocks that.
+- Private DNS uses the addresses that the public provider returns. On some internet lines a few of them cannot be reached, although the DNS server of the network returns others that work. NEXUS does not notice this by itself.
 - Without a tunnel, your provider still sees IP addresses and usually site names.
 
 **Visibility**
