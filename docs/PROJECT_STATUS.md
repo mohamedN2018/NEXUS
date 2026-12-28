@@ -12,7 +12,7 @@ Updated with every milestone. The state of each single feature is in the [featur
 | 1.1 | M2 Traffic management and VPN-only programs | Done, confirmed by system tests. Engine speed is above the target, see below |
 | 1.1 | Chrome Requests, country and network owner | Done, checked with Chrome 159 |
 | 1.1 | [M3 Gaming](GAMING_ENGINE.md): detection, measurements, profiles, route lab | Done, confirmed by a system test with a stand-in for a game, not yet with a real match |
-| 1.1 | M4 Privacy report, security center | Planned |
+| 1.1 | [M4 Privacy report, Security Center, blocklists](SECURITY_CENTER.md) | Done, confirmed by a system test |
 | 1.1 | M5 Network intelligence: explained recommendations | Planned |
 | 1.1 | M6 Security review, upgrade test, release | Planned |
 | 1.2 | [WireGuard gateway](GATEWAY.md) container | Tested in local Docker, not deployed |
@@ -22,7 +22,7 @@ Planned features do not appear in the app until they work.
 
 ## Test results
 
-2026-12-28, Windows 11, Intel i5-14600K: all 239 unit and integration tests, all 10 system tests and all 8 gateway tests pass.
+2026-12-28, Windows 11, Intel i5-14600K: all 282 unit and integration tests, all 11 system tests and all 8 gateway tests pass.
 
 | Packet engine, measured on this PC without the internet line | Target | Result |
 |---|---|---|

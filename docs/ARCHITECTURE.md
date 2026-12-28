@@ -34,6 +34,7 @@ The app holds no privileges and no secrets. Everything that needs rights happens
 | `Nexus.Engine.*` | Monitoring, Dns, Firewall, Vpn, Connectivity |
 | `Nexus.Engine.Browser` | Chrome request list, country and network data, kinds of sites, pipe receiver |
 | `Nexus.Engine.Gaming` | Game detection, latency probes, [route lab](GAMING_ENGINE.md) |
+| `Nexus.Engine.Security` | Windows state, signatures, [blocklists](SECURITY_CENTER.md). Reads only |
 | `Nexus.BrowserBridge` | Passes messages from Chrome to the app and stores nothing |
 | `browser-extension` | Chrome extension: observes requests, changes nothing |
 | `Nexus.Service` | Host, coordinator (`NexusCore`), feature modules (`IServiceModule`), pipe server, service registration |
@@ -97,6 +98,7 @@ Windows is pointed at the proxy only after the proxy has resolved a test name.
 - **Secrets:** private keys and proxy passwords are DPAPI-encrypted and never sent back to the app.
 - **Drivers:** only the signed WireGuard LLC files are loaded, from the program folder, after a SHA-256 check, and only after consent.
 - **WireGuard files:** script commands are refused.
+- **Blocklists:** downloaded only after consent. A broken or incomplete download never replaces a working list, and basic domains cannot be blocked by one.
 - **Network scan:** starts only by hand, and only for directly attached private networks up to a /22.
 
 By default, any program that runs under an administrator account can send commands to the service, also without elevation. Turn on **Require administrator elevation for every change** if that is not acceptable.

@@ -57,9 +57,11 @@ public static unsafe partial class TcpRtt
 /// <summary>One echo request at a time, from a chosen local address, which decides the path that Windows takes.</summary>
 public static unsafe partial class Icmp
 {
+    enum SizeAnswer { Fits, TooBig, Lost }
+
     [LibraryImport("iphlpapi.dll")] private static partial nint IcmpCreateFile();
     [LibraryImport("iphlpapi.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool IcmpCloseHandle(nint h);
-    [LibraryImport("iphlpapi.dll")] private static partial uint IcmpSendEcho2Ex(nint h, nint ev, nint apc, nint ctx, uint source, uint dest, byte* data, ushort size, byte* options, byte* reply, uint replySize, uint timeout);
+    [LibraryImport("iphlpapi.dll", SetLastError = true)] private static partial uint IcmpSendEcho2Ex(nint h, nint ev, nint apc, nint ctx, uint source, uint dest, byte* data, ushort size, byte* options, byte* reply, uint replySize, uint timeout);
 
     static double? Send(IPAddress target, IPAddress? source, int timeoutMs)
     {
@@ -79,6 +81,49 @@ public static unsafe partial class Icmp
         }
         finally { IcmpCloseHandle(h); }
     }
+
+    /// <summary>Sends one packet that routers may not split. Size is the whole IP packet.</summary>
+    static SizeAnswer SendWhole(IPAddress target, IPAddress? source, int size, int timeoutMs)
+    {
+        nint h = IcmpCreateFile();
+        if (h == -1) return SizeAnswer.Lost;
+        try
+        {
+            var data = new byte[size - 28]; // 20 bytes IP header and 8 bytes ICMP header.
+            var reply = new byte[size + 256];
+            byte* options = stackalloc byte[16];
+            new Span<byte>(options, 16).Clear();
+            (options[0], options[2]) = (128, 2); // Time to live, "don't fragment".
+            fixed (byte* d = data, r = reply)
+            {
+                uint n = IcmpSendEcho2Ex(h, 0, 0, 0, source is null ? 0 : BitConverter.ToUInt32(source.GetAddressBytes()), BitConverter.ToUInt32(target.GetAddressBytes()), d, (ushort)data.Length, options, r, (uint)reply.Length, (uint)timeoutMs);
+                uint status = n == 0 ? (uint)Marshal.GetLastPInvokeError() : *(uint*)(r + 4);
+                return status == 11009 ? SizeAnswer.TooBig : n != 0 && status == 0 ? SizeAnswer.Fits : SizeAnswer.Lost;
+            }
+        }
+        finally { IcmpCloseHandle(h); }
+    }
+
+    /// <summary>Finds the largest packet that reaches the target in one piece. Path is null when the target does not answer pings.</summary>
+    public static Task<(int? Path, bool Silent)> PathMtuAsync(IPAddress target, IPAddress? source, CancellationToken ct) => Task.Run<(int?, bool)>(() =>
+    {
+        bool silent = false; // Large packets disappear without a message. Programs then wait instead of sending smaller ones.
+        bool Fits(int size)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                switch (SendWhole(target, source, size, 1000)) { case SizeAnswer.Fits: return true; case SizeAnswer.TooBig: return false; }
+            }
+            silent = true;
+            return false;
+        }
+        int low = 576, high = 1500;
+        if (!Fits(low)) return (null, false);
+        if (Fits(high)) return (high, false);
+        while (high - low > 1) { int mid = (low + high) / 2; if (Fits(mid)) low = mid; else high = mid; }
+        return (low, silent);
+    }, ct);
 
     /// <summary>Round trip in milliseconds, or null without an answer. IPv4 only.</summary>
     public static Task<double?> PingAsync(IPAddress target, IPAddress? source, int timeoutMs = 1000) =>

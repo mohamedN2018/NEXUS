@@ -11,6 +11,10 @@
 - **Data Usage:** internet traffic per program for each day, week or month, with charts and export.
 - **Data allowances:** warnings at 50, 80, 90 and 100 percent, then notify, slow down or block, with temporary exceptions.
 - **VPN-only programs:** Windows blocks them whenever no tunnel is up.
+- **Privacy report:** who can see what at this moment, from the real state of your connection. A test page shows what websites can read from your browser.
+- **Security Center:** checks Windows, your network and NEXUS, lists programs that accept connections, and alerts you to unusual programs with the reason.
+- **Blocklists:** optional public lists of dangerous sites and of ads, for all programs that use Private DNS.
+- **Packet size test:** finds a wrong MTU, a common reason for sites that hang.
 - The pages are grouped into sections. Each section shows its real state.
 - Every export can be saved as CSV or JSON.
 

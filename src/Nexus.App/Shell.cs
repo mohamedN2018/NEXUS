@@ -66,18 +66,19 @@ public sealed partial class ShellVm : ObservableObject
         (Client, Browser, Prefs) = (client, browser, prefs);
         PageVm dash = new DashboardVm(this), monitor = new MonitorVm(this), apps = new AppsVm(this), sites = new SitesVm(this), smart = new SmartVm(this), vpn = new VpnVm(this), dns = new DnsVm(this), firewall = new FirewallVm(this),
             lan = new LanVm(this), history = new HistoryVm(this), settings = new SettingsVm(this), usage = new UsageVm(this), traffic = new TrafficVm(this), vpnOnly = new VpnOnlyVm(this), requests = new BrowserVm(this),
-            gaming = new GamingVm(this), lab = new RouteLabVm(this);
-        Pages = [dash, monitor, apps, sites, smart, vpn, dns, firewall, lan, history, settings, usage, traffic, vpnOnly, requests, gaming, lab];
+            gaming = new GamingVm(this), lab = new RouteLabVm(this), privacy = new PrivacyVm(this), security = new SecurityVm(this), exposure = new ExposureVm(this), lists = new BlocklistVm(this);
+        Pages = [dash, monitor, apps, sites, smart, vpn, dns, firewall, lan, history, settings, usage, traffic, vpnOnly, requests, gaming, lab, privacy, security, exposure, lists];
         Sections =
         [
             new SectionVm("Overview", "\uE80F", "overview", dash),
             new SectionVm("Network Monitor", "\uE9D9", "monitor", monitor, requests),
-            new SectionVm("Privacy & VPN", "\uE705", "privacy", vpn, dns),
+            new SectionVm("Privacy & VPN", "\uE705", "privacy", vpn, dns, privacy),
             new SectionVm("Traffic Management", "\uEC4A", "traffic", traffic),
             new SectionVm("Gaming Accelerator", "\uE7FC", "gaming", gaming, lab),
             new SectionVm("Data Usage", "\uE9F9", "usage", usage),
             new SectionVm("Application Control", "\uE71D", "apps", apps, firewall, vpnOnly),
             new SectionVm("Device Manager", "\uE968", "devices", lan),
+            new SectionVm("Security Center", "\uEA18", "security", security, exposure, lists),
             new SectionVm("Diagnostics & Tools", "\uE90F", "tools", sites, smart),
             new SectionVm("Reports & History", "\uE81C", "history", history),
             new SectionVm("Settings", "\uE713", "settings", settings),
@@ -124,6 +125,7 @@ public sealed partial class ShellVm : ObservableObject
     }
 
     public void OpenFix(string host) { var p = Pages.OfType<SmartVm>().First(); p.Host = host; Current = p; p.FixCommand.Execute(null); }
+    public void OpenPage(int index) => Current = Pages[index];
     public void LimitProgram(string path) { var p = Pages.OfType<TrafficVm>().First(); p.Prefill(path); Current = p; }
     public void SetLook(bool arabic, bool light) { Prefs = Prefs with { Arabic = arabic, Light = light }; Prefs.Save(); LookChanged?.Invoke(); }
     public void SetBrowser(bool on) { Prefs = Prefs with { Browser = on }; Prefs.Save(); }

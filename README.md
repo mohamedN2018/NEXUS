@@ -18,6 +18,8 @@ Network monitoring, encrypted DNS, a firewall and split tunnelling for Windows 1
 - **Tunnels:** your own WireGuard server, SOCKS5 proxy or HTTPS proxy, with a kill switch and rules per application or domain.
 - **Firewall:** block or allow by application, domain, address, port, protocol, time or duration. It works beside Windows Firewall and does not change its rules.
 - **VPN-only programs:** blocked whenever no tunnel is up.
+- **Privacy report:** shows who can see what right now, and what websites can read from your browser.
+- **Security Center:** checks Windows and your network, lists open ports, alerts you to unusual programs with the reason, and blocks dangerous sites and ads with public lists.
 - **LAN devices:** finds devices on your own network.
 - English and Arabic (right to left), dark and light.
 
@@ -33,6 +35,7 @@ The installer is not code-signed yet, so SmartScreen shows "Windows protected yo
 - It does not provide a VPN server. Tunnel modes need a WireGuard server or proxy that you run or subscribe to.
 - Private DNS is not a VPN: your IP address and traffic path stay the same.
 - It does not decrypt HTTPS or install certificates.
+- It is not an antivirus program, and it cannot make you anonymous.
 - It cannot limit or count other devices at home.
 - It cannot see traffic between other devices on your network.
 - It cannot fix IP blocking or site-name filtering without a tunnel, or faults on the website's own server.

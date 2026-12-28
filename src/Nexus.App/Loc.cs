@@ -29,6 +29,9 @@ public static class Loc
         return text;
     }
 
+    /// <summary>A text, or data such as "Ollama (11434)". Data keeps its left-to-right order inside the Arabic layout.</summary>
+    public static string Data(string text) => T(text) is var t && IsArabic && ReferenceEquals(t, text) && text.Length > 0 && char.IsAscii(text[0]) ? "\u202A" + text + "\u202C" : t;
+
     /// <summary>Readable name of an enum value in the current language.</summary>
     public static string Name(Enum e) => T((e, e.ToString()) switch
     {
@@ -67,6 +70,25 @@ public static class Loc
         (RouteCase.DirectQos, _) => "Direct with QoS",
         (RouteCase.Vpn, _) => "VPN without QoS",
         (RouteCase.VpnQos, _) => "VPN with QoS",
+        (CheckArea.Dns, _) => "DNS",
+        (CheckArea.Vpn, _) => "VPN",
+        (CheckLevel.Info, _) => "For your information",
+        (Party.InternetProvider, _) => "Your internet provider",
+        (Party.VpnOperator, _) => "The operator of your tunnel",
+        (Party.DnsProvider, _) => "Your DNS provider",
+        (Party.Website, _) => "The websites you visit",
+        (Party.LocalNetwork, _) => "The local network and its administrator",
+        (Seen.Yes, _) => "Sees it",
+        (Seen.Partly, _) => "Sees a part",
+        (Seen.No, _) => "Does not see it",
+        (AlertKind.Impostor, _) => "Has the name of a Windows program but is stored elsewhere",
+        (AlertKind.BrokenSignature, _) => "The file was changed after its maker signed it",
+        (AlertKind.HiddenExtension, _) => "The file name pretends to be a document",
+        (AlertKind.RunsFromTemp, _) => "An unsigned program from a temporary folder goes online",
+        (AlertKind.UnsignedDownload, _) => "An unsigned program from Downloads goes online",
+        (AlertKind.ManyTargets, _) => "Contacts many devices on administration ports",
+        (AlertKind.DangerousSite, _) => "A site from the list of dangerous sites was asked for and blocked",
+        (NetworkKind.Domain, _) => "Company network",
         (QuotaDirection.Both, _) => "Download and upload",
         (QuotaAction.Notify, _) => "Only tell me",
         (QuotaAction.Slow, _) => "Slow down",

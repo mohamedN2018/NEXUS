@@ -376,6 +376,51 @@ await Test("engine performance", async s =>
     Check(Math.Max(rtt, shapedRtt) - bare < 1, "less than 1 ms added at P95");
 });
 
+await Test("security", async s =>
+{
+    async Task<SecurityStatus> Now() => await s.Get<SecurityStatus>("security");
+    var x = await s.Get<SecurityStatus>("security.scan", null, 30);
+    foreach (var c in x.Checks.Where(c => c.Level != CheckLevel.Good && c.Id != "host-name")) Say($"    {c.Level}: {c.Title} {(c.Id is "hosts" or "dns" ? "" : c.Detail)}");
+    Check(x.Checks.Single(c => c.Id == "nexus-firewall").Level == CheckLevel.Good, "the state of this PC is read");
+    Check(x.Listeners.Any(l => l is { Port: 135, Path: not null }), "open ports are listed with their program");
+    Check(x.Privacy.Single(p => p.Party == Party.InternetProvider).Items[0].Seen == Seen.Yes, "without protection the provider sees the sites");
+    var mtu = await s.Get<MtuResult>("security.mtu", null, 60);
+    Say($"    MTU {mtu.Mtu}, adapter {mtu.AdapterMtu}, silent {mtu.Silent}");
+    Check(mtu.Mtu is >= 1200 and <= 1500 && mtu.AdapterMtu is not null, "the packet size is measured");
+
+    // Lists: a real download, a real query through Windows, and an exception.
+    await s.Do("security.lists", new BlocklistSettings { Lists = ["ads", "threats"] });
+    await Eventually(async () => (x = await Now()).Lists.All(l => l.Entries > 50_000), "both public lists are downloaded", 60);
+    await s.Do("mode.set", new SetModeRequest(PrivacyMode.PrivateDns), 60);
+    async Task<bool> Resolves(string h) { Svc.Run(Path.Combine(Environment.SystemDirectory, "ipconfig.exe"), "/flushdns"); try { return (await Dns.GetHostAddressesAsync(h)).Length > 0; } catch (SocketException) { return false; } }
+    Check(!await Resolves("www.criteo.com") && await Resolves("example.com"), "a listed site is not answered, others are");
+    x = await Now();
+    Check(x.ListBlocks > 0 && x.Privacy.Single(p => p.Party == Party.InternetProvider).Items[0].Seen == Seen.Partly, "the report follows Private DNS");
+    await s.Do("security.lists", new BlocklistSettings { Lists = ["ads", "threats"], Allowed = ["*.criteo.com"] });
+    Check(await Resolves("www.criteo.com"), "an exception opens the site again");
+    await s.Do("mode.set", new SetModeRequest(PrivacyMode.Standard), 60);
+
+    // An unsigned program in the temporary folder that contacts many addresses on the file sharing port.
+    string dir = Path.Combine(Path.GetTempPath(), "nexus-system-test"), tool = Path.Combine(dir, "tool.exe");
+    Directory.CreateDirectory(dir);
+    try
+    {
+        foreach (var f in Directory.GetFiles(AppContext.BaseDirectory).Where(f => Path.GetFileName(f).StartsWith("Nexus.SystemTests.", StringComparison.Ordinal) || Path.GetExtension(f) == ".dll")) File.Copy(f, f.EndsWith("Nexus.SystemTests.exe", StringComparison.Ordinal) ? tool : Path.Combine(dir, Path.GetFileName(f)), true);
+        using var many = Process.Start(new ProcessStartInfo(tool, ["--probe", "many", "192.0.2.1", "445", "90"]) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+        try
+        {
+            await Eventually(async () => (await Now()).Alerts.Any(a => a.Kind == AlertKind.RunsFromTemp && a.Subject.Equals(tool, StringComparison.OrdinalIgnoreCase)), "an unsigned program from the temporary folder is reported", 70);
+            await Eventually(async () => (await Now()).Alerts.Any(a => a.Kind == AlertKind.ManyTargets && a.Subject.Equals(tool, StringComparison.OrdinalIgnoreCase)), "so are connections to many devices", 30);
+        }
+        finally { if (!many.HasExited) many.Kill(); many.WaitForExit(5000); }
+        var alert = (await Now()).Alerts.First(a => a.Kind == AlertKind.RunsFromTemp);
+        await s.Do("security.alert", new AlertRequest(alert.Id, true));
+        Check((await Now()).Alerts.Single(a => a.Id == alert.Id).Known, "a known alert stays known");
+        Check((await s.Get<List<Notification>>("history.notifications", new LimitRequest(50))).Count(n => n.Kind == NotificationKind.SecurityAlert && n.Subject?.Equals(tool, StringComparison.OrdinalIgnoreCase) == true) == 2, "each alert notified once");
+    }
+    finally { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+});
+
 await Test("gaming", async s =>
 {
     // The probe takes the name of a known game and keeps one connection busy with small web requests.
@@ -512,7 +557,15 @@ static class Probe
         var t = Stopwatch.StartNew();
         double warm = 0.8, from = 0;
         long bytes = 0;
-        if (kind == "udp")
+        if (kind == "many")
+        {
+            // 192.0.2.0/24 is reserved for documentation, so nobody is contacted.
+            var all = Enumerable.Range(1, 40).Select(i => { var c = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp); _ = c.ConnectAsync(IPAddress.Parse($"192.0.2.{i}"), port); return c; }).ToList();
+            await Task.Delay(TimeSpan.FromSeconds(seconds));
+            foreach (var c in all) c.Dispose();
+            result = all.Count;
+        }
+        else if (kind == "udp")
         {
             using var u = new UdpClient();
             await u.SendAsync(new byte[] { 1 }, to);

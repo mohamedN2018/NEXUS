@@ -92,3 +92,41 @@ public sealed record LabReport(DateTimeOffset At, string Target, bool IsGameServ
 /// <summary>LoadBytes is the most that one case may download; zero measures the quiet line only.</summary>
 public sealed record LabRequest(string? Target, Guid? ProfileId, long LoadBytes);
 public sealed record GameHistoryRequest(int Days = 30);
+
+// ---- Security ----------------------------------------------------------------------------------------------------------
+
+/// <summary>Which public lists are on, and the sites that stay reachable although a list contains them.</summary>
+public sealed record BlocklistSettings
+{
+    public IReadOnlyList<string> Lists { get; init; } = [];
+    public IReadOnlyList<string> Allowed { get; init; } = [];
+    public string? Validate() => Allowed.Count > 1000 ? "At most 1000 sites can be excepted." : Allowed.Any(a => !DomainPattern.IsValid(a)) ? "Enter a valid domain." : null;
+}
+
+public sealed record BlocklistStatus(string Id, string Name, string Homepage, bool On, int Entries, DateTimeOffset? Updated, string? Error, bool Busy);
+
+public sealed record MtuResult(DateTimeOffset At, string Target, string Path, int? Mtu, int? AdapterMtu, bool Silent)
+{
+    public string Verdict => Mtu is not { } m ? "The test point did not answer, so nothing can be said."
+        : Silent ? "Large packets disappear on the way without a message. Some sites may load slowly or not at all. Often a router or VPN with a wrong MTU is the reason."
+        : m < 1280 ? "This is unusually small. Some connections may fail."
+        : m < 1500 ? "Normal for DSL (PPPoE), mobile networks and tunnels. Windows adapts to it by itself."
+        : "Full size. Nothing to do.";
+}
+
+public sealed record SecurityStatus
+{
+    public DateTimeOffset? ScannedAt { get; init; }
+    public IReadOnlyList<SecurityCheck> Checks { get; init; } = [];
+    public IReadOnlyList<PartyReport> Privacy { get; init; } = [];
+    public IReadOnlyList<Listener> Listeners { get; init; } = [];
+    public IReadOnlyList<SecurityAlert> Alerts { get; init; } = [];
+    public BlocklistSettings Blocklist { get; init; } = new();
+    public IReadOnlyList<BlocklistStatus> Lists { get; init; } = [];
+    /// <summary>Lists work only while Windows asks NEXUS for names.</summary>
+    public bool DnsThroughNexus { get; init; }
+    public long ListBlocks { get; init; }
+    public MtuResult? Mtu { get; init; }
+}
+
+public sealed record AlertRequest(string Id, bool Known);

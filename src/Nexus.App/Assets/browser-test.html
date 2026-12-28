@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The page may not contact any server. WebRTC is not covered by this rule; it is used only as described on the page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<meta name="referrer" content="no-referrer">
+<title>NEXUS</title>
+<style>
+  :root { color-scheme: light dark; --page: #f9f9f9; --card: #fff; --line: #e7e7e7; --ink: #191919; --muted: #666; --good: #008a17; --warn: #a86f00; }
+  @media (prefers-color-scheme: dark) { :root { --page: #0b0b0b; --card: #191919; --line: #303030; --ink: #efefef; --muted: #9c9c9c; --good: #0aac23; --warn: #fbb315; } }
+  body { background: var(--page); color: var(--ink); font: 15px/1.6 "Segoe UI", sans-serif; margin: 0; padding: 32px 16px; }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; color: var(--muted); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 18px; margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; } td { padding: 7px 0; border-top: 1px solid var(--line); vertical-align: top; } td:first-child { width: 38%; color: var(--muted); padding-inline-end: 12px; }
+  bdi { overflow-wrap: anywhere; } .good { color: var(--good); } .warn { color: var(--warn); }
+  button { font: inherit; padding: 6px 16px; border-radius: 6px; border: 1px solid var(--line); background: var(--page); color: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1 data-t="title"></h1><p data-t="intro"></p>
+  <section><h2 data-t="rtc"></h2><p data-t="rtcAbout"></p><table id="local"></table>
+    <p data-t="ask" style="margin-top:14px"></p><button id="stun" data-t="askButton"></button><table id="public"></table></section>
+  <section><h2 data-t="print"></h2><p data-t="printAbout"></p><table id="props"></table></section>
+</main>
+<script>
+"use strict";
+const lang = "__LANG__" === "ar" ? "ar" : "en";
+const T = {
+  en: { title: "What websites can read from this browser", intro: "This page was opened from your PC. It stores nothing and sends nothing by itself.",
+    rtc: "WebRTC addresses", rtcAbout: "Browsers use WebRTC for calls. A site can ask it for your addresses without telling you.", local: "Address in your own network", checking: "Checking…",
+    hidden: "Hidden. The browser gives only a random name.", none: "None. The browser gives no address.", shown: "Every website can read it", off: "WebRTC is turned off in this browser.",
+    ask: "Your public address can only be found by asking a server. The button sends one question to stun.cloudflare.com. If you use a tunnel, the address shown must be that of the tunnel server and not your own.",
+    askButton: "Ask for my public address", pub: "Public address", noAnswer: "No answer. WebRTC cannot leave this PC, or the server is blocked.",
+    print: "Properties of the browser", printAbout: "Each value is harmless. Together they can be rare enough to recognise your browser without cookies. This page cannot tell how rare, because it compares with nobody.",
+    ua: "Browser and system", langs: "Languages", zone: "Time zone", screen: "Screen", cpu: "Processor threads", mem: "Memory (rounded by the browser)", gpu: "Graphics card", canvas: "Drawing test (number of your drawing)", touch: "Touch points", cookies: "Cookies", dnt: "Wish not to be tracked", yes: "Yes", no: "No", unknown: "Not given" },
+  ar: { title: "ما تستطيع المواقع قراءته من هذا المتصفح", intro: "فُتحت هذه الصفحة من جهازك. لا تحفظ شيئًا ولا ترسل شيئًا من تلقاء نفسها.",
+    rtc: "عناوين WebRTC", rtcAbout: "تستخدم المتصفحات WebRTC في المكالمات. يستطيع أي موقع أن يطلب عناوينك من خلاله دون إخبارك.", local: "عنوانك داخل شبكتك", checking: "جارٍ الفحص…",
+    hidden: "مخفي. يعطي المتصفح اسمًا عشوائيًا فقط.", none: "لا يوجد. لا يعطي المتصفح أي عنوان.", shown: "يستطيع كل موقع قراءته", off: "WebRTC متوقف في هذا المتصفح.",
+    ask: "لا يُعرف عنوانك العام إلا بسؤال خادم. يرسل الزر سؤالًا واحدًا إلى stun.cloudflare.com. إذا كنت تستخدم نفقًا، فيجب أن يكون العنوان الظاهر عنوان خادم النفق وليس عنوانك.",
+    askButton: "اسأل عن عنواني العام", pub: "العنوان العام", noAnswer: "لا إجابة. إما أن WebRTC لا يستطيع الخروج من الجهاز، أو أن الخادم محجوب.",
+    print: "خصائص المتصفح", printAbout: "كل قيمة وحدها عادية. لكنها معًا قد تكون نادرة بما يكفي للتعرف على متصفحك بدون ملفات تعريف الارتباط. لا تستطيع هذه الصفحة تحديد مدى ندرتها، لأنها لا تقارنك بأحد.",
+    ua: "المتصفح والنظام", langs: "اللغات", zone: "المنطقة الزمنية", screen: "الشاشة", cpu: "مسارات المعالج", mem: "الذاكرة (يقرّبها المتصفح)", gpu: "كارت الشاشة", canvas: "اختبار الرسم (رقم رسمتك)", touch: "نقاط اللمس", cookies: "ملفات تعريف الارتباط", dnt: "طلب عدم التتبع", yes: "نعم", no: "لا", unknown: "غير متاح" }
+}[lang];
+document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; document.title = "NEXUS · " + T.title;
+document.querySelectorAll("[data-t]").forEach(e => e.textContent = T[e.dataset.t]);
+const $ = id => document.getElementById(id);
+function row(table, name, value, note, kind) {
+  const r = table.insertRow(); r.insertCell().textContent = name; const c = r.insertCell();
+  const b = document.createElement("bdi"); b.textContent = value ?? T.unknown; c.append(b);
+  if (note) { const n = document.createElement("div"); n.textContent = note; n.className = kind || ""; c.append(n); }
+}
+function gather(servers) {
+  return new Promise(done => {
+    const found = new Map(); let pc;
+    try { pc = new RTCPeerConnection({ iceServers: servers }); } catch { return done(null); }
+    const end = late => { clearTimeout(timer); pc.close(); done(late === true && !found.size ? null : found); };
+    const timer = setTimeout(() => end(true), 6000);
+    pc.onicecandidate = e => { if (!e.candidate) return end(); const p = e.candidate.candidate.split(" "); if (p.length > 7) found.set(p[4], p[7]); };
+    pc.createDataChannel("x"); pc.createOffer().then(o => pc.setLocalDescription(o)).catch(end);
+  });
+}
+(async () => {
+  if (!window.RTCPeerConnection) { row($("local"), T.local, T.off, null); $("stun").disabled = true; return; }
+  row($("local"), T.local, T.checking);
+  const all = await gather([]); $("local").replaceChildren();
+  const real = [...(all ?? new Map()).keys()].filter(a => a && !a.endsWith(".local"));
+  if (real.length) real.forEach(a => row($("local"), T.local, a, T.shown, "warn"));
+  else row($("local"), T.local, !all ? T.unknown : all.size ? T.hidden : T.none, null);
+})();
+$("stun").onclick = async () => {
+  $("stun").disabled = true; $("public").replaceChildren(); row($("public"), T.pub, T.checking);
+  const all = await gather([{ urls: "stun:stun.cloudflare.com:3478" }]); $("public").replaceChildren(); $("stun").disabled = false;
+  const seen = [...(all ?? new Map())].filter(([, type]) => type === "srflx").map(([ip]) => ip);
+  if (seen.length) seen.forEach(ip => row($("public"), T.pub, ip)); else row($("public"), T.pub, T.noAnswer);
+};
+function gpu() { try { const g = document.createElement("canvas").getContext("webgl"), x = g.getExtension("WEBGL_debug_renderer_info"); return g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER); } catch { return null; } }
+function canvas() {
+  try {
+    const c = document.createElement("canvas"); c.width = 240; c.height = 60; const g = c.getContext("2d");
+    g.font = "18px Arial"; g.fillStyle = "#f60"; g.fillRect(100, 5, 80, 30); g.fillStyle = "#069"; g.fillText("NEXUS سلام \u{1F600}", 4, 30);
+    let h = 2166136261; for (const ch of c.toDataURL()) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h.toString(16);
+  } catch { return null; }
+}
+const p = $("props"), n = navigator, yes = v => v ? T.yes : T.no;
+row(p, T.ua, n.userAgent); row(p, T.langs, n.languages.join(", ")); row(p, T.zone, Intl.DateTimeFormat().resolvedOptions().timeZone);
+row(p, T.screen, `${screen.width}×${screen.height}, ${screen.colorDepth} bit, ×${devicePixelRatio}`); row(p, T.cpu, n.hardwareConcurrency); row(p, T.mem, n.deviceMemory ? n.deviceMemory + " GB" : null);
+row(p, T.gpu, gpu()); row(p, T.canvas, canvas()); row(p, T.touch, n.maxTouchPoints); row(p, T.cookies, yes(n.cookieEnabled)); row(p, T.dnt, yes(n.globalPrivacyControl || n.doNotTrack === "1"));
+</script>
+</body>
+</html>

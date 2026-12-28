@@ -81,12 +81,15 @@ public sealed class FormatConverter : IValueConverter
             "file" => v is string f ? Path.GetFileName(f) : "—",
             "loc" => v switch { null or "" => "—", Enum e => Loc.Name(e), true => Loc.T("Yes"), false => Loc.T("No"), _ => Loc.T(v.ToString()!) },
             "profile" => Loc.T(v is GamingProfile g ? Loc.Name(g) : "Standard profile"),
-            "note" => v is string { Length: > 0 } text ? Loc.T(text) : "",
+            "note" => v is string { Length: > 0 } text ? Loc.Data(text) : "",
             "source" => Loc.T(v switch
             {
                 LatencySource.Connection => "measured by Windows on the game’s own connection", LatencySource.Ping => "estimate: ping to the same server address, not the ping that the game itself shows",
                 LatencySource.TestPoint => "test point, not a game server", _ => "not measured yet",
             }),
+            "seen" => Ui.Brush(v switch { Seen.No => "NxGood", Seen.Partly => "NxWarn", _ => "NxInk" }),
+            // Names of programs and services in a list may be fixed texts or data; unknown ones stay as they are.
+            "maybe" => v is string { Length: > 0 } any ? Loc.T(any) : "—",
             "dash" when v is TransportProtocol tp => tp.ToString().ToUpperInvariant(),
             "dash" => v is null or "" ? "—" : System.Convert.ToString(v, CultureInfo.InvariantCulture),
             "vis" => v is null or false or "" or 0 ? Visibility.Collapsed : Visibility.Visible,
@@ -101,15 +104,15 @@ public sealed class FormatConverter : IValueConverter
             "alert" => v is FeatureState.Attention or FeatureState.Error ? Visibility.Visible : Visibility.Collapsed,
             "status" => Ui.Brush(v switch
             {
-                SiteStatus.Up or FixStepResult.Passed or TunnelState.Up or AppAccess.Allowed or RuleAction.Allow or FeatureState.Active or true => "NxGood",
-                SiteStatus.Slow or TunnelState.Starting or TunnelState.Degraded or TunnelState.Stopping or AppAccess.Paused or FeatureState.Attention or FeatureState.NeedsSetup => "NxWarn",
-                SiteStatus.Down or FixStepResult.Failed or TunnelState.Down or AppAccess.Blocked or RuleAction.Block or FeatureState.Error or false => "NxBad",
+                SiteStatus.Up or FixStepResult.Passed or TunnelState.Up or AppAccess.Allowed or RuleAction.Allow or FeatureState.Active or CheckLevel.Good or Seen.No or true => "NxGood",
+                SiteStatus.Slow or TunnelState.Starting or TunnelState.Degraded or TunnelState.Stopping or AppAccess.Paused or FeatureState.Attention or FeatureState.NeedsSetup or CheckLevel.Advice or Seen.Partly => "NxWarn",
+                SiteStatus.Down or FixStepResult.Failed or TunnelState.Down or AppAccess.Blocked or RuleAction.Block or FeatureState.Error or CheckLevel.Warning or false => "NxBad",
                 _ => "NxMuted",
             }),
             // Shape differs as well as colour, so state is readable without colour vision.
             "glyph" => v switch
             {
-                SiteStatus.Up or FixStepResult.Passed or FeatureState.Active or FeatureState.Ready or true => "\uE73E", FeatureState.Attention or FeatureState.NeedsSetup => "\uE7BA", FeatureState.Error => "\uEA39", FeatureState.Off => "\uE738", SiteStatus.Slow => "\uE823", SiteStatus.Down or FixStepResult.Failed or false => "\uE711",
+                SiteStatus.Up or FixStepResult.Passed or FeatureState.Active or FeatureState.Ready or CheckLevel.Good or true => "\uE73E", CheckLevel.Advice => "\uE82F", CheckLevel.Unknown => "\uE9CE", Seen.Yes => "\uE7B3", Seen.Partly => "\uF19D", Seen.No => "\uED1A", FeatureState.Attention or CheckLevel.Warning or FeatureState.NeedsSetup => "\uE7BA", FeatureState.Error => "\uEA39", FeatureState.Off => "\uE738", SiteStatus.Slow => "\uE823", SiteStatus.Down or FixStepResult.Failed or false => "\uE711",
                 FixStepResult.Skipped => "\uE72A", _ => "\uE946",
             },
             _ => v,

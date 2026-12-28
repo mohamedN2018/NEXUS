@@ -102,6 +102,18 @@ Under **New allowance** you set how much may be used. NEXUS warns you at 50, 80,
 
 **Allow 1 more hour** opens a used-up allowance for a while. Your provider's figure is usually a few percent higher, so set the allowance a little below your real one.
 
+## Privacy report and Security Center
+
+**Privacy & VPN → Privacy report** lists who can see what at this moment: your provider, the operator of your tunnel, your DNS provider, websites and the local network. **Test your browser** opens a page that shows what websites can read from it.
+
+**Security Center** has three tabs:
+
+- **Security status:** problems first, then tips. An alert names an unusual program and the reason. Select it, then choose **I know this** or **Block this program**. An alert is a hint, no proof.
+- **Network exposure:** programs that accept connections from the network, and a test of the packet size. Try the test when some sites hang.
+- **Blocklists:** turn on the list of dangerous sites, the list of ads, or both. They need Private DNS. If a list blocks a site that you need, add it under **Always reachable**.
+
+If your browser uses its own encrypted DNS ("Secure DNS" in Chrome), turn that off, or the lists do not work there.
+
 ## See what Chrome requests
 
 **Network Monitor → Chrome Requests** lists every request of your Chrome: its address, the kind of site, the country, the server address and who runs that network. Choose a site on the left to see only what that site loads, and filter by country or kind.
@@ -134,6 +146,9 @@ NEXUS contacts these servers:
 | Private DNS is on, or you compare providers | The DNS providers that you enabled |
 | Every few minutes, and when you choose Fix Connection | The websites that you added |
 | You allow it in Settings, or choose Check now | 1.1.1.1 (Cloudflare), to read your public address |
+| You turned a blocklist on | raw.githubusercontent.com, once a day |
+| Packet size test | 1.1.1.1 (pings) |
+| "Ask for my public address" on the browser test page | stun.cloudflare.com |
 | Fix Connection | 1.1.1.1, 8.8.8.8 and 9.9.9.9, to test whether the internet works |
 
 ## Problems

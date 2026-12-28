@@ -203,10 +203,12 @@ public sealed class DnsService(ISystemDns system, IEgress egress, DomainMap doma
         Interlocked.Increment(ref _queries);
         var q = m.Question;
 
-        if (IsBlocked(q.Name))
+        string? list = null;
+        if (IsRuleBlocked(q.Name) || (list = ListOf(q.Name)) is not null)
         {
             Interlocked.Increment(ref _blockedCount);
-            Report(q, "BLOCKED", null, null, null, false);
+            Report(q, "BLOCKED", null, list, null, false);
+            if (list is not null) ListBlocked?.Invoke(q.Name, list);
             return (DnsMessage.BuildReply(query, DnsRcode.NxDomain), m.UdpPayloadSize);
         }
         var cached = _cache.Get(q, m.Id);
@@ -286,7 +288,12 @@ public sealed class DnsService(ISystemDns system, IEgress egress, DomainMap doma
 
     public void SetOverrides(IReadOnlyDictionary<string, string> map) { _overrides = map; _cache.Clear(); }
     public void SetBlockedDomains(IReadOnlyList<string> patterns) => _blocked = patterns;
-    public bool IsBlocked(string host) { foreach (var p in _blocked) if (DomainPattern.Matches(p, host)) return true; return false; }
+    /// <summary>Name of the blocklist that contains a host. Local names are never looked up in it.</summary>
+    public Func<string, string?>? Blocklist { get; set; }
+    public event Action<string, string>? ListBlocked;
+    string? ListOf(string host) => Blocklist is { } f && !IsLocalName(host) ? f(host) : null;
+    public bool IsBlocked(string host) => IsRuleBlocked(host) || ListOf(host) is not null;
+    bool IsRuleBlocked(string host) { foreach (var p in _blocked) if (DomainPattern.Matches(p, host)) return true; return false; }
     public void FlushCache() { _cache.Clear(); system.FlushCache(); }
     public void ResetConnections() => _pool.ResetConnections();
 
@@ -346,6 +353,10 @@ public sealed class DnsService(ISystemDns system, IEgress egress, DomainMap doma
         await Task.WhenAll(_pool.Ordered.Select(async r => { try { await _pool.MeasureAsync(r, q, ct).ConfigureAwait(false); } catch (Exception) when (!ct.IsCancellationRequested) { } })).ConfigureAwait(false);
     }
 
+    /// <summary>Programs that sent unencrypted queries although Private DNS is on. Queries from before it was turned on are not leaks.</summary>
+    IEnumerable<ConnectionInfo> LeakFlows() => PlainDnsFlows().Where(f => !_systemEnabled || f.FirstSeen > _enabledAt.AddSeconds(3));
+    public bool LeakSeen => _systemEnabled && LeakFlows().Any();
+
     public async Task<LeakReport> TestLeaksAsync(CancellationToken ct)
     {
         var findings = new List<string>();
@@ -353,8 +364,7 @@ public sealed class DnsService(ISystemDns system, IEgress egress, DomainMap doma
         var plain = system.CurrentServers().Where(a => !IPAddress.IsLoopback(a)).ToList();
         if (plain.Count > 0) { leak = true; findings.Add($"Windows sends DNS queries unencrypted to {string.Join(", ", plain)}."); }
         else findings.Add("Windows sends all DNS queries to the NEXUS proxy on this PC.");
-        // Queries from before Private DNS was turned on are not leaks.
-        foreach (var g in PlainDnsFlows().Where(f => !_systemEnabled || f.FirstSeen > _enabledAt.AddSeconds(3)).GroupBy(f => (f.ProcessName, f.RemoteAddress)).Take(10))
+        foreach (var g in LeakFlows().GroupBy(f => (f.ProcessName, f.RemoteAddress)).Take(10))
         {
             leak = true;
             findings.Add($"{g.Key.ProcessName} recently used unencrypted DNS at {g.Key.RemoteAddress}.");

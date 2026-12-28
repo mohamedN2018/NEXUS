@@ -18,6 +18,7 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.*" />
     <Resource Include="Assets\nexus.ico" />
     <EmbeddedResource Include="Assets\ar.json" LogicalName="ar.json" />
+    <EmbeddedResource Include="Assets\browser-test.html" LogicalName="browser-test.html" />
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
   </ItemGroup>

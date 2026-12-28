@@ -84,7 +84,7 @@ public partial class App : System.Windows.Application
         _tray.BalloonTipClicked += (_, _) => ShowWindow();
     }
 
-    void Toast(Notification n) => _tray?.ShowBalloonTip(5000, Loc.T(n.Title), n.Detail.Length > 0 ? Loc.T(n.Detail) : " ", n.Kind is NotificationKind.TunnelDown or NotificationKind.WebsiteDown or NotificationKind.DnsLeak or NotificationKind.Error ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
+    void Toast(Notification n) => _tray?.ShowBalloonTip(5000, Loc.T(n.Title), n.Detail.Length > 0 ? Loc.T(n.Detail) : " ", n.Kind is NotificationKind.TunnelDown or NotificationKind.WebsiteDown or NotificationKind.DnsLeak or NotificationKind.SecurityAlert or NotificationKind.Error ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
 
     protected override void OnExit(ExitEventArgs e) { _tray?.Dispose(); _client?.Dispose(); _browser.Dispose(); base.OnExit(e); }
 }

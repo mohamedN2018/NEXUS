@@ -1,0 +1,221 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Nexus.App">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Styles.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate x:Key="CheckItem">
+    <DockPanel Margin="0,5">
+      <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Width="28" FontSize="15" VerticalAlignment="Top" Margin="0,2,0,0" Text="{Binding Data.Level, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Data.Level, Converter={StaticResource F}, ConverterParameter=status}" ToolTip="{Binding Data.Level, Converter={StaticResource F}, ConverterParameter=loc}" AutomationProperties.Name="{Binding Data.Level, Converter={StaticResource F}, ConverterParameter=loc}"/>
+      <Button DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center" Content="{l:T 'Open page'}" CommandParameter="{Binding Data}" Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
+        <Button.Style>
+          <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Style.Triggers><DataTrigger Binding="{Binding Data.Page}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+          </Style>
+        </Button.Style>
+      </Button>
+      <StackPanel>
+        <TextBlock TextWrapping="Wrap" Text="{Binding Data.Title, Converter={StaticResource F}, ConverterParameter=note}"/>
+        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource NxMuted}" Text="{Binding Data.Detail, Converter={StaticResource F}, ConverterParameter=note}" Visibility="{Binding Data.Detail, Converter={StaticResource F}, ConverterParameter=vis}"/>
+      </StackPanel>
+    </DockPanel>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type l:PrivacyVm}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,12,0">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Who can see what right now'}"/>
+            <TextBlock Style="{StaticResource Note}" Margin="0" Text="{l:T 'This follows the real state of your connection, not only the chosen mode. No setting makes you anonymous.'}"/>
+            <TextBlock Style="{StaticResource Note}" Margin="0,8,0,8" Text="{l:T 'Opens a page from this PC in your browser. It shows what websites can read: WebRTC addresses and properties that make the browser recognisable. The results stay in the page. Only the button for your public address asks a server, and it says so.'}"/>
+            <Button Content="{l:T 'Test your browser'}" Command="{Binding TestBrowserCommand}" HorizontalAlignment="Left"/>
+          </StackPanel>
+        </Border>
+        <ItemsControl ItemsSource="{Binding Parties}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Head}" Text="{Binding Party, Converter={StaticResource F}, ConverterParameter=loc}"/>
+                  <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Grid Margin="0,4">
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="280"/><ColumnDefinition Width="130"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                          <TextBlock Style="{StaticResource Icon}" VerticalAlignment="Top" Margin="0,2,0,0" Text="{Binding Seen, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Seen, Converter={StaticResource F}, ConverterParameter=seen}"/>
+                          <TextBlock Grid.Column="1" TextWrapping="Wrap" Margin="0,0,12,0" Text="{Binding What, Converter={StaticResource F}, ConverterParameter=note}"/>
+                          <TextBlock Grid.Column="2" TextWrapping="Wrap" Margin="0,0,12,0" Text="{Binding Seen, Converter={StaticResource F}, ConverterParameter=loc}" Foreground="{Binding Seen, Converter={StaticResource F}, ConverterParameter=seen}"/>
+                          <TextBlock Grid.Column="3" TextWrapping="Wrap" Foreground="{DynamicResource NxMuted}" Text="{Binding Why, Converter={StaticResource F}, ConverterParameter=note}"/>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type l:SecurityVm}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,12,0">
+        <Border Style="{StaticResource Card}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="{l:T 'Check again'}" Command="{Binding ScanCommand}" Style="{DynamicResource AccentButtonStyle}" VerticalAlignment="Center"/>
+            <StackPanel>
+              <TextBlock Style="{StaticResource Head}" Margin="0,0,0,2" Text="{Binding Summary}"/>
+              <TextBlock Style="{StaticResource Note}" Margin="0" Text="{l:T 'NEXUS only reads these settings and changes none of them. It does not replace an antivirus program.'}"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel>
+              <CheckBox DockPanel.Dock="Right" Content="{l:T 'Show known ones too'}" IsChecked="{Binding ShowKnown}" VerticalAlignment="Top"/>
+              <TextBlock Style="{StaticResource Head}" Text="{l:T 'Alerts'}"/>
+            </DockPanel>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'An alert names something unusual and its reason. It is a hint and no proof that a program is harmful.'}"/>
+            <TextBlock Foreground="{DynamicResource NxMuted}" Text="{l:T 'No alerts.'}" Visibility="{Binding Alerts.Count, Converter={StaticResource F}, ConverterParameter=invis}"/>
+            <DataGrid ItemsSource="{Binding Alerts}" SelectedItem="{Binding Selected}" MaxHeight="280" Visibility="{Binding Alerts.Count, Converter={StaticResource F}, ConverterParameter=vis}">
+              <DataGrid.Columns>
+                <DataGridTemplateColumn Width="36" CanUserSort="False">
+                  <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource Icon}" Margin="8,0,0,0" Text="{Binding Data.Level, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Data.Level, Converter={StaticResource F}, ConverterParameter=status}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="{l:T 'Time'}" Binding="{Binding Data.At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.At" Width="100" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Reason'}" Binding="{Binding Data.Kind, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Kind" Width="*" MinWidth="200" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Program or site'}" Binding="{Binding Data.Subject}" SortMemberPath="Data.Subject" Width="*" MinWidth="200" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Known'}" Binding="{Binding Data.Known, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Known" Width="80" ElementStyle="{StaticResource Cell}"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <WrapPanel Margin="0,10,0,0" Visibility="{Binding Selected, Converter={StaticResource F}, ConverterParameter=vis}">
+              <Button Command="{Binding KnowCommand}" Margin="0,0,8,4">
+                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Content" Value="{l:T 'I know this'}"/><Style.Triggers><DataTrigger Binding="{Binding Selected.Data.Known}" Value="True"><Setter Property="Content" Value="{l:T 'Report it again'}"/></DataTrigger></Style.Triggers></Style></Button.Style>
+              </Button>
+              <Button Content="{l:T 'Block this program'}" Command="{Binding BlockCommand}" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'Show the file'}" Command="{Binding ShowFileCommand}" Margin="0,0,8,4"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Checks'}"/>
+            <ItemsControl ItemsSource="{Binding Checks}" ItemTemplate="{StaticResource CheckItem}" Focusable="False"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type l:ExposureVm}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,12,0">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'What your network can see of this PC'}"/>
+            <ItemsControl ItemsSource="{Binding Checks}" ItemTemplate="{StaticResource CheckItem}" Focusable="False"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel><Button DockPanel.Dock="Right" Content="{l:T 'Export'}" Command="{Binding ExportCommand}" Margin="0,0,0,6"/><TextBlock Style="{StaticResource Head}" Text="{l:T 'Programs that accept connections from the network'}"/></DockPanel>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'These programs wait for connections (TCP). Whether others really get through is decided by your firewall and your router. NEXUS does not test this from outside.'}"/>
+            <DataGrid ItemsSource="{Binding Listeners}" MaxHeight="380">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="{l:T 'Port'}" Binding="{Binding Data.Port}" SortMemberPath="Data.Port" Width="80" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTemplateColumn Header="{l:T 'Usual use'}" SortMemberPath="Data.Service" Width="230">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Foreground="{DynamicResource NxWarn}" Margin="0,0,6,0" Visibility="{Binding Data.Sensitive, Converter={StaticResource F}, ConverterParameter=vis}" ToolTip="{l:T 'Often runs without a password or is a popular target. Close it unless other devices need it.'}" AutomationProperties.Name="{l:T 'Sensitive'}"/>
+                        <TextBlock Text="{Binding Data.Service, Converter={StaticResource F}, ConverterParameter=maybe}"/>
+                      </StackPanel>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="{l:T 'Program'}" SortMemberPath="Data.Program" Width="*" MinWidth="160">
+                  <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource Cell}" Text="{Binding Data.Program}" ToolTip="{Binding Data.Path}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="{l:T 'Also over IPv6'}" Binding="{Binding Data.Ipv6, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Ipv6" Width="140" ElementStyle="{StaticResource Cell}"/>
+              </DataGrid.Columns>
+            </DataGrid>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Packet size (MTU)'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'Finds the largest packet that reaches the internet in one piece. The test sends some pings to 1.1.1.1 and changes nothing.'}"/>
+            <WrapPanel Visibility="{Binding Mtu, Converter={StaticResource F}, ConverterParameter=vis}">
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Largest packet'}"/><TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Mtu.Mtu, Converter={StaticResource F}, ConverterParameter=dash}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Set in Windows'}"/><TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Mtu.AdapterMtu, Converter={StaticResource F}, ConverterParameter=dash}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Path'}"/><TextBlock Style="{StaticResource Value}" Text="{Binding Mtu.Path, Converter={StaticResource F}, ConverterParameter=maybe}"/></StackPanel>
+            </WrapPanel>
+            <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" Text="{Binding Mtu.Verdict, Converter={StaticResource F}, ConverterParameter=note}" Visibility="{Binding Mtu, Converter={StaticResource F}, ConverterParameter=vis}"/>
+            <Button Content="{l:T 'Test now'}" Command="{Binding TestMtuCommand}" HorizontalAlignment="Left"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+
+  <DataTemplate DataType="{x:Type l:BlocklistVm}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,12,0">
+        <Border Style="{StaticResource Banner}" Margin="0,0,10,10" Visibility="{Binding Status.DnsThroughNexus, Converter={StaticResource F}, ConverterParameter=invis, FallbackValue=Collapsed}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="{l:T 'Open DNS Protection'}" Command="{Binding OpenDnsCommand}" Margin="12,0,0,0"/>
+            <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="{l:T 'The lists have no effect yet. They work through Private DNS, which is off.'}"/>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Public blocklists'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'NEXUS compares every site name with the lists on this PC and does not answer for listed ones. A browser with its own encrypted DNS goes past this; turn that off in the browser if you want the lists to work there.'}"/>
+            <ItemsControl ItemsSource="{Binding Lists}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,6">
+                    <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Data.On, Mode=OneWay}" Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Data}" VerticalAlignment="Top" MinWidth="32" AutomationProperties.Name="{Binding Data.Name, Converter={StaticResource F}, ConverterParameter=note}"/>
+                    <StackPanel>
+                      <TextBlock Text="{Binding Data.Name, Converter={StaticResource F}, ConverterParameter=note}"/>
+                      <TextBlock FontSize="12" Foreground="{DynamicResource NxMuted}" TextWrapping="Wrap">
+                        <Run Text="{l:T 'Domains:'}"/> <Run Text="{Binding Data.Entries, Mode=OneWay, StringFormat=N0}"/>  ·  <Run Text="{l:T 'Updated:'}"/> <Run Text="{Binding Data.Updated, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=time}"/>  ·  <Run Text="{l:T 'Source:'}"/> <Run FlowDirection="LeftToRight" Text="{Binding Data.Homepage, Mode=OneWay}"/>
+                      </TextBlock>
+                      <TextBlock FontSize="12" Text="{l:T 'Downloading…'}" Visibility="{Binding Data.Busy, Converter={StaticResource F}, ConverterParameter=vis}"/>
+                      <TextBlock FontSize="12" Foreground="{DynamicResource NxBad}" TextWrapping="Wrap" Text="{Binding Data.Error, Converter={StaticResource F}, ConverterParameter=note}" Visibility="{Binding Data.Error, Converter={StaticResource F}, ConverterParameter=vis}"/>
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <WrapPanel Margin="0,8,0,0">
+              <Button Content="{l:T 'Update now'}" Command="{Binding UpdateListsCommand}" Margin="0,0,12,4"/>
+              <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource NxMuted}"><Run Text="{l:T 'Blocked by the lists since the start:'}"/> <Run Text="{Binding Status.ListBlocks, Mode=OneWay, StringFormat=N0, FallbackValue=0}"/></TextBlock>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Always reachable'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'If a list blocks a site that you need, add it here. Its subdomains are included when you write *.example.com.'}"/>
+            <WrapPanel>
+              <TextBox Text="{Binding Site, UpdateSourceTrigger=PropertyChanged}" Width="300" FlowDirection="LeftToRight" Margin="0,0,8,4" AutomationProperties.Name="{l:T 'Domain'}"/>
+              <Button Content="{l:T 'Add'}" Command="{Binding AllowCommand}" Margin="0,0,8,4"/>
+            </WrapPanel>
+            <ItemsControl ItemsSource="{Binding Status.Blocklist.Allowed}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,3">
+                    <Button DockPanel.Dock="Right" Content="{l:T 'Remove'}" Command="{Binding DataContext.ForbidCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                    <TextBlock VerticalAlignment="Center" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding}"/>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

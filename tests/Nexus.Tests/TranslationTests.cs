@@ -7,7 +7,7 @@ namespace Nexus.Tests;
 /// <summary>Every text of the interface must have an Arabic version with the same placeholders.</summary>
 public class TranslationTests
 {
-    static string App([CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "src", "Nexus.App"));
+    internal static string App([CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "src", "Nexus.App"));
     static readonly Dictionary<string, string> Arabic = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(App(), "Assets", "ar.json")))!;
     // Technical terms that are the same in both languages.
     static readonly HashSet<string> Same = ["DNS", "NEXUS", "WireGuard", "العربية (Arabic)"];

@@ -6,17 +6,18 @@
 |---|---|---|
 | Overview | Dashboard | – |
 | Network Monitor | Live connections, Chrome Requests | Per-program measurement works |
-| Privacy & VPN | Local VPN, DNS Protection | Privacy mode, tunnel failure |
+| Privacy & VPN | Local VPN, DNS Protection, Privacy report | Privacy mode, tunnel failure |
 | Traffic Management | Limits, priorities, line speed | Engine and rules |
 | Gaming Accelerator | Gaming, Route Lab | A game runs, or detection is off |
 | Data Usage | Usage, allowances | Counting, allowance used up, allowance not applied |
 | Application Control | Applications, Firewall, VPN-only | Windows Filtering Platform works |
 | Device Manager | LAN Devices | Ready |
+| Security Center | Security status, Network exposure, Blocklists | Open alerts, or a check that found a problem |
 | Diagnostics & Tools | Websites, Smart Connectivity | Ready |
 | Reports & History | History | History is kept or off |
 | Settings | Settings | – |
 
-Added with their features: Security Center, Network Intelligence, Gateway Management.
+Added with their features: Network Intelligence, Gateway Management.
 
 ## Rules
 

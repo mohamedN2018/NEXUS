@@ -32,10 +32,17 @@
 | **Privacy and VPN** | | | |
 | Encrypted DNS, leak test | Yes | Unit, system | |
 | WireGuard, SOCKS5, HTTPS proxy, split tunnelling, kill switch | Yes | Unit, system | Browsing through a remote WireGuard server is not tested yet |
-| Privacy report from the real state | Partly | – | 1.0 has a fixed table. Planned in M4 |
+| [Privacy report](SECURITY_CENTER.md) from the real state | Yes | Unit, system | Five parties. The tunnel case is covered by unit tests |
+| Browser test page (WebRTC, recognisable properties) | Yes | Real Chrome 159 | Stays on the PC, except the public address behind a button |
+| **Security Center** | | | |
+| Checks of Windows, network and NEXUS | Yes | Unit, system | Reads only |
+| Alerts for unusual programs | Yes | Unit, system | Hints with a reason, no virus detection |
+| Open ports with their programs | Yes | System | Not tested from outside |
+| Blocklists for dangerous sites and ads | Yes | Unit, system | Need Private DNS |
+| Packet size (MTU) | Yes | System | Direct line tested, through a tunnel not yet |
 | **Tools** | | | |
 | Website diagnosis and repair | Yes | Unit | |
 | LAN devices | Yes | Unit | |
-| Security center, intelligence | Planned | – | M4, M5 |
+| Intelligence | Planned | – | M5 |
 | Own gateway: VPN, isolation, limit per device | Unverified | Local Docker | Not deployed. See [GATEWAY.md](GATEWAY.md) |
 | Device management in the app, binding limits | Planned | – | 1.2 |
