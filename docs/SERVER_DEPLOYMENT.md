@@ -19,6 +19,12 @@ The gateway forwards packets without asking the panel. If the panel stops, tunne
 
 The gateway also works alone, without the panel. That is described in [GATEWAY.md](GATEWAY.md).
 
+## Where the server has to be
+
+- **On another internet connection than the PCs it protects.** Websites see the public address of the gateway. A server in the same home has the same address and the same provider, so a tunnel to it hides nothing. It is only useful for reaching the internet through home while you are elsewhere.
+- **With a public address of its own.** WireGuard needs a UDP port that is reachable from outside. Behind a home router that port has to be forwarded, and behind a provider's shared address (CGNAT) it cannot be. A Cloudflare Tunnel carries the panel, but not WireGuard.
+- **The panel may run elsewhere,** also on a home server. Behind a Cloudflare Tunnel it sees one address for all callers, which the note at step 3 is about.
+
 ## What changes on the server
 
 - Two new Compose applications with their own networks and volumes.
