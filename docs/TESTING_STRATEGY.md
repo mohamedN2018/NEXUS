@@ -21,7 +21,7 @@ Commands are in [BUILDING.md](BUILDING.md#tests), the latest results in [PROJECT
 - Limits are measured with real traffic, not read back from the settings.
 - `TranslationTests` fails when a text has no Arabic entry.
 - Tests that need load use servers on this PC, or a public speed test with a fixed amount of data. No test scans or loads the systems of others.
-- Tests that measure time run alone, after all others. Before the first test, the test program loads all its files, because a virus scanner can hold newly built files for many seconds.
+- Tests that measure time run alone, after all others. Before the first test, the test program loads all its files and opens one connection to 1.1.1.1, because a virus scanner can hold new files, and the first connection of a new program, for many seconds.
 - A test that lacks a condition outside of NEXUS reports SKIP with the reason. A skipped test proves nothing.
 - Something that is only covered by unit tests is called **Unverified** in the [feature matrix](FEATURE_MATRIX.md).
 
