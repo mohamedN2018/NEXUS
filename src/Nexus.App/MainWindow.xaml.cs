@@ -16,12 +16,14 @@ public partial class MainWindow : Window
         InitializeComponent();
         FlowDirection = Loc.IsArabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         DataContext = _vm = vm;
+        SourceInitialized += (_, _) => Theme.Frame(this, Theme.IsLight);
         IsVisibleChanged += (_, _) => vm.Visible = IsVisible && WindowState != WindowState.Minimized;
         SizeChanged += (_, _) => (vm.Small, vm.Low) = (ActualWidth < 1080, ActualHeight < 720);
         // While a question is open, the page behind it does not get the keyboard. Afterwards the keyboard returns to where it was.
         IInputElement? before = null;
         vm.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName == nameof(ShellVm.Current) && SystemParameters.ClientAreaAnimation && Theme.Mica) PageHost.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0.2, 1, TimeSpan.FromMilliseconds(130)));
             // When the tabs change, the list already has the open page as its selected item but at no position, and marks nothing.
             if (e.PropertyName == nameof(ShellVm.Section)) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => Tabs.SelectedIndex = vm.Section.Pages.ToList().IndexOf(vm.Current));
             if (e.PropertyName != nameof(ShellVm.Dialog)) return;
@@ -50,6 +52,7 @@ public partial class MainWindow : Window
     /// <summary>Draws everything again after the colours changed. What was typed, opened or asked lives in the view models and stays.</summary>
     public void Repaint()
     {
+        Theme.Frame(this, Theme.IsLight);
         DataContext = null;
         DataContext = _vm;
         Tabs.SelectedIndex = _vm.Section.Pages.ToList().IndexOf(_vm.Current);

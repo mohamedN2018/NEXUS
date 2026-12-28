@@ -43,6 +43,7 @@ static class Program
             app.Resources["F"] = new FormatConverter();
             app.Resources["Vis"] = new BooleanToVisibilityConverter();
             UiPrefs.Folder = data;
+            Theme.Mica = args.Contains("--mica");
             Theme.Apply(app, light);
             Loc.IsArabic = arabic;
             Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -54,7 +55,7 @@ static class Program
             Wait(Task.Run(() => Sample.Fill(client)));
 
             var shell = new ShellVm(client, new BrowserRecorder(), new UiPrefs(arabic, light, Welcomed: true, Level: SettingLevel.Expert), 0);
-            var window = new MainWindow(shell) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
+            var window = new MainWindow(shell) { WindowStartupLocation = WindowStartupLocation.Manual, Left = args.Contains("--mica") ? 60 : -20000, Top = args.Contains("--mica") ? 60 : 0, ShowActivated = false, ShowInTaskbar = false };
             window.Show();
             shell.Visible = true;
             Wait(() => shell.Snap is not null, 20);
@@ -75,6 +76,17 @@ static class Program
                     if (!marked.SetEquals(shell.Section.HasTabs ? [shell.Section, shell.Current] : [shell.Section])) failures.Add($"{where}: marked are {string.Join(", ", marked.Select(x => x is PageVm p ? p.Title : ((SectionVm)x).Title))}");
                     if (shots is not null) Layout.Save(window, Path.Combine(shots, $"{i:00}-{size.Width}x{size.Height}-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
                 }
+            }
+            if (args.Contains("--mica") && shots is not null)
+            {
+                // Mica exists only on the screen, so this one picture is taken from there, of this window alone.
+                (window.Width, window.Height, window.Topmost) = (1280, 760, true);
+                shell.OpenPage((PageId)(pages?.First() ?? 0));
+                Pump(1200);
+                var dpi = VisualTreeHelper.GetDpi(window);
+                using var shot = new System.Drawing.Bitmap((int)(window.ActualWidth * dpi.DpiScaleX), (int)(window.ActualHeight * dpi.DpiScaleY));
+                using (var g = System.Drawing.Graphics.FromImage(shot)) g.CopyFromScreen((int)(window.Left * dpi.DpiScaleX), (int)(window.Top * dpi.DpiScaleY), 0, 0, shot.Size);
+                shot.Save(Path.Combine(shots, $"screen-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
             }
             if (pages is null || args.Contains("--dialogs")) foreach (var f in Behaviour.Broken(shell, window, client, light)) failures.Add("behaviour: " + f);
             // Questions, first steps, search and help, in the smallest window and in a common one.
