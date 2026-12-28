@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks whether this server can run the NEXUS Gateway. It only reads: no installs, no settings, no containers.
+# Checks whether this server can run the NEXUS Gateway and its control panel. It only reads: no installs, no settings, no containers.
 # Usage: sh inspect.sh [udp port]
 PORT=${1:-51820}
 ok() { echo "OK    $*"; }; bad() { echo "STOP  $*"; }; note() { echo "NOTE  $*"; }
@@ -20,4 +20,14 @@ if ! docker info >/dev/null 2>&1; then bad "Docker is not usable from this accou
   docker ps --format '{{.Names}} {{.Ports}}' | grep "$PORT->.*/udp" && bad "a container already uses UDP $PORT"
 fi
 if ss -Hlun "sport = :$PORT" 2>/dev/null | grep -q .; then bad "UDP $PORT is in use"; else ok "UDP $PORT is free"; fi
+
+echo "--- for the control panel ---"
+free=$(free -m 2>/dev/null | awk '/^Mem/{print $7}')
+if [ "${free:-0}" -ge 900 ]; then ok "enough memory for the panel (up to 740 MB) and the gateway (up to 128 MB)"; else note "only ${free:-?} MB of memory available; panel and gateway may use up to 870 MB"; fi
+root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null)
+disk=$(df -Pm "${root:-/}" 2>/dev/null | awk 'NR==2{print $4}')
+if [ "${disk:-0}" -ge 3000 ]; then ok "$disk MB of disk space free"; else bad "only ${disk:-?} MB of disk space free, 3000 MB are needed"; fi
+if docker network inspect dokploy-network >/dev/null 2>&1; then ok "dokploy-network exists"; else bad "there is no dokploy-network; is this the Dokploy server?"; fi
+docker compose version >/dev/null 2>&1 && ok "$(docker compose version | head -1)" || bad "Docker Compose is missing"
+for n in nexus-panel nexus-gateway; do docker ps -a --format '{{.Label "com.docker.compose.project"}}' 2>/dev/null | grep -qx "$n" && note "a project named $n exists already"; done
 note "Whether UDP $PORT is open from outside depends on the provider's firewall panel. This script cannot see that."

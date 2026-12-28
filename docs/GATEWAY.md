@@ -6,7 +6,7 @@ It does not make you anonymous. The company that hosts the server can see the ad
 
 ## State
 
-Tested in closed Docker networks on the development PC (8 tests). **Not deployed yet**, and not tested with a real internet connection.
+Tested in closed Docker networks on the development PC, alone, together with the control panel, and with the real NEXUS service on Windows. **Not deployed yet**, and not tested over a real internet connection.
 
 ## What it does
 
@@ -14,13 +14,18 @@ Tested in closed Docker networks on the development PC (8 tests). **Not deployed
 |---|---|
 | Devices | Each device has its own key and address. The server never stores a device's private key |
 | Isolation | Devices cannot reach each other, the server's other containers, private networks, or cloud metadata addresses |
+| This server's public address | Devices reach only ports 80 and 443 there. A port that is hidden by the provider's firewall stays hidden |
 | Speed | A limit for all devices together (`NEXUS_TOTAL_MBIT`, default 50), and optional limits per device |
 | Usage | Bytes per device and day. Visited addresses are never recorded |
 | Rights | Only `NET_ADMIN` for its own network. Not privileged, not on the host network, read-only file system |
 
-The control panel, accounts and binding data allowances follow later in version 1.2.
+## Alone or with the control panel
 
-## Deployment on Dokploy
+Without the panel, you add devices with the commands below and import a file in NEXUS.
+
+With the [control panel](SERVER_DEPLOYMENT.md), devices register themselves with a code, and accounts, speed limits and binding data allowances come from the panel. The gateway asks it every 30 seconds and keeps working with the last answer while the panel is away. The commands that change devices are then off, because the panel decides.
+
+## Deployment on Dokploy without the panel
 
 Nothing below happens without the owner's approval.
 

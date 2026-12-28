@@ -101,18 +101,20 @@ public sealed class FormatConverter : IValueConverter
             "mbit" => n is { } b ? Ui.Mbit(b) : "—",
             "gone" => v is true ? Visibility.Collapsed : Visibility.Visible,
             "tip" => v is string { Length: > 0 } r ? Loc.T(r) : null,
+            "approvable" => v is ManagedStatus.Pending or ManagedStatus.Suspended ? Visibility.Visible : Visibility.Collapsed,
+            "suspendable" => v is ManagedStatus.Active ? Visibility.Visible : Visibility.Collapsed,
             "alert" => v is FeatureState.Attention or FeatureState.Error ? Visibility.Visible : Visibility.Collapsed,
             "status" => Ui.Brush(v switch
             {
-                SiteStatus.Up or FixStepResult.Passed or TunnelState.Up or AppAccess.Allowed or RuleAction.Allow or FeatureState.Active or CheckLevel.Good or Seen.No or NetworkCondition.Good or NetworkCondition.Busy or true => "NxGood",
-                SiteStatus.Slow or TunnelState.Starting or TunnelState.Degraded or TunnelState.Stopping or AppAccess.Paused or FeatureState.Attention or FeatureState.NeedsSetup or CheckLevel.Advice or Seen.Partly or NetworkCondition.Congested or NetworkCondition.LocalProblem or NetworkCondition.OutsideProblem => "NxWarn",
-                SiteStatus.Down or FixStepResult.Failed or TunnelState.Down or AppAccess.Blocked or RuleAction.Block or FeatureState.Error or CheckLevel.Warning or NetworkCondition.Offline or false => "NxBad",
+                SiteStatus.Up or FixStepResult.Passed or TunnelState.Up or AppAccess.Allowed or RuleAction.Allow or FeatureState.Active or CheckLevel.Good or Seen.No or NetworkCondition.Good or NetworkCondition.Busy or ManagedStatus.Active or true => "NxGood",
+                SiteStatus.Slow or TunnelState.Starting or TunnelState.Degraded or TunnelState.Stopping or AppAccess.Paused or FeatureState.Attention or FeatureState.NeedsSetup or CheckLevel.Advice or Seen.Partly or NetworkCondition.Congested or NetworkCondition.LocalProblem or NetworkCondition.OutsideProblem or ManagedStatus.Pending or ManagedStatus.Suspended => "NxWarn",
+                SiteStatus.Down or FixStepResult.Failed or TunnelState.Down or AppAccess.Blocked or RuleAction.Block or FeatureState.Error or CheckLevel.Warning or NetworkCondition.Offline or ManagedStatus.Revoked or false => "NxBad",
                 _ => "NxMuted",
             }),
             // Shape differs as well as colour, so state is readable without colour vision.
             "glyph" => v switch
             {
-                SiteStatus.Up or FixStepResult.Passed or FeatureState.Active or FeatureState.Ready or CheckLevel.Good or NetworkCondition.Good or NetworkCondition.Busy or true => "\uE73E", CheckLevel.Advice => "\uE82F", CheckLevel.Unknown => "\uE9CE", Seen.Yes => "\uE7B3", Seen.Partly => "\uF19D", Seen.No => "\uED1A", FeatureState.Attention or CheckLevel.Warning or NetworkCondition.Congested or NetworkCondition.LocalProblem or NetworkCondition.OutsideProblem or FeatureState.NeedsSetup => "\uE7BA", FeatureState.Error or NetworkCondition.Offline => "\uEA39", FeatureState.Off => "\uE738", SiteStatus.Slow => "\uE823", SiteStatus.Down or FixStepResult.Failed or false => "\uE711",
+                SiteStatus.Up or FixStepResult.Passed or FeatureState.Active or FeatureState.Ready or CheckLevel.Good or NetworkCondition.Good or NetworkCondition.Busy or ManagedStatus.Active or true => "\uE73E", ManagedStatus.Pending => "\uE823", ManagedStatus.Suspended => "\uE769", CheckLevel.Advice => "\uE82F", CheckLevel.Unknown => "\uE9CE", Seen.Yes => "\uE7B3", Seen.Partly => "\uF19D", Seen.No => "\uED1A", FeatureState.Attention or CheckLevel.Warning or NetworkCondition.Congested or NetworkCondition.LocalProblem or NetworkCondition.OutsideProblem or FeatureState.NeedsSetup => "\uE7BA", FeatureState.Error or NetworkCondition.Offline => "\uEA39", FeatureState.Off => "\uE738", SiteStatus.Slow => "\uE823", SiteStatus.Down or FixStepResult.Failed or false => "\uE711",
                 FixStepResult.Skipped => "\uE72A", _ => "\uE946",
             },
             _ => v,

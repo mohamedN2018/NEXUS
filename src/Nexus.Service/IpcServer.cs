@@ -78,7 +78,7 @@ public sealed class IpcServer(NexusCore core, INotifier notifier, IpcOptions opt
         m.Read("profiles", () => c.Profiles);
         m.Act<ImportWireGuardRequest>("profile.import", (r, _) => Task.FromResult<object?>(c.ImportWireGuard(r)));
         m.Act<SaveProxyRequest>("profile.proxy", (r, _) => Task.FromResult<object?>(c.SaveProxy(r)));
-        m.Do<IdRequest>("profile.delete", r => c.DeleteProfile(r.Id));
+        m.Act<IdRequest>("profile.delete", async (r, ct) => { await c.DeleteProfileAsync(r.Id, ct); return null; });
         m.Act<IdRequest>("profile.test", async (r, ct) => await c.TestProfileAsync(r.Id, ct));
         m.Read("routing", () => c.RoutingRules);
         m.Act<RoutingRule>("routing.save", async (r, ct) => { await c.SaveRoutingRuleAsync(r, ct); return null; });

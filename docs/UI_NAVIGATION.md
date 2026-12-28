@@ -11,14 +11,13 @@
 | Gaming Accelerator | Gaming, Route Lab | A game runs, or detection is off |
 | Data Usage | Usage, allowances | Counting, allowance used up, allowance not applied |
 | Application Control | Applications, Firewall, VPN-only | Windows Filtering Platform works |
-| Device Manager | LAN Devices | Ready |
+| Device Manager | LAN Devices, VPN Devices | Ready |
+| Gateway Management | Gateway | Registration, approval, contact with the panel, used-up allowance |
 | Security Center | Security status, Network exposure, Blocklists | Open alerts, or a check that found a problem |
 | Network Intelligence | Network Intelligence | Manual level, or an action is in force |
 | Diagnostics & Tools | Websites, Smart Connectivity | Ready |
 | Reports & History | History | History is kept or off |
 | Settings | Settings | – |
-
-Added with its feature: Gateway Management.
 
 ## Rules
 

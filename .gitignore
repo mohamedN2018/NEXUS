@@ -5,3 +5,7 @@ obj/
 dist/
 *.user
 .vs/
+__pycache__/
+.env
+server/control/static/
+*.mo

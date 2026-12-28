@@ -9,6 +9,9 @@ Commands are in [BUILDING.md](BUILDING.md#tests), the latest results in [PROJECT
 | System | Behaviour in Windows: firewall, DNS, tunnels, limits, crash recovery | `tests/Nexus.SystemTests` |
 | Installer | Install, upgrade, crash and uninstall leave Windows as it was | `build/installer-test.ps1` |
 | Gateway | Isolation, limits and persistence in real containers | `server/gateway/tests` |
+| Panel | Rights, signatures, allowances, concurrent changes | `server/control/test.sh` |
+| Whole server | Panel and two gateways with TLS: panel, database, Redis or a gateway fail | `server/tests` |
+| Windows with the server | The real service against that server: approval, limits, new key, failing gateway, kill switch | `server/tests/windows.py`, then the system test "managed gateway" |
 | By hand | Every page in Arabic and English, dark and light. Chrome extension in real Chrome | Before each release |
 
 ## Rules
@@ -18,6 +21,7 @@ Commands are in [BUILDING.md](BUILDING.md#tests), the latest results in [PROJECT
 - Limits are measured with real traffic, not read back from the settings.
 - `TranslationTests` fails when a text has no Arabic entry.
 - Tests that need load use servers on this PC, or a public speed test with a fixed amount of data. No test scans or loads the systems of others.
+- A test that lacks a condition outside of NEXUS reports SKIP with the reason. A skipped test proves nothing.
 - Something that is only covered by unit tests is called **Unverified** in the [feature matrix](FEATURE_MATRIX.md).
 
 ## Not covered

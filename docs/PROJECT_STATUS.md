@@ -15,8 +15,11 @@ Updated with every milestone. The state of each single feature is in the [featur
 | 1.1 | [M4 Privacy report, Security Center, blocklists](SECURITY_CENTER.md) | Done, confirmed by a system test |
 | 1.1 | [M5 Network Intelligence](NANI_DESIGN.md): explained recommendations, one automatic action | Done, 33 unit tests. Holding a program back on a full line is not confirmed in reality, see below |
 | 1.1 | M6 Security review, upgrade test, release | Done, 13 findings of the review fixed |
-| 1.2 | [WireGuard gateway](GATEWAY.md) container | Tested in local Docker, not deployed |
-| 1.2 | Control panel, device management, binding allowances | Planned |
+| 1.2 | S1 [Control panel](SERVER_DEPLOYMENT.md): accounts, roles, allowances, audit log | Done, tested in local Docker |
+| 1.2 | S2 [WireGuard gateway](GATEWAY.md), alone or with the panel | Done, tested in local Docker |
+| 1.2 | S3 Gateway Management and VPN Devices in NEXUS | Done, confirmed by a system test |
+| 1.2 | S4 The real Windows service with the real server in Docker | Done, see below |
+| 1.2 | S5 Deployment on the owner's server | Waits for the owner's approval. Nothing is deployed |
 
 Planned features do not appear in the app until they work.
 
@@ -38,7 +41,9 @@ Skipped: the system test "automation". It measured the quiet line, but it needs 
 - **No kernel driver of our own.** Windows has no interface that limits downloads per program. NEXUS uses its packet engine with the signed Wintun driver instead. A custom driver would need Microsoft's signature.
 - **One place decides.** `PolicyArbiter` combines all speed rules. The user's rule for a program always wins over automation, and allowances and the limit for the whole PC always apply. Blocking happens below it, in the firewall.
 - **One switch for the engine.** Turning the engine on or off cuts open connections, so features never do this by themselves.
-- **Allowances are local.** They are a help for one PC and can be changed by an administrator. Binding limits need the gateway of version 1.2.
+- **Two kinds of allowances.** Those in NEXUS are a help for one PC and can be changed by its administrator. Those of the control panel are counted and enforced by the gateway.
+- **The gateway decides by itself.** It counts, limits and blocks with its last orders, so a panel that is away stops no tunnel and loses no usage.
+- **The panel never gets private keys or visited sites.** Each PC creates its own keys and signs its requests.
 
 ## Known limitations
 

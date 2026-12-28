@@ -22,7 +22,7 @@ public class TranslationTests
         var used = new HashSet<string>();
         foreach (var f in Files(Path.GetFullPath(Path.Combine(App(), "..")), "*.cs").Where(f => !f.Contains(@"\Nexus.App\")))
             foreach (Match m in Regex.Matches(File.ReadAllText(f), @"NexusException\(""((?:[^""\\]|\\.)*)""|return ""([A-Z][^""\\]*\.)"";|Reason = ""((?:[^""\\]|\\.)*)""|Publish\([^""]*""((?:[^""\\]|\\.)*)""|FeatureState\.\w+, ""([^""]+)""")) used.Add(Regex.Unescape(m.Groups.Values.Skip(1).First(g => g.Success).Value));
-        used.RemoveWhere(u => u.Contains('{'));
+        used.RemoveWhere(u => u.Length == 0 || u.Contains('{'));
         Assert.True(used.Count > 60, used.Count.ToString());
         { var m = Missing(used); Assert.True(m.Count == 0, "Not translated:\n" + string.Join("\n", m)); }
     }
@@ -53,10 +53,11 @@ public class TranslationTests
     {
         var root = Path.GetFullPath(Path.Combine(App(), ".."));
         var used = new HashSet<string>();
-        foreach (var f in new[] { @"Nexus.Domain\Intelligence.cs", @"Nexus.Service\IntelligenceModule.cs" })
-            foreach (Match m in Regex.Matches(Regex.Replace(File.ReadAllText(Path.Combine(root, f)), @"(?m)///?.*$|LogWarning\(.*$|AddAudit\(.*$", ""), @"\$?""((?:[A-Z]|\{)[^""]* [^""]*)"""))
+        foreach (var f in new[] { @"Nexus.Domain\Intelligence.cs", @"Nexus.Service\IntelligenceModule.cs", @"Nexus.Service\ControlModule.cs", @"Nexus.Domain\ControlPlane.cs", @"Nexus.App\GatewayVm.cs" })
+            foreach (Match m in Regex.Matches(Regex.Replace(File.ReadAllText(Path.Combine(root, f)), @"(?m)///?.*$|Log\w+\(.*$|AddAudit\(.*$", ""), @"\$?""((?:[A-Z]|\{)[^""]* [^""]*)"""))
             {
                 int n = 0;
+                if (m.Groups[1].Value.StartsWith('{')) continue; // Only values, such as "3 / 5".
                 used.Add(Regex.Replace(m.Groups[1].Value, @"\{[^}]*\}", _ => $"{{{n++}}}"));
             }
         Assert.True(used.Count > 60, used.Count.ToString());

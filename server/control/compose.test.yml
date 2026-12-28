@@ -1,0 +1,17 @@
+# Closed test copy: own project name, nothing published, database in memory.
+name: nexus-panel-test
+services:
+  test:
+    build: { context: ., target: build }
+    image: nexus-panel:test
+    entrypoint: ["sh", "-c"]
+    command: ["PYTHONPATH=/install/lib/python3.12/site-packages python -W error::RuntimeWarning manage.py test --noinput --durations 5"]
+    environment: &env { NEXUS_SECRET_KEY: "only-for-tests-only-for-tests-only-for-tests", NEXUS_DB_PASSWORD: test, NEXUS_HOSTS: testserver, NEXUS_PROXIES: "0" }
+    depends_on: { db: { condition: service_healthy }, redis: { condition: service_started } }
+  db:
+    image: postgres:17
+    environment: { POSTGRES_USER: nexus, POSTGRES_DB: nexus, POSTGRES_PASSWORD: test }
+    tmpfs: [/var/lib/postgresql/data]
+    command: ["postgres", "-c", "fsync=off"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "nexus"], interval: 1s, timeout: 3s, retries: 30 }
+  redis: { image: redis:7-alpine }

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.0 (2026-12-28)
+
+**New**
+- **Gateway Management:** register this PC at your own control panel with a code that works once. The tunnel sets itself up, follows the panel, and moves to another gateway when one fails. The kill switch stays on meanwhile.
+- **New key for this PC** with one button. Private keys never leave the PC.
+- **VPN Devices:** approve, suspend and revoke devices, see their usage, and create codes, with an access token of the panel.
+- **For your server:** a control panel and a WireGuard gateway as two Compose applications for Dokploy. Accounts, roles, speed limits, binding data allowances, audit log. The gateway keeps working while the panel is away.
+
+**Fixed**
+- With the kill switch on, a tunnel whose server moved to another address could not reconnect. The new address is now let through before the first contact, and nothing else.
+- Deleting a profile while its tunnel is starting is now refused.
+
+**Good to know**
+- The server parts are tested in Docker on one PC. They have not run on a real server yet.
+
 ## 1.1.0 (2026-12-28)
 
 **New**

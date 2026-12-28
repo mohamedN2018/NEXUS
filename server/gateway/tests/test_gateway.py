@@ -6,7 +6,7 @@ import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WEB, INSIDE = "203.0.113.80", "172.31.250.80"
+WEB, INSIDE, HOST = "203.0.113.80", "172.31.250.80", "203.0.113.90"
 GET = "import socket;s=socket.create_connection(('{0}',{1}),3);print(s.recv(99).decode())"
 DOWN = "import socket,time;s=socket.create_connection(('{0}',8001),5);t=time.monotonic();n=0\nwhile (d:=time.monotonic()-t)<{1}:\n b=s.recv(65536);n+=len(b) if d>1 else 0\nprint(n*8/1e6/({1}-1))"
 UP = "import socket,time;s=socket.create_connection(('{0}',8002),5);t=time.monotonic()\nwhile time.monotonic()-t<{1}: s.sendall(bytes(16384))"
@@ -43,7 +43,7 @@ def connect(service, conf):
     address = next(l for l in conf.splitlines() if l.startswith("Address")).split("= ")[1].split("/")[0]
     keep = "\n".join(l for l in conf.splitlines() if not l.startswith(("Address", "DNS", "MTU")))
     sh(service, f"ip link del wg0 2>/dev/null || true; ip link add wg0 type wireguard; cat > /tmp/c; wg setconf wg0 /tmp/c; ip address add {address}/32 dev wg0; ip link set wg0 mtu 1420 up;"
-       f"for n in {WEB} {INSIDE} 10.86.0.0/24 169.254.169.254; do ip route add $n dev wg0; done", stdin=keep)
+       f"for n in {WEB} {INSIDE} {HOST} 10.86.0.0/24 169.254.169.254; do ip route add $n dev wg0; done", stdin=keep)
     return address
 
 
@@ -96,6 +96,9 @@ class GatewayTests(unittest.TestCase):
         self.blocked("a", self.ip_b)
         self.blocked("a", "10.86.0.1", 22)
         self.blocked("a", "169.254.169.254", 80)
+        self.assertEqual(py("gateway", GET.format(HOST, 8000)).stdout.strip(), "203.0.113.2")
+        self.blocked("a", HOST)  # A port that only a firewall in front of the server hides.
+        self.assertEqual(py("a", GET.format(HOST, 443)).stdout.strip(), "203.0.113.2")  # Its websites stay reachable.
 
     def test_3_speed_limits_of_each_device(self):
         # Side by side: one device's limit must not depend on what the other one does.

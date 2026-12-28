@@ -75,6 +75,6 @@ public sealed record LanDevice
     public long? BytesReceivedByThisPc { get; init; }
 }
 
-public enum NotificationKind { NewApplication, WebsiteDown, WebsiteRecovered, TunnelDown, TunnelUp, DnsFallback, DnsLeak, NetworkRestored, Error, QuotaWarning, QuotaReached, SecurityAlert, Automation }
+public enum NotificationKind { NewApplication, WebsiteDown, WebsiteRecovered, TunnelDown, TunnelUp, DnsFallback, DnsLeak, NetworkRestored, Error, QuotaWarning, QuotaReached, SecurityAlert, Automation, Gateway }
 
 public sealed record Notification(DateTimeOffset At, NotificationKind Kind, string Title, string Detail, string? Subject = null);

@@ -14,13 +14,24 @@ public sealed class ProfileStore(IRepository repo, ISecretProtector protector) :
     public IReadOnlyList<TunnelProfile> All => _items.Values.OrderBy(p => p.Name).ToList();
     public TunnelProfile? Find(Guid id) => _items.GetValueOrDefault(id);
 
-    public TunnelProfile ImportWireGuard(string name, string text)
+    public TunnelProfile ImportWireGuard(string name, string text) => SaveWireGuard(Guid.NewGuid(), name, text, managed: false);
+
+    /// <summary>Returns false when nothing has changed.</summary>
+    public bool SaveManaged(Guid id, string name, string text)
+    {
+        if (name.Length > 64) name = name[..64];
+        if (Find(id) is { } old && old.Name == name.Trim() && repo.LoadSecret(id.ToString()) is not null && Secret(id) == text) return false;
+        SaveWireGuard(id, name, text, managed: true);
+        return true;
+    }
+
+    TunnelProfile SaveWireGuard(Guid id, string name, string text, bool managed)
     {
         WireGuardConfig c;
         try { c = WireGuardConfig.Parse(text); } catch (FormatException e) { throw new NexusException(e.Message, e); }
         var p = new TunnelProfile
         {
-            Name = CheckName(name), Kind = ProfileKind.WireGuard, Host = c.EndpointHost, Port = c.EndpointPort, HasSecret = true, PublicKey = c.PeerPublicKey,
+            Id = id, Managed = managed, Name = CheckName(name), Kind = ProfileKind.WireGuard, Host = c.EndpointHost, Port = c.EndpointPort, HasSecret = true, PublicKey = c.PeerPublicKey,
             Addresses = c.Addresses.Select(a => a.ToString()).ToList(), AllowedIps = c.AllowedIps.Select(a => a.ToString()).ToList(), DnsServers = c.Dns.Select(d => d.ToString()).ToList(), Mtu = c.Mtu, KeepAlive = c.KeepAlive,
         };
         repo.SaveSecret(p.Id.ToString(), protector.Protect(text));

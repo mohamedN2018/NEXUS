@@ -115,11 +115,11 @@ public class InfrastructureTests
 /// <summary>Runs the real service executable as a normal user, with its own pipe and data folder.</summary>
 public class ServiceProcessTests
 {
-    sealed class Running : IDisposable
+    internal sealed class Running : IDisposable
     {
         public readonly Process P;
         public readonly string Pipe = "nexus-test-" + Guid.NewGuid().ToString("N");
-        public Running(string data) => P = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "Nexus.Service.exe"), ["--data", data, "--pipe", Pipe]) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+        public Running(string data, params string[] more) => P = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "Nexus.Service.exe"), ["--data", data, "--pipe", Pipe, .. more]) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
         public async Task<NamedPipeClientStream> Connect()
         {
             var c = new NamedPipeClientStream(".", Pipe, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
@@ -130,12 +130,12 @@ public class ServiceProcessTests
         public void Dispose() { try { P.Kill(); P.WaitForExit(5000); } catch (InvalidOperationException) { } P.Dispose(); }
     }
 
-    static async Task<IpcMessage> Call(Stream s, string method, object? body = null, long id = 1)
+    internal static async Task<IpcMessage> Call(Stream s, string method, object? body = null, long id = 1)
     {
         await IpcProtocol.WriteAsync(s, new IpcMessage { Id = id, Method = method, Body = body is null ? null : JsonSerializer.SerializeToElement(body, body.GetType(), IpcProtocol.Json) }, default);
         while (true) { var m = await IpcProtocol.ReadAsync(s, IpcProtocol.MaxFrame, new CancellationTokenSource(20_000).Token); if (m!.Id == id) return m; }
     }
-    static T As<T>(IpcMessage m) => m.Error is null ? m.Body!.Value.Deserialize<T>(IpcProtocol.Json)! : throw new Exception(m.Error);
+    internal static T As<T>(IpcMessage m) => m.Error is null ? m.Body!.Value.Deserialize<T>(IpcProtocol.Json)! : throw new Exception(m.Error);
 
     [Fact]
     public async Task Service_reports_real_connections_and_validates_input()

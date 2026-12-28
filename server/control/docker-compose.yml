@@ -1,0 +1,54 @@
+# NEXUS control panel. It manages devices and gateways, and carries no VPN traffic: if it stops, the tunnels go on.
+# Traefik of Dokploy publishes the domain; no port of the server is opened here.
+name: nexus-panel
+x-limits: &limits
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: "5m", max-file: "3" } }
+# Every app on dokploy-network sees the names of the others there. Plain names like "redis" could lead to a stranger's service.
+services:
+  nexus-panel-web:
+    <<: *limits
+    build: .
+    image: nexus-panel:1.2
+    environment:
+      NEXUS_HOSTS: "${NEXUS_HOSTS:?Set NEXUS_HOSTS, for example panel.example.com}"
+      NEXUS_SECRET_KEY: "${NEXUS_SECRET_KEY:?Set a random NEXUS_SECRET_KEY with at least 40 characters}"
+      NEXUS_DB_PASSWORD: "${NEXUS_DB_PASSWORD:?Set a random NEXUS_DB_PASSWORD}"
+      NEXUS_DB_HOST: nexus-panel-db
+      NEXUS_REDIS_URL: redis://nexus-panel-redis:6379/0
+      NEXUS_TIME_ZONE: "${NEXUS_TIME_ZONE:-UTC}"
+    depends_on:
+      nexus-panel-db: { condition: service_healthy }
+      nexus-panel-redis: { condition: service_healthy }
+    networks: [inside, dokploy-network]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 384m
+    cpus: 1.0
+    pids_limit: 128
+  nexus-panel-db:
+    <<: *limits
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: nexus, POSTGRES_DB: nexus, POSTGRES_PASSWORD: "${NEXUS_DB_PASSWORD}" }
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "nexus"], interval: 10s, timeout: 3s, retries: 5 }
+    networks: [inside]
+    mem_limit: 256m
+  nexus-panel-redis:
+    <<: *limits
+    image: redis:7-alpine
+    # Holds only counters and used request numbers. Losing them is harmless, so nothing is written to disk.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "48mb", "--maxmemory-policy", "volatile-ttl"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 10s, timeout: 3s, retries: 5 }
+    networks: [inside]
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID]
+    read_only: true
+    mem_limit: 96m
+networks:
+  inside: { internal: true }
+  dokploy-network: { external: true }
+volumes:
+  db: {}

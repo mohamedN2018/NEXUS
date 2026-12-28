@@ -65,7 +65,7 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
     readonly SemaphoreSlim _op = new(1);
     readonly RouteRollback _rollback = new();
     readonly Dictionary<Guid, WgLink> _links = [];
-    readonly Dictionary<string, IPAddress> _lastEndpoint = new(StringComparer.OrdinalIgnoreCase);
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, IPAddress> _lastEndpoint = new(StringComparer.OrdinalIgnoreCase);
     WintunDevice? _tun;
     TunStack? _stack;
     PhysicalPath? _physical;
@@ -109,9 +109,12 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
     public IPAddress? Router => (_physical ?? NetConfig.Physical([]))?.Gateway;
     /// <summary>Servers whose packets carry the traffic of other programs.</summary>
     public IReadOnlyList<IPEndPoint> CarrierEndpoints => [.. _links.Values.Select(l => l.Endpoint)];
+    /// <summary>The control panel, which the service may reach outside of the tunnel while the kill switch is on.</summary>
+    public IPEndPoint? ServiceEndpoint { get; set; }
     public event Action? Changed;
     public bool IsActive => _plan is not null;
     public TunnelPlan? Plan => _plan;
+    public bool Uses(Guid profile) => _plan is { } p && (p.ProfileId == profile || p.Rules.Any(r => r.ProfileId == profile));
 
     public TunnelStatus Status
     {
@@ -165,6 +168,24 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
         finally { _op.Release(); }
     }
 
+    /// <summary>
+    /// Builds the running tunnel again with the present settings of its profiles. The kill switch stays on, and failures
+    /// are repeated as after a lost connection, so this never falls back to the normal network by itself.
+    /// </summary>
+    public async Task RebuildAsync()
+    {
+        await _op.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (_plan is not { } plan) return;
+            _watch?.Cancel();
+            _watch = new CancellationTokenSource();
+            var token = _watch.Token;
+            _ = Task.Run(() => RecoverAsync(plan, token), CancellationToken.None);
+        }
+        finally { _op.Release(); }
+    }
+
     static string Describe(Exception e) => e is Win32Exception { NativeErrorCode: 5 } ? "The tunnel needs the NEXUS service to run with administrator rights." : e.Message;
     void Set(TunnelState s) { _state = s; Changed?.Invoke(); }
 
@@ -178,6 +199,8 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
         _nature = main is null ? TunnelNature.LocalInterception : main.Kind == ProfileKind.WireGuard ? TunnelNature.ExternalWireGuard : TunnelNature.ExternalProxy;
 
         foreach (var p in needed.Where(p => p.Kind == ProfileKind.WireGuard)) await AddLinkAsync(p, direct, ct).ConfigureAwait(false);
+        // The kill switch of the tunnel before still names the old server. It must let the new one answer, or no change would ever succeed.
+        if (_killSwitch) Protect(plan, direct);
         if (main?.Kind == ProfileKind.WireGuard) await WaitHandshakeAsync(_links[main.Id], ct).ConfigureAwait(false);
         else if (main is not null) await ProbeProxyAsync(main.Id, ct).ConfigureAwait(false);
 
@@ -189,11 +212,17 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
         if (main is not null && !v6) firewall.SetIpv6Block(true);
         if (plan.KillSwitch && main is not null)
         {
-            // Programs with a "Direct" rule are outside the tunnel by the user's choice. A proxy that runs on this PC needs that to reconnect.
-            string[] exempt = [.. plan.Rules.Where(r => r is { Match: RouteMatch.Application, Target: RouteTarget.Direct }).Select(r => r.Pattern)];
-            firewall.EngageKillSwitch(new KillSwitchPlan(luids, direct ? [] : [serviceExe, .. exempt], _links.Values.Select(l => l.Endpoint).ToList(), plan.AllowLan));
+            Protect(plan, direct);
             _killSwitch = true;
         }
+    }
+
+    /// <summary>Replaces the filters of the kill switch in one step, so nothing gets out in between.</summary>
+    void Protect(TunnelPlan plan, bool direct)
+    {
+        // Programs with a "Direct" rule are outside the tunnel by the user's choice. A proxy that runs on this PC needs that to reconnect.
+        string[] exempt = [.. plan.Rules.Where(r => r is { Match: RouteMatch.Application, Target: RouteTarget.Direct }).Select(r => r.Pattern)];
+        firewall.EngageKillSwitch(new KillSwitchPlan([.. OwnLuids()], direct ? [] : [serviceExe, .. exempt], _links.Values.Select(l => l.Endpoint).ToList(), plan.AllowLan) { Panel = ServiceEndpoint is { } panel ? (serviceExe, panel) : null });
     }
 
     IReadOnlyCollection<ulong> OwnLuids() => [.. _links.Values.Select(l => l.Adapter.Luid), .. _tun is null ? Array.Empty<ulong>() : [_tun.Luid]];
@@ -202,8 +231,10 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
     {
         if (IPAddress.TryParse(c.EndpointHost, out var ip)) return new IPEndPoint(ip, c.EndpointPort);
         IPAddress[] all;
-        try { all = await Dns.GetHostAddressesAsync(c.EndpointHost, ct).ConfigureAwait(false); }
-        catch (SocketException e)
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromSeconds(8));
+        try { all = await Dns.GetHostAddressesAsync(c.EndpointHost, limit.Token).ConfigureAwait(false); }
+        catch (Exception e) when (e is SocketException || (e is OperationCanceledException && !ct.IsCancellationRequested))
         {
             // While the kill switch is on, no DNS can leave this PC. Reconnect to the address that worked before.
             if (_lastEndpoint.TryGetValue(c.EndpointHost, out var known)) return new IPEndPoint(known, c.EndpointPort);
@@ -213,6 +244,9 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
         _lastEndpoint[c.EndpointHost] = chosen;
         return new IPEndPoint(chosen, c.EndpointPort);
     }
+
+    /// <summary>The address of a tunnel server that may be needed when names cannot be resolved.</summary>
+    public void Remember(string host, IPAddress ip) => _lastEndpoint[host] = ip;
 
     async Task AddLinkAsync(TunnelProfile p, bool ownsDefaultRoute, CancellationToken ct)
     {

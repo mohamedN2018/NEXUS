@@ -39,6 +39,20 @@ Files with script commands such as `PostUp` are refused, because they would run 
 
 It blocks everything outside the tunnel, also while NEXUS reconnects. If the NEXUS service itself stops, Windows removes the block within seconds. This keeps you from being locked out, but it also means that traffic can then use the normal connection.
 
+### Your own gateway
+
+For a server that runs the NEXUS control panel ([how to set it up](SERVER_DEPLOYMENT.md)).
+
+1. Open **Gateway Management**, enter the address of the panel and the code you were given, and choose **Register**.
+2. Wait until somebody approves this PC in the panel. NEXUS notices by itself.
+3. Choose **Open Local VPN**, select the profile of the gateway, and choose **Use this mode** under Tunnel.
+
+The panel sets speed limits and the data allowance. It learns the name of this PC and how much data it moves, never which sites or programs you use. If the panel cannot be reached, everything stays as it is.
+
+**New key for this PC** replaces the key, for example after a doubt about its safety. **Leave the panel** removes the PC there and deletes its keys here.
+
+If you manage the panel, create an access token there under **App tokens** and enter it under **Manage a panel from here**. **Device Manager → VPN Devices** then lists all devices.
+
 ## A website does not open
 
 1. Open **Diagnostics & Tools → Smart Connectivity**, enter the address and choose **Fix Connection**.

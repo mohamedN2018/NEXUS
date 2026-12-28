@@ -14,7 +14,7 @@
 | Download and upload limit per program, temporary boost | Yes | Unit, system | This PC only. Limited programs use IPv4 |
 | Limit for a folder or the whole PC, daily times | Unverified | Unit | Same engine as the limit per program |
 | Priorities | Unverified | Unit | Need the speed of the line. Only traffic of this PC is ordered |
-| Limits for other devices at home | No | – | Impossible from one PC, unless their traffic goes through the 1.2 gateway |
+| Limits for other devices at home | No | – | Impossible from one PC, unless their traffic goes through your own gateway |
 | **Gaming** | | | |
 | Detection from Steam, Epic, known names and by hand | Yes | Unit, system | Known name tested live, libraries with sample files |
 | Latency of TCP games from Windows' counters | Yes | System | Also behind the packet engine |
@@ -48,5 +48,9 @@
 | **Tools** | | | |
 | Website diagnosis and repair | Yes | Unit | |
 | LAN devices | Yes | Unit | |
-| Own gateway: VPN, isolation, limit per device | Unverified | Local Docker | Not deployed. See [GATEWAY.md](GATEWAY.md) |
-| Device management in the app, binding limits | Planned | – | 1.2 |
+| **Own gateway** | | | Tested on the development PC. No server is deployed yet |
+| VPN server, isolation, limit per device | Unverified | Local Docker | See [GATEWAY.md](GATEWAY.md) |
+| Registering this PC with a code, approval, new keys, leaving | Yes | Unit, system with local Docker | Needs your own [control panel](SERVER_DEPLOYMENT.md) |
+| Moving to another gateway when one fails, kill switch stays on | Yes | System with local Docker | About one to three minutes without the button **Ask the panel now** |
+| Speed limits and data allowances that the PC cannot change | Yes | Server test, system with local Docker | Only for traffic through the gateway |
+| Approving, suspending and revoking devices in the app | Yes | Unit, system with local Docker | Needs an access token of the panel |

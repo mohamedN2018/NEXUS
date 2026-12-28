@@ -15,6 +15,18 @@ This runs the unit tests, publishes the app and the service, and writes `dist\NE
 | Unit and integration | `dotnet test tests\Nexus.Tests` | Internet for the live DNS tests |
 | System | `powershell -File build\system-tests.ps1` | Administrator rights (one UAC prompt) |
 | Installer | `powershell -File build\installer-test.ps1` | Administrator rights, and NEXUS not installed |
+| Panel | `sh server/control/test.sh` | Docker |
+| Gateway | `cd server/gateway/tests`, then `python -m unittest -v` | Docker, Python 3.11 |
+| Whole server | `cd server/tests`, then `python -m unittest -v` | Docker, Python 3.11, three minutes |
+| Windows with the server | See below | Docker, administrator rights |
+
+The last one starts the panel and two gateways on this PC, reachable at 127.0.0.1 only. The PC has no internet for about a minute, because the test gateways have none:
+
+```powershell
+python server\tests\windows.py up .artifacts\system
+powershell -File build\system-tests.ps1 -Filter "managed gateway"
+python server\tests\windows.py down
+```
 
 The system tests use the real Windows filtering platform, DNS settings and tunnel drivers. They interrupt this PC's network for a few seconds at a time, take about five minutes, and compare the network configuration before and after every test. Run only some of them with `-Filter "split,firewall"`. Results are in `.artifacts\system\report.txt`. A line saying that a probe was cut off is normal with Avast: its firewall ends the first connection of an unknown program to each new port, and the test tries again.
 
@@ -42,5 +54,6 @@ Without administrator rights the service still lists connections, checks website
 | `--data <folder>` | Uses another data folder |
 | `--pipe <name>` | Uses another pipe name |
 | `--verbose` | Logs every connection that passes the packet engine |
+| `--panel-ca <file>` | Trusts this certificate authority for a control panel, for tests |
 | `--restore` | Undoes all recorded network changes and exits |
 | `--install`, `--uninstall`, `--stop` | Used by the setup program |

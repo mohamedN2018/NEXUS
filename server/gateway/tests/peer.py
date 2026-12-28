@@ -1,4 +1,4 @@
-"""Test server: port 8000 tells the caller's address, 8001 sends as fast as it can, 8002 swallows and reports the speed."""
+"""Test server: ports 8000 and 443 tell the caller's address, 8001 sends as fast as it can, 8002 swallows and reports the speed."""
 import socket
 import threading
 import time
@@ -39,6 +39,6 @@ def listen(port, f):
         threading.Thread(target=handle, daemon=True).start()
 
 
-for p, f in ((8001, send), (8002, swallow)):
+for p, f in ((8001, send), (8002, swallow), (443, tell)):
     threading.Thread(target=listen, args=(p, f), daemon=True).start()
 listen(8000, tell)

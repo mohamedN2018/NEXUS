@@ -35,6 +35,8 @@ The app holds no privileges and no secrets. Everything that needs rights happens
 | `Nexus.Engine.Browser` | Chrome request list, country and network data, kinds of sites, pipe receiver |
 | `Nexus.Engine.Gaming` | Game detection, latency probes, [route lab](GAMING_ENGINE.md) |
 | `Nexus.Engine.Security` | Windows state, signatures, [blocklists](SECURITY_CENTER.md). Reads only |
+| `Nexus.Engine.ControlPlane` | Signed requests to a [control panel](API_REFERENCE.md), key pairs. `ControlModule` in `Nexus.Service` follows the panel |
+| `server/control`, `server/gateway` | [Control panel and gateway](SERVER_DEPLOYMENT.md) for your own server |
 | `IntelligenceModule` in `Nexus.Service` | [Recommendations and automation](NANI_DESIGN.md). Rules in `Nexus.Domain` |
 | `Nexus.BrowserBridge` | Passes messages from Chrome to the app and stores nothing |
 | `browser-extension` | Chrome extension: observes requests, changes nothing |
@@ -136,6 +138,11 @@ By default, any program that runs under an administrator account can send comman
 - DNS servers in a WireGuard file are ignored; NEXUS uses its own encrypted DNS.
 - Split tunnelling with a WireGuard server that has only an IPv6 address is not supported.
 - Only one `[Peer]` per file.
+
+**Own gateway**
+- Tested in Docker on the development PC only, not on a server and not over a real internet connection.
+- If a gateway fails, this PC notices with its next question to the panel, normally within a minute. The panel counts a gateway as failed after 90 seconds without contact.
+- The tunnel carries IPv4. The gateway refuses IPv6, and programs fall back to IPv4.
 
 **Installation**
 - The installer is not code-signed, so SmartScreen warns.

@@ -38,6 +38,14 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md#never-leave-the-network-broken).
 
 The limits of allowances and of the whole PC apply in addition to 4 and 5.
 
+## Control panel
+
+- Only `https`, with normal certificate checks and without following redirects.
+- Every request of this PC is signed with a key that never leaves it. The panel refuses repeated and old requests.
+- While the kill switch is on, only the NEXUS service may reach the panel, at one address and port. Without this exception a dead gateway could never be replaced.
+- Settings from the panel are checked before use. They can name a gateway and an address for this PC, and nothing else.
+- A panel cannot turn off the kill switch or change your rules. If it removes this PC, traffic stays blocked until you decide.
+
 ## Known gap
 
 The kill switch fails open: if the service crashes, traffic uses the normal connection until Windows restarts it, normally after a second.

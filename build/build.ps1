@@ -1,6 +1,6 @@
 # Tests, publishes and packages NEXUS into dist\NEXUS.exe.
 # Needs the .NET 10 SDK and Inno Setup 6, from .tools (see docs/BUILDING.md) or installed on the PC.
-param([string]$Version = '1.1.0', [switch]$SkipTests)
+param([string]$Version = '1.2.0', [switch]$SkipTests)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (Test-Path "$root\.tools\dotnet\dotnet.exe") { $env:DOTNET_ROOT = "$root\.tools\dotnet"; $env:PATH = "$env:DOTNET_ROOT;$env:PATH"; $env:NUGET_PACKAGES = "$root\.tools\nuget" }

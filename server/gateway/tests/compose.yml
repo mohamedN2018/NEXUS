@@ -11,7 +11,7 @@ services:
   gateway:
     build: ..
     image: nexus-gateway:test
-    environment: { NEXUS_ENDPOINT: "203.0.113.2:51820", NEXUS_TOTAL_MBIT: "60" }
+    environment: { NEXUS_ENDPOINT: "203.0.113.2:51820", NEXUS_TOTAL_MBIT: "60", NEXUS_SERVER_ADDRESSES: 203.0.113.90 }
     volumes: ["data:/data"]
     cap_drop: [ALL]
     cap_add: [NET_ADMIN]
@@ -30,6 +30,13 @@ services:
     init: true
     volumes: ["./peer.py:/peer.py:ro"]
     networks: { wan: { ipv4_address: 203.0.113.80 }, inside: { ipv4_address: 172.31.250.80 } }
+  host:
+    # Plays the server itself at its public address, with a website and with a port that should stay hidden.
+    image: nexus-gateway:test
+    entrypoint: ["python3", "/peer.py", "serve"]
+    init: true
+    volumes: ["./peer.py:/peer.py:ro"]
+    networks: { wan: { ipv4_address: 203.0.113.90 } }
 networks:
   wan: { internal: true, ipam: { config: [{ subnet: 203.0.113.0/24 }] } }
   inside: { internal: true, ipam: { config: [{ subnet: 172.31.250.0/24 }] } }

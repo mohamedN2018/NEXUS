@@ -31,17 +31,17 @@ var before = NetState.Read();
 Say($"Original DNS: {before.Dns}");
 int failed = 0, skipped = 0;
 
-async Task Test(string name, Func<Svc, Task> body)
+async Task Test(string name, Func<Svc, Task> body, int seconds = 150, params string[] more)
 {
     if (filter.Length > 0 && !filter.Split(',').Any(f => name.Contains(f, StringComparison.OrdinalIgnoreCase))) return;
     var t = Stopwatch.StartNew();
     string data = Path.Combine(outDir, name.Replace(' ', '-'));
     if (Directory.Exists(data)) Directory.Delete(data, true);
-    var svc = new Svc(service, data);
+    var svc = new Svc(service, data, more);
     try
     {
         await svc.StartAsync();
-        await body(svc).WaitAsync(TimeSpan.FromSeconds(150));
+        await body(svc).WaitAsync(TimeSpan.FromSeconds(seconds));
         Say($"PASS {name} ({t.Elapsed.TotalSeconds:0.0}s)");
     }
     catch (SkippedException e) { skipped++; Say($"SKIP {name} ({t.Elapsed.TotalSeconds:0.0}s): {e.Message}"); }
@@ -588,8 +588,112 @@ await Test("wireguard tunnel", async s =>
         await Eventually(() => Task.FromResult(server.Stats().RxBytes - rx > 50_000), "the server decrypts the traffic that programs send to the internet");
         Say($"    server received {server.Stats().RxBytes - rx} bytes");
     }
+    // The panel names a server at another address while the kill switch is on. 192.0.2.1 is reserved and never answers.
+    var source = new OneProfile(good, WireGuardConfig.Parse(Conf(serverKey.Public)));
+    var wall = new NoFirewall();
+    await using (var moved = new TunnelManager(source, wall, new Nexus.Infrastructure.NetworkJournal(Path.Combine(s.Data, "m.json")), new Notifier(TimeProvider.System), TimeProvider.System, self, Microsoft.Extensions.Logging.Abstractions.NullLogger<TunnelManager>.Instance))
+    {
+        await moved.StartAsync(new TunnelPlan { ProfileId = good.Id, KillSwitch = true }, default);
+        Check(wall.Allowed is [{ Port: var p }] && p == port && wall.Engaged, "the kill switch lets the first server through");
+        int released = wall.Released;
+        source.Config = WireGuardConfig.Parse(Conf(serverKey.Public).Replace($"127.0.0.1:{port}", "192.0.2.1:51820", StringComparison.Ordinal));
+        await moved.RebuildAsync();
+        await Eventually(() => Task.FromResult(wall.Allowed is [{ Port: 51820 }] && moved.Status.State != TunnelState.Up), "the new server is let through before it has answered", 6);
+        Check(wall.Engaged && wall.Released == released, "the kill switch never opened");
+        source.Config = WireGuardConfig.Parse(Conf(serverKey.Public));
+        await moved.RebuildAsync();
+        await Eventually(() => Task.FromResult(wall.Allowed is [{ Port: var q }] && q == port && moved.Status.State == TunnelState.Up), "back at the first server the tunnel stands again", 30);
+    }
     Check(CurlOk(Ip1), "normal connection is back after disconnecting");
 });
+
+await Test("panel exception", async s =>
+{
+    using var firewall = new Nexus.Engine.Firewall.FirewallEngine(self, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<Nexus.Engine.Firewall.FirewallEngine>.Instance);
+    Check(firewall.Start(), "a firewall engine of its own");
+    await Exception(firewall); // Awaited here, because the engine ends with this block.
+});
+
+// The real panel and two real gateways in Docker on this PC. "python server/tests/windows.py up <output folder>" starts them.
+string stack = Path.Combine(outDir, "panel.json");
+if (File.Exists(stack)) await Test("managed gateway", async s =>
+{
+    using var info = JsonDocument.Parse(File.ReadAllText(stack));
+    string Info(string n) => info.RootElement.GetProperty(n).GetString()!;
+    Task<ControlStatus> Status() => s.Get<ControlStatus>("control");
+    await Consent(s);
+    var c = await s.Get<ControlStatus>("control.enroll", new EnrollRequest(Info("url"), Info("code"), "Windows"));
+    Check(c is { Device.Status: ManagedStatus.Pending, ProfileId: null }, "registered, waits for approval and has no tunnel yet");
+    await s.Do("control.admin", new PanelAdminRequest(Info("url"), Info("token")));
+    var panel = await s.Get<PanelOverview>("control.overview");
+    Check(panel.Gateways.Count(g => g.Online) == 2, "an administrator sees two gateways on duty");
+    await s.Do("control.device", new PanelDeviceRequest(panel.Devices.Single(d => d.Name == "Windows").Id, PanelAction.Approve));
+    await Eventually(async () => (await Status()).ProfileId is not null, "the approval arrives by itself", 40);
+    c = await Status();
+    string first = c.Device!.Tunnel!.GatewayName;
+    Check(first == "One", "gateway One is assigned");
+    Check(await Tell() is null, "the test site cannot be reached without the tunnel");
+
+    // From here on, this PC has no internet: the gateways have none.
+    await s.Do("settings.save", await s.Get<NexusSettings>("settings") with { ActiveProfileId = c.ProfileId, KillSwitch = true, AllowPlainDnsFallback = true, ResolverOrder = ["test"], CustomResolvers = [new CustomResolver("test", "Test", ResolverKind.Plain, "", "203.0.113.53")] }, 60);
+    await s.Do("mode.set", new SetModeRequest(PrivacyMode.Tunnel), 60);
+    Check((await Status()).Connected, "connected, DNS answers through the tunnel");
+    Check(await Tell() == "203.0.113.2", "the site sees gateway One");
+    Check(!await CanConnect("1.1.1.1", 443, physical.Index), "nothing leaves past the tunnel");
+    double down = double.Parse(Svc.Run(self, "--probe", "tcp", "203.0.113.80", "8001", "5").Out, System.Globalization.CultureInfo.InvariantCulture);
+    Check(down is > 12 and < 17, $"the speed of the panel holds: {down:0.0} of 16 Mbit/s");
+
+    string old = c.Device.WgPublicKey;
+    Check((await s.Get<ControlStatus>("control.rotate", null, 60)).Device!.WgPublicKey != old, "the panel has a new key of this PC");
+    await Eventually(async () => await Tell() == "203.0.113.2", "the tunnel works with the new key", 30);
+    long used = 0;
+    await Eventually(async () => (used = (await s.Get<ControlStatus>("control.refresh")).Device!.Allowance.Used) > 5_000_000, "the panel has counted the traffic", 15);
+
+    Check(Svc.Run("docker", "kill", Info("gateway1")).Code == 0, "gateway One is dead");
+    await Task.Delay(1000);
+    Check(await Tell() is null && !await CanConnect("1.1.1.1", 443, physical.Index), "the kill switch lets nothing out");
+    // The page has a button for this. Alone, the service asks once a minute.
+    await Eventually(async () => (await s.Get<ControlStatus>("control.refresh")).Device!.Tunnel!.GatewayName == "Two", "the panel is still reached, and names gateway Two", 40);
+    await Eventually(async () => await Tell() == "203.0.113.3", "the site sees gateway Two", 30);
+    Check(!await CanConnect("1.1.1.1", 443, physical.Index), "still nothing leaves past the tunnel");
+    Check((await Status()).Device!.Allowance.Used >= used, "no traffic was forgotten");
+
+    string? refused = null;
+    try { await s.Do("control.leave", new LeaveRequest(false)); } catch (NexusException e) { refused = e.Message; }
+    Check(refused?.Contains("in use", StringComparison.Ordinal) == true, "leaving waits until the tunnel is off");
+    await s.Do("mode.set", new SetModeRequest(PrivacyMode.Standard), 60);
+    Check(CurlOk(Ip1), "the normal connection is back");
+    await s.Do("control.leave", new LeaveRequest(false));
+    Check((await s.Get<PanelOverview>("control.overview")).Devices.All(d => d.Name != "Windows" || d.Status == ManagedStatus.Revoked), "the panel removed this PC");
+    Check((await s.Get<List<TunnelProfile>>("profiles")).Count == 0, "the profile of the gateway is gone");
+}, 240, "--panel-ca", Path.Combine(outDir, "ca.pem"));
+
+async Task Exception(Nexus.Engine.Firewall.FirewallEngine firewall)
+{
+    var ip = IPAddress.Parse("1.1.1.1");
+    firewall.EngageKillSwitch(new KillSwitchPlan([], [], [], false));
+    Check(!await CanConnect("1.1.1.1", 443), "the kill switch blocks the test program");
+    firewall.EngageKillSwitch(new KillSwitchPlan([], [], [], false) { Panel = (self, new IPEndPoint(ip, 443)) });
+    Check(await Reach("1.1.1.1", 443), "with the exception, the named program reaches the panel");
+    Check(!await CanConnect("1.0.0.1", 443) && !await CanConnect("1.1.1.1", 80), "but no other address and no other port");
+    Check(Curl("-m", "4", Ip1).Code != 0, "and no other program reaches the panel");
+    firewall.ReleaseKillSwitch();
+    Check(CurlOk(Ip1), "the normal connection is back");
+}
+
+/// Asks the test site which address it sees. Null: no answer.
+async Task<string?> Tell()
+{
+    using var t = new TcpClient();
+    using var end = new CancellationTokenSource(4000);
+    try
+    {
+        await t.ConnectAsync(IPAddress.Parse("203.0.113.80"), 8000, end.Token);
+        using var r = new StreamReader(t.GetStream());
+        return await r.ReadToEndAsync(end.Token);
+    }
+    catch (Exception e) when (e is SocketException or IOException or OperationCanceledException) { return null; }
+}
 
 Say(failed == 0 ? skipped == 0 ? "ALL PASSED" : $"NO FAILURE, {skipped} SKIPPED" : $"{failed} FAILED");
 return failed == 0 ? 0 : 1;
@@ -695,7 +799,7 @@ sealed record NetState(string Dns, string Routes)
 }
 
 /// <summary>Runs the real service executable with its own data folder and pipe.</summary>
-sealed class Svc(string exe, string data) : IDisposable
+sealed class Svc(string exe, string data, params string[] more) : IDisposable
 {
     Process? _p;
     NamedPipeClientStream? _c;
@@ -706,7 +810,7 @@ sealed class Svc(string exe, string data) : IDisposable
 
     public async Task StartAsync()
     {
-        _p = Process.Start(new ProcessStartInfo(exe, ["--data", data, "--pipe", _pipe, "--verbose"]) { UseShellExecute = false, CreateNoWindow = true })!;
+        _p = Process.Start(new ProcessStartInfo(exe, ["--data", data, "--pipe", _pipe, "--verbose", .. more]) { UseShellExecute = false, CreateNoWindow = true })!;
         _c = new NamedPipeClientStream(".", _pipe, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
         await _c.ConnectAsync(20_000);
     }
@@ -744,18 +848,23 @@ sealed class SkippedException(string why) : Exception(why);
 
 sealed class OneProfile(TunnelProfile p, WireGuardConfig c) : IProfileSource
 {
+    public WireGuardConfig Config = c;
     public TunnelProfile? Find(Guid id) => p.Id == id ? p : null;
-    public WireGuardConfig WireGuard(Guid id) => c;
+    public WireGuardConfig WireGuard(Guid id) => Config;
     public ProxyCredentials Credentials(Guid id) => new(null, null);
 }
 
+/// <summary>Blocks nothing and notes what the kill switch would let through.</summary>
 sealed class NoFirewall : IFirewallEngine
 {
     public FirewallStatus Status => new(false, 0, 0, 0, false, null);
     public event Action<BlockedConnection>? Blocked { add { } remove { } }
     public void Apply(IReadOnlyList<FirewallRule> rules, FirewallPolicy policy, IReadOnlyList<string> allowedApps) { }
-    public void EngageKillSwitch(KillSwitchPlan plan) { }
-    public void ReleaseKillSwitch() { }
+    public IReadOnlyList<IPEndPoint> Allowed = [];
+    public bool Engaged;
+    public int Released;
+    public void EngageKillSwitch(KillSwitchPlan plan) { Allowed = plan.AllowedEndpoints; Engaged = true; }
+    public void ReleaseKillSwitch() { Engaged = false; Released++; }
     public void SetDnsLeakGuard(string? allowedApp) { }
     public void SetIpv6Block(bool enabled) { }
     public void SetIpv6BlockFor(IReadOnlyList<string>? apps) { }

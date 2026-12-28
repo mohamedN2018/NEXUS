@@ -21,6 +21,7 @@ Network monitoring, encrypted DNS, a firewall and split tunnelling for Windows 1
 - **Privacy report:** shows who can see what right now, and what websites can read from your browser.
 - **Security Center:** checks Windows and your network, lists open ports, alerts you to unusual programs with the reason, and blocks dangerous sites and ads with public lists.
 - **Network Intelligence:** explains the state of your line and recommends what would help. Automatic actions are off until you choose them, temporary, measured and undoable.
+- **Own gateway:** run your own VPN server with a control panel for several devices, with speed limits, data allowances and a second gateway as a reserve. See [server deployment](docs/SERVER_DEPLOYMENT.md).
 - **LAN devices:** finds devices on your own network.
 - English and Arabic (right to left), dark and light.
 
@@ -33,7 +34,7 @@ The installer is not code-signed yet, so SmartScreen shows "Windows protected yo
 
 ## What it does not do
 
-- It does not provide a VPN server. Tunnel modes need a WireGuard server or proxy that you run or subscribe to.
+- It includes no VPN service. Tunnel modes need a server that you run, such as the NEXUS gateway, or one that you subscribe to.
 - Private DNS is not a VPN: your IP address and traffic path stay the same.
 - It does not decrypt HTTPS or install certificates.
 - It is not an antivirus program, and it cannot make you anonymous.

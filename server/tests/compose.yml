@@ -1,0 +1,76 @@
+# The whole server side in closed Docker networks: the real container files of the panel and of two gateways, with TLS in
+# front as on Dokploy. "wan" plays the internet with documentation addresses. Nothing is published on the PC.
+name: nexus-server-test
+x-client: &client
+  image: nexus-gateway:test
+  entrypoint: ["sleep", "infinity"]
+  init: true
+  cap_drop: [ALL]
+  cap_add: [NET_ADMIN]
+x-gateway: &gateway
+  extends: { file: ../gateway/docker-compose.yml, service: gateway }
+  build: !reset null
+  image: nexus-gateway:test
+  restart: "no"
+  ports: !reset []
+  extra_hosts: ["panel.test:203.0.113.10"]
+services:
+  certs:
+    image: nexus-panel:test
+    user: "0"
+    entrypoint: ["python", "/tests/certs.py", "/certs"]
+    environment: { PYTHONPATH: /install/lib/python3.12/site-packages }
+    volumes: ["./certs.py:/tests/certs.py:ro", "certs:/certs"]
+    network_mode: none
+  db:
+    extends: { file: ../control/docker-compose.yml, service: nexus-panel-db }
+    image: postgres:17
+    networks: !override { inside: { aliases: [nexus-panel-db] } }
+  redis:
+    extends: { file: ../control/docker-compose.yml, service: nexus-panel-redis }
+    networks: !override { inside: { aliases: [nexus-panel-redis] } }
+  web:
+    extends: { file: ../control/docker-compose.yml, service: nexus-panel-web }
+    build: !reset null
+    image: nexus-panel:final
+    environment: { NEXUS_OFFLINE_AFTER: "8" }
+    depends_on: !override { db: { condition: service_healthy }, redis: { condition: service_healthy } }
+    networks: !override [inside, front]
+  proxy:
+    image: traefik:${TRAEFIK_TAG:-v3.5}
+    command: ["--providers.file.filename=/etc/routes.yml", "--entrypoints.https.address=:443", "--global.sendanonymoususage=false", "--global.checknewversion=false"]
+    volumes: ["./routes.yml:/etc/routes.yml:ro", "certs:/certs:ro"]
+    depends_on: { certs: { condition: service_completed_successfully } }
+    networks: { front: {}, wan: { ipv4_address: 203.0.113.10 } }
+  gateway1:
+    <<: *gateway
+    environment: { NEXUS_ENDPOINT: "203.0.113.2:51820", NEXUS_TOTAL_MBIT: "60", NEXUS_PANEL_URL: "https://panel.test", NEXUS_PANEL_TOKEN: "${TOKEN1:-}", NEXUS_PANEL_CA: /certs/ca.pem, NEXUS_PANEL_SECONDS: "2" }
+    volumes: !override ["data1:/data", "certs:/certs:ro"]
+    networks: !override { wan: { ipv4_address: 203.0.113.2 } }
+  gateway2:
+    <<: *gateway
+    environment: { NEXUS_ENDPOINT: "203.0.113.3:51820", NEXUS_TOTAL_MBIT: "60", NEXUS_SUBNET: 10.87.0.0/24, NEXUS_PANEL_URL: "https://panel.test", NEXUS_PANEL_TOKEN: "${TOKEN2:-}", NEXUS_PANEL_CA: /certs/ca.pem, NEXUS_PANEL_SECONDS: "2" }
+    volumes: !override ["data2:/data", "certs:/certs:ro"]
+    networks: !override { wan: { ipv4_address: 203.0.113.3 } }
+  a: { <<: *client, networks: { wan: { ipv4_address: 203.0.113.11 } } }
+  b: { <<: *client, networks: { wan: { ipv4_address: 203.0.113.12 } } }
+  pc:
+    # Speaks for the devices as the Windows client does: it signs its requests and checks the certificate.
+    image: nexus-panel:test
+    entrypoint: ["sleep", "infinity"]
+    init: true
+    environment: { PYTHONPATH: /install/lib/python3.12/site-packages }
+    volumes: ["./pc.py:/pc.py:ro", "certs:/certs:ro"]
+    extra_hosts: ["panel.test:203.0.113.10"]
+    networks: { wan: { ipv4_address: 203.0.113.20 } }
+  site:
+    image: nexus-gateway:test
+    entrypoint: ["python3", "/peer.py", "serve"]
+    init: true
+    volumes: ["../gateway/tests/peer.py:/peer.py:ro"]
+    networks: { wan: { ipv4_address: 203.0.113.80 } }
+networks:
+  inside: { internal: true }
+  front: { internal: true }
+  wan: { internal: true, ipam: { config: [{ subnet: 203.0.113.0/24 }] } }
+volumes: { certs: {}, db: {}, data1: {}, data2: {} }
