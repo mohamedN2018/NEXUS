@@ -303,6 +303,11 @@ sealed class EngineRig : IDisposable
     }
 }
 
+/// <summary>Measures real time, so it runs alone after all other tests. A virus scanner can stop the whole process for seconds while it checks newly built files.</summary>
+[CollectionDefinition("Timing", DisableParallelization = true)]
+public class TimingCollection;
+
+[Collection("Timing")]
 public class ShaperTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     static TrafficPolicy Limit(string path, double? down = null, double? up = null, TrafficPriority? p = null) => new() { Name = path, Path = path, DownBps = (long?)(down * 1e6), UpBps = (long?)(up * 1e6), Priority = p };
