@@ -46,6 +46,10 @@ function Test-ProxyDns { @(Get-DnsClientServerAddress -AddressFamily IPv4 | Wher
 function Invoke-Setup($file, $arguments) { $p = Start-Process $file -ArgumentList $arguments -PassThru; [void]$p.Handle; if (-not $p.WaitForExit(120000)) { return 'timeout' }; $p.ExitCode }
 
 if ((Get-Service NEXUS -ErrorAction SilentlyContinue) -or (Test-Path $app) -or (Test-Path $data)) { Write-Line 'NEXUS is already installed here. Uninstall it first: this test deletes its data.'; exit 2 }
+# Removing the data at the end also removes the look of the window and the link to Chrome. The user gets them back.
+$look = "$env:LOCALAPPDATA\NEXUS"; $lookKept = "$out\look"
+if (Test-Path $lookKept) { Remove-Item -Recurse -Force $lookKept }
+if (Test-Path $look) { Copy-Item $look $lookKept -Recurse }
 $before = Get-State
 try {
     $code = Invoke-Setup $(if ($From) { $From } else { "$root\dist\NEXUS-Setup.exe" }) "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en /TASKS=desktopicon /LOG=`"$out\install.log`""
@@ -104,5 +108,6 @@ finally {
         if ($after -ne $before) { Write-Line "--- before`n$before`n--- after`n$after" }
     }
 }
+if (Test-Path $lookKept) { if (Test-Path $look) { Remove-Item -Recurse -Force $look }; Copy-Item $lookKept $look -Recurse; Test-That 'the look of the window is back' (Test-Path $look) }
 Write-Line "$script:failed failed"
 exit $script:failed
