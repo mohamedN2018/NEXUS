@@ -21,7 +21,7 @@ public sealed partial class ShellVm
 {
     public bool AskOn => Snap?.Policy is FirewallPolicy.Ask or FirewallPolicy.AllowlistOnly;
     /// <summary>The lists alone do nothing: Windows must also ask NEXUS for names.</summary>
-    public bool TrackersOn => Snap is { Privacy: PrivacyLevel.Balanced or PrivacyLevel.Strict or PrivacyLevel.Own, Dns.SystemUsesProxy: true };
+    public bool TrackersOn => Snap is { Privacy: PrivacyLevel.Balanced or PrivacyLevel.Strict or PrivacyLevel.Aggressive or PrivacyLevel.Own, Dns.SystemUsesProxy: true };
     public bool DangerousOn => Snap?.DangerousBlocked == true || _dangerousWanted;
     bool _dangerousWanted;
     public bool LockOn => Snap?.Lock is not null;

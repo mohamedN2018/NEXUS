@@ -17,7 +17,8 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
         public required ProcessIdentity Process;
         public string State = "Active";
         public DateTimeOffset First, Last;
-        public long Sent, Received;
+        public long Sent, Received, LastSent, LastReceived;
+        public double Up, Down;
         public bool InTable;
         /// <summary>Remote end is on the internet, not on the local network.</summary>
         public bool Internet;
@@ -231,6 +232,11 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
                 a.Up = (a.Sent - a.LastSent) * 8 / seconds;
                 (a.LastReceived, a.LastSent) = (a.Received, a.Sent);
             }
+            foreach (var f in _flows.Values)
+            {
+                (f.Down, f.Up) = ((f.Received - f.LastReceived) * 8 / seconds, (f.Sent - f.LastSent) * 8 / seconds);
+                (f.LastReceived, f.LastSent) = (f.Received, f.Sent);
+            }
             _samples.Enqueue(new ThroughputSample(now, DownloadBps, UploadBps));
             while (_samples.Count > 600) _samples.Dequeue();
         }
@@ -313,6 +319,7 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
             RemoteAddress = remote.ToString(), RemotePort = f.Key.RemotePort, State = f.State,
             ProcessId = f.Key.Pid, ProcessName = f.Process.Name, ExecutablePath = f.Process.Path, Domain = domains.Find(remote),
             FirstSeen = f.First, LastSeen = f.Last, BytesSent = HasEtw ? f.Sent : null, BytesReceived = HasEtw ? f.Received : null,
+            UploadBps = HasEtw ? f.Up : null, DownloadBps = HasEtw ? f.Down : null,
         };
     }
 

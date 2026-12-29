@@ -6,10 +6,11 @@
     <DockPanel Margin="0,0,12,0">
       <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,10" Visibility="{Binding On, Converter={StaticResource F}, ConverterParameter=invis}">
         <StackPanel>
-          <TextBlock Style="{StaticResource Head}" Text="{l:T 'See every request Chrome makes'}"/>
+          <TextBlock Style="{StaticResource Head}" Text="{l:T 'See every request Chrome makes, and block ads'}"/>
           <TextBlock Style="{StaticResource Note}" Text="{l:T 'For each request you see its address, the kind of site, the country, the server address and who runs that network.'}"/>
           <TextBlock Style="{StaticResource Note}" Text="{l:T 'Only you can see the list. It stays in the memory of this window, other accounts on this PC cannot read it, and it is forgotten when NEXUS closes.'}"/>
           <TextBlock Style="{StaticResource Note}" Text="{l:T 'A small extension reports the addresses. HTTPS is not decrypted. Passwords, cookies, page content and everything after “?” in an address are never read into NEXUS, and incognito windows are left out.'}"/>
+          <TextBlock Style="{StaticResource Note}" Text="{l:T 'The same extension removes ads, popups and trackers in Chrome. Its icon beside the address turns that off for a site.'}"/>
           <Button Content="{l:T 'Turn on'}" Command="{Binding TurnOnCommand}" HorizontalAlignment="Left" Margin="0,4,0,0"/>
         </StackPanel>
       </Border>
@@ -23,6 +24,7 @@
           <Button Content="{l:T 'Turn off'}" Command="{Binding TurnOffCommand}" HorizontalAlignment="Left"/>
         </StackPanel>
       </Border>
+      <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" TextWrapping="Wrap" Visibility="{Binding Listening, Converter={StaticResource F}, ConverterParameter=vis}"><Run FontWeight="SemiBold" Text="{l:T 'Ad blocker in Chrome'}"/><Run Text=": "/><Run Foreground="{DynamicResource NxMuted}" Text="{Binding Ads.Text, Mode=OneWay}"/></TextBlock>
       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding Listening, Converter={StaticResource F}, ConverterParameter=vis}">
         <WrapPanel>
           <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Margin="0,0,8,0"/><TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" Width="200" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Search'}" ToolTip="{l:T 'Search'}"/>

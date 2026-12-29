@@ -107,6 +107,7 @@ public sealed partial class BlocklistVm(ShellVm s) : PageVm(s, "Blocklists", "\u
         new(PrivacyLevel.Basic, Loc.T("Basic"), Loc.T("Known phishing and malware sites. Hardly ever blocks something that you need.")),
         new(PrivacyLevel.Balanced, Loc.T("Balanced"), Loc.T("Also ads, trackers, and usage data of Windows and Office. Good for most people.")),
         new(PrivacyLevel.Strict, Loc.T("Strict"), Loc.T("The long lists. Some sites or programs may miss a part until you allow it.")),
+        new(PrivacyLevel.Aggressive, Loc.T("Aggressive"), Loc.T("Everything that is known as an ad, a tracker or a popup. Expect to allow a site now and then.")),
     ];
     public string? PauseText => Status?.PausedUntil is { } u ? Loc.T("The lists pause until {0}.").Replace("{0}", u.LocalDateTime.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)) : null;
     public bool Paused => Status?.PausedUntil is not null;
@@ -116,7 +117,7 @@ public sealed partial class BlocklistVm(ShellVm s) : PageVm(s, "Blocklists", "\u
         try
         {
             var level = (PrivacyLevel)c.Value;
-            if (level == Status?.Level || level != PrivacyLevel.Off && level > (Status?.Level ?? PrivacyLevel.Off) && !await Preview("blocklist", false, c.Name)) return;
+            if (level == Status?.Level || level != PrivacyLevel.Off && (level == PrivacyLevel.Aggressive || level > (Status?.Level ?? PrivacyLevel.Off)) && !await Preview("blocklist", false, c.Name)) return;
             await Api.DoAsync("security.level", new LevelRequest(level), 60);
         }
         finally { await TickAsync(); ShowLevel(true); }
@@ -126,10 +127,14 @@ public sealed partial class BlocklistVm(ShellVm s) : PageVm(s, "Blocklists", "\u
     public override Task LoadAsync() => TickAsync();
     public override async Task TickAsync()
     {
+        Ads = Shell.Browser.Ads;
         Status = await Api.GetAsync<SecurityStatus>("security");
         Lists.Sync(Status.Lists, l => l.Id);
         ShowLevel(false);
     }
+    /// <summary>The blocker inside Chrome reaches what a list of names cannot, so its state stands here too.</summary>
+    [ObservableProperty] AdState? _ads;
+    [RelayCommand] void OpenRequests() => Shell.OpenPage(PageId.Requests);
     async Task Save(BlocklistSettings s) { try { await Api.DoAsync("security.lists", s); } finally { await TickAsync(); } }
 
     [RelayCommand] Task Toggle(BlocklistStatus l) => Run(async () =>

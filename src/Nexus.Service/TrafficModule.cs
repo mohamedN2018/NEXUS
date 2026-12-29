@@ -63,7 +63,7 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
 
     void Save(TrafficPolicy p)
     {
-        p = p with { Source = PolicySource.User, Reason = null, Except = [] };
+        p = p with { Source = PolicySource.User, Reason = null, Except = [], Hosts = [.. (p.Hosts ?? []).Select(h => h.Trim().ToLowerInvariant()).Distinct()], Addresses = [.. (p.Addresses ?? []).Select(a => a.Trim()).Distinct()], Ports = string.IsNullOrWhiteSpace(p.Ports) ? null : p.Ports.Trim() };
         if (p.Target == TrafficTarget.Background) throw new NexusException("Choose this PC, a program or a folder.");
         if (p.Validate() is { } err) throw new NexusException(err);
         if (p.Path is { } path && path.StartsWith(AppContext.BaseDirectory.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) throw new NexusException("NEXUS cannot limit itself.");
@@ -71,8 +71,8 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
         {
             var now = _sources[PolicySource.User];
             if (now.Count >= 500) throw new NexusException("At most 500 speed rules are supported.");
-            // One rule per target: two limits on the same program would be confusing.
-            var replaced = now.Where(x => x.Id != p.Id && x.Target == p.Target && string.Equals(x.Path, p.Path, StringComparison.OrdinalIgnoreCase)).ToList();
+            // One rule for the same traffic: two limits on the same program would be confusing.
+            var replaced = now.Where(x => x.Id != p.Id && x.SameTraffic(p)).ToList();
             _sources[PolicySource.User] = [.. now.Where(x => x.Id != p.Id).Except(replaced), p];
             foreach (var r in replaced) repo.Delete(Kind, r.Id.ToString());
             repo.Upsert(Kind, p.Id.ToString(), p);
@@ -163,7 +163,7 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
         IReadOnlyList<string>? apps = [];
         if (Enforcing)
         {
-            var limits = Policies.Where(p => p.IsEffective(now) && !p.Boosted(now) && p is { DownBps: not null } or { UpBps: not null }).ToList();
+            var limits = Policies.Where(p => p.IsEffective(now) && !p.Boosted(now) && p.Limits && p.Addresses.Count == 0).ToList(); // A rule for IPv4 addresses has no way around it.
             if (limits.Any(p => p.Target is TrafficTarget.Device or TrafficTarget.Background)) apps = null;
             else apps = [.. limits.SelectMany(p => p.Target == TrafficTarget.Application ? [p.Path!] : Programs(p.Path!)).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
         }

@@ -101,6 +101,8 @@ public sealed class FormatConverter : IValueConverter
             "country" => Place(v as GeoInfo ?? GeoIp.Default.Find(v as string)),
             "owner" => (v as GeoInfo ?? GeoIp.Default.Find(v as string))?.Owner ?? "—",
             "result" when v is BrowserRequest q => q.FromCache ? Loc.T("Cached") : q.Error ?? q.Status?.ToString(CultureInfo.InvariantCulture) ?? "—",
+            "scope" when v is TrafficPolicy r => string.Join("  ·  ", new[] { r.Exempt ? Loc.T("Full speed, no limits") : null, r.Share == LimitShare.Connection && r.Limits ? Loc.T("For each connection") : null, r.Protocol?.ToString().ToUpperInvariant(), r.Hosts.Count > 0 ? Loc.Ltr(string.Join(", ", r.Hosts)) : null, r.Addresses.Count > 0 ? Loc.Ltr(string.Join(", ", r.Addresses)) : null, r.Ports is { Length: > 0 } ports ? Loc.T("Port") + " " + Loc.Ltr(ports) : null }.OfType<string>()),
+            "scoped" => v is TrafficPolicy { Exempt: false, Filtered: false, Share: LimitShare.Together } or null ? Visibility.Collapsed : Visibility.Visible,
             "mbit" => n is { } b ? Ui.Mbit(b) : "—",
             // The large sign on Home: only red when something is wrong would frighten, so everything that needs the user is a warning.
             "mood" => Ui.Brush(v switch { true => "NxGood", false => "NxWarn", _ => "NxMuted" }),

@@ -75,7 +75,7 @@ static class Program
                     if (pages?.Contains(i) == false) continue;
                     shell.OpenPage((PageId)i);
                     Pump(sample ? 1500 : size == sizes[0] ? 450 : 120);
-                    if (sample && shell.Current is TalksVm) shell.Current.Info = null;
+                    if (sample && shell.Current is TalksVm) shell.Current.Info = null; if (shell.Current is ActivityVm { Rows.Count: > 0 } live && live.Rows.FirstOrDefault(r => r is { IsProgram: true, Count: > 1, Open: false }) is { } first) { live.ExpandCommand.Execute(first); live.Selected = first; Pump(300); }
                     if (shell.Current is null) { failures.Add($"page {i}: opening it from another page shows nothing"); shell.Section = shell.Sections[0]; shell.Current = shell.Pages[i]; Pump(300); if (shell.Current is null) continue; }
                     string where = $"{size.Width}x{size.Height} page {i} {shell.Current.GetType().Name}";
                     foreach (var f in Layout.Problems(window)) failures.Add($"{where}: {f}");
@@ -282,6 +282,37 @@ static class Behaviour
         Expect(Asks(shell.PreviewKillSwitchAsync(tunnel, true)) && Asks(shell.PreviewKillSwitchAsync(strict, false)) && Asks(shell.PreviewLanAsync(strict, true)) && Asks(shell.PreviewLanAsync(strict, false)), "a change of the kill switch cuts the tunnel without a question");
         Expect(!Asks(shell.PreviewKillSwitchAsync(plain, false)) && !Asks(shell.PreviewLanAsync(tunnel, false)) && !Asks(shell.PreviewLanAsync(plain, true)), "a change without an effect asks a question");
 
+        // The fields in the table of programs are speed rules: typed, switched off, on again, given a priority and removed.
+        shell.OpenPage(PageId.Activity);
+        var live = (ActivityVm)shell.Current;
+        ActivityRow? row = null;
+        Program.Wait(() => (row = live.Rows.FirstOrDefault(r => r is { IsProgram: true, CanLimit: true, Rule: null })) is not null, 20);
+        if (row is null) Expect(false, "no program to limit was found");
+        else
+        {
+            bool Becomes(Func<TrafficPolicy?, bool> f) { for (int i = 0; i < 100; i++) { Program.Pump(100); if (f(row!.Rule)) return true; } return false; }
+            row.DownLimit = "5";
+            Expect(Becomes(r => r is { DownBps: 5_000_000, LimitDown: 5_000_000, Filtered: false }) && row.DownOn, "a typed limit is not saved");
+            row.DownOn = false;
+            Expect(Becomes(r => r is { DownBps: 5_000_000, DownOff: true }) && row.DownLimit == "5", "a limit that is switched off loses its number");
+            row.DownOn = true;
+            Expect(Becomes(r => r is { DownOff: false }), "a limit does not come back");
+            row.Priority = ActivityRow.Priorities[1];
+            Expect(Becomes(r => r is { Priority: TrafficPriority.Critical, DownBps: 5_000_000 }), "a priority is not saved beside the limit");
+            row.DownLimit = "abc";
+            Program.Pump(1500);
+            Expect(live.Error is not null && row.DownLimit == "5", "a wrong number is not told or stays in the field");
+            live.Error = null;
+            row.UpOn = true;
+            Program.Pump(1500);
+            Expect(live.Error is not null && !row.UpOn, "a limit without a number seems to be on");
+            live.Error = null;
+            row.DownLimit = "";
+            Expect(Becomes(r => r is { DownBps: null, Priority: TrafficPriority.Critical }), "an emptied limit stays");
+            row.Priority = ActivityRow.Priorities[0];
+            Expect(Becomes(r => r is null), "a rule that says nothing stays");
+        }
+
         // Another server can be chosen while a tunnel is on.
         shell.OpenPage(PageId.Vpn);
         Program.Pump(500);
@@ -328,6 +359,7 @@ static class Sample
         await Do("rule.save", new FirewallRule { Name = "Block a site", Action = RuleAction.Block, Direction = RuleDirection.Outbound, Domain = "*.example.net" });
         await Do("profile.proxy", new SaveProxyRequest(null, "Office proxy with a long name", ProfileKind.Socks5, "proxy.example.com", 1080, "user", "sample", false));
         await Do("traffic.save", new TrafficPolicy { Id = Guid.NewGuid(), Name = "A program with a long name.exe", Target = TrafficTarget.Application, Path = exe, DownBps = 5_000_000, UpBps = 500_000, Priority = TrafficPriority.Low });
+        await Do("traffic.save", new TrafficPolicy { Name = "A site of a program", Target = TrafficTarget.Application, Path = exe, DownBps = 2_000_000, Share = LimitShare.Connection, Hosts = ["a-rather-long-name-of-a-website.example.org"], Ports = "80, 443" });
         await Do("quota.save", new QuotaPolicy { Name = "This PC", Target = TrafficTarget.Device, LimitBytes = 200L << 30, Period = QuotaPeriod.Month, ResetDay = 1 });
         await Do("situations.save", new SituationSettings { Modes = [.. Situation.Standard, new Situation { Name = "A mode of my own with a long name", Schedule = new RuleSchedule(62, new(9, 0), new(17, 0)), Networks = ["A wireless network with a long name"] }] });
         await Do("gaming.choice", new GameChoice { Path = exe, Manual = true, Name = "A game with quite a long name" });

@@ -31,8 +31,25 @@ public sealed class BrowserRecorder : IDisposable
     }
     /// <summary>At program start a problem is only traced; the page shows that the feature is off.</summary>
     public void TryTurnOn() { try { TurnOn(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Trace.TraceError(e.ToString()); } }
-    public void TurnOff() { Dispose(); BrowserSetup.Unregister(); Log.Clear(); }
+    public void TurnOff() { Dispose(); BrowserSetup.Unregister(); Log.Clear(); Log.ForgetAds(); }
+    public AdState Ads => AdState.Of(this);
     public void Dispose() { _receiver?.Dispose(); _receiver = null; }
+}
+
+/// <summary>The ad blocker of the extension in one sentence.</summary>
+public sealed record AdState(FeatureState State, string Text)
+{
+    public static AdState Of(BrowserRecorder r)
+    {
+        if (!r.On) return new(FeatureState.Off, Loc.T("Not connected with this window. Add the extension once, and Chrome removes ads by itself, also when NEXUS is closed."));
+        if (r.Log.Ads is not { } a) return r.Connected
+            ? new(FeatureState.NeedsSetup, Loc.T("Chrome still runs the older extension without the ad blocker. Open chrome://extensions and press the round arrow at NEXUS once, or start Chrome again."))
+            : new(FeatureState.NeedsSetup, Loc.T("Chrome is closed, or the extension is not added yet."));
+        if (!a.On) return new(FeatureState.Off, Loc.T("Switched off in Chrome. The icon of NEXUS beside the address turns it on."));
+        if (a.Rules + a.Domains == 0) return new(a.Error is null ? FeatureState.Ready : FeatureState.Error, a.Error is null ? Loc.T("The lists are being downloaded…") : Loc.T("The lists could not be downloaded.") + " " + Loc.Ltr(a.Error));
+        static string N(double n) => n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+        return new(FeatureState.Active, Loc.T("Blocked so far: {0}. Known: {1} rules and {2} domains.").Replace("{0}", N(a.Blocked)).Replace("{1}", N(a.Rules)).Replace("{2}", N(a.Domains)));
+    }
 }
 
 public sealed record Choice(string? Value, string Label);
@@ -64,6 +81,7 @@ public sealed partial class BrowserVm : PageVm
     [ObservableProperty] FeatureState _link;
     [ObservableProperty] string? _exposure;
     [ObservableProperty] string? _summary;
+    [ObservableProperty] AdState? _ads;
     public string Folder => BrowserRecorder.Extension;
     public string Source => Loc.T($"Server locations are estimates from DB-IP.com data of {GeoIp.Default.Month}. Large networks answer from the nearest place.");
 
@@ -79,7 +97,7 @@ public sealed partial class BrowserVm : PageVm
 
     async Task Refresh(bool force)
     {
-        (On, Connected) = (Recorder.On, Recorder.Connected);
+        (On, Connected, Ads) = (Recorder.On, Recorder.Connected, Recorder.Ads);
         NeedsSetup = On && !Connected && Recorder.Log.Count == 0;
         (Listening, Link) = (On && !NeedsSetup, Connected ? FeatureState.Active : FeatureState.NeedsSetup);
         if (Recorder.Error is { } e) Error = Loc.T(e);

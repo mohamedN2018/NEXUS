@@ -107,7 +107,7 @@ sealed class TunStack(IPacketDevice device, IPAddress address, Func<string?, str
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
             cts.CancelAfter(TimeSpan.FromSeconds(15));
             using var remote = await connect(decision, dest, cts.Token).ConfigureAwait(false);
-            var shape = shaper?.For(app);
+            var shape = shaper?.For(new TrafficFlow(app, dest.Address, dest.Port, TransportProtocol.Tcp, domain ?? hooks.FindDomain(dest.Address)));
             if (first.Length > 0) { if (shape is not null) await shape.PassAsync(FlowDirection.Up, first.Length, _stop.Token).ConfigureAwait(false); await remote.WriteAsync(first, _stop.Token).ConfigureAwait(false); Interlocked.Add(ref _up, first.Length); }
             // When one direction fails, the other must not wait forever.
             using var both = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
@@ -198,7 +198,7 @@ sealed class TunStack(IPacketDevice device, IPAddress address, Func<string?, str
         {
             var app = hooks.FindProcess(TransportProtocol.Udp, new IPEndPoint(address, k.Port));
             var decision = decide(app, hooks.FindDomain(dest.Address));
-            var shape = shaper?.For(app);
+            var shape = shaper?.For(new TrafficFlow(app, dest.Address, dest.Port, TransportProtocol.Udp, hooks.FindDomain(dest.Address)));
             // A null channel means that the route has no UDP. Browsers then fall back from QUIC to TCP.
             using var channel = decision.Target == RouteTarget.Block ? null : await openUdp(decision, cts.Token).ConfigureAwait(false);
             if (channel is null) { await foreach (var _ in f.Queue.C.Reader.ReadAllAsync(cts.Token).ConfigureAwait(false)) { } return; }

@@ -31,4 +31,5 @@ public enum PageId
     Countries = 22,
     Talks = 23,
     Modes = 24,
+    Activity = 25,
 }

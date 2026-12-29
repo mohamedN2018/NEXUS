@@ -16,6 +16,8 @@ public sealed class Blocklist
         new(PrivacyLevels.MoreThreats, "Phishing and malware sites, long list", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.medium-onlydomains.txt", "https://github.com/hagezi/dns-blocklists", true),
         new(PrivacyLevels.Ads, "Ads and tracking", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/light-onlydomains.txt", "https://github.com/hagezi/dns-blocklists", false),
         new(PrivacyLevels.MoreAds, "Ads and tracking, long list", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt", "https://github.com/hagezi/dns-blocklists", false),
+        new(PrivacyLevels.AllAds, "Ads and tracking, the most complete list", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/ultimate-onlydomains.txt", "https://github.com/hagezi/dns-blocklists", false),
+        new(PrivacyLevels.Popups, "Popup windows with ads", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/popupads-onlydomains.txt", "https://github.com/hagezi/dns-blocklists", false),
         new(PrivacyLevels.Windows, "Usage data of Windows and Office", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.winoffice-onlydomains.txt", "https://github.com/hagezi/dns-blocklists", false, 100),
     ];
     public const int MaxEntries = 1_500_000;

@@ -24,7 +24,7 @@ public sealed class TimeChart : FrameworkElement
         MouseLeave += (_, _) => { _mouse = null; InvalidateVisual(); };
     }
 
-    string Format(double v) => Unit switch { "ms" => Ui.Ms(v), "bytes" => Ui.Bytes(v), _ => Ui.Rate(v) };
+    string Format(double v) => Unit switch { "ms" => Ui.Ms(v), "bytes" => Ui.Bytes(v), "mbit" => Ui.Mbit(v), _ => Ui.Rate(v) };
     FormattedText Text(string s, string brush, double size = 11, bool bold = false) => Text(this, s, brush, size, bold);
 
     internal static FormattedText Text(Visual owner, string s, string brush, double size = 11, bool bold = false) => new(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
@@ -33,8 +33,8 @@ public sealed class TimeChart : FrameworkElement
     /// <summary>Rounds the axis up to 1, 2 or 5 × a power of the unit base, so tick labels are readable.</summary>
     internal static double NiceMax(double max, string kind)
     {
-        double unit = kind == "rate" ? 8 : 1;
-        if (kind != "ms") while (max >= unit * 1024) unit *= 1024;
+        double unit = kind switch { "rate" => 8, "mbit" => 1e6, _ => 1 };
+        if (kind is not ("ms" or "mbit")) while (max >= unit * 1024) unit *= 1024;
         double x = max / unit, p = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(x, 1e-9))));
         foreach (var m in new[] { 1, 2, 5, 10 }) if (x <= m * p) return m * p * unit;
         return max;

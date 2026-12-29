@@ -68,6 +68,11 @@ public static class Table
     public static bool GetSmart(DependencyObject o) => (bool)o.GetValue(SmartProperty);
     public static void SetSmart(DependencyObject o, bool v) => o.SetValue(SmartProperty, v);
 
+    /// <summary>The keyboard is in a field of the table, so its rows should keep their places.</summary>
+    public static readonly DependencyProperty TypingProperty = DependencyProperty.RegisterAttached("Typing", typeof(bool), typeof(Table), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+    public static bool GetTyping(DependencyObject o) => (bool)o.GetValue(TypingProperty);
+    public static void SetTyping(DependencyObject o, bool v) => o.SetValue(TypingProperty, v);
+
     /// <summary>What the user chose for a column by hand. It wins over the width of the window.</summary>
     static readonly DependencyProperty ChoiceProperty = DependencyProperty.RegisterAttached("Choice", typeof(bool?), typeof(Table), new PropertyMetadata(null));
     static readonly DependencyProperty NoteProperty = DependencyProperty.RegisterAttached("Note", typeof(EmptyNote), typeof(Table), new PropertyMetadata(null));
@@ -76,6 +81,8 @@ public static class Table
     {
         g.Loaded += (_, _) => { Headings(g); Fit(g); Refresh(g); };
         g.SizeChanged += (_, e) => { if (e.WidthChanged) Fit(g); };
+        g.GotKeyboardFocus += (_, e) => g.SetCurrentValue(TypingProperty, e.NewFocus is TextBoxBase or ComboBox or ComboBoxItem);
+        g.LostKeyboardFocus += (_, _) => { if (!g.IsKeyboardFocusWithin) g.SetCurrentValue(TypingProperty, false); };
         ((System.Collections.Specialized.INotifyCollectionChanged)g.Items).CollectionChanged += (_, _) => { if (g.IsLoaded && g.Items.Count == 0 != g.GetValue(NoteProperty) is not null) Refresh(g); };
         g.IsVisibleChanged += (_, _) => { if (g.IsLoaded) Refresh(g); };
         g.ContextMenuOpening += (_, e) =>

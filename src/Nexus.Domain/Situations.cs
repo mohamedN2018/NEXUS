@@ -1,22 +1,23 @@
 namespace Nexus.Domain;
 
-/// <summary>How much is blocked by public lists. Own: a selection that is none of the others.</summary>
-public enum PrivacyLevel { Off, Basic, Balanced, Strict, Own }
+/// <summary>How much is blocked by public lists. Own: a selection that is none of the others. New values stand at the end.</summary>
+public enum PrivacyLevel { Off, Basic, Balanced, Strict, Own, Aggressive }
 
 /// <summary>The ready-made selections of blocklists, by their ids.</summary>
 public static class PrivacyLevels
 {
-    public const string Threats = "threats", MoreThreats = "threats-more", Ads = "ads", MoreAds = "ads-more", Windows = "windows";
+    public const string Threats = "threats", MoreThreats = "threats-more", Ads = "ads", MoreAds = "ads-more", AllAds = "ads-all", Popups = "popups", Windows = "windows";
     public static IReadOnlyList<string> Lists(PrivacyLevel level) => level switch
     {
         PrivacyLevel.Basic => [Threats],
         PrivacyLevel.Balanced => [Threats, Ads, Windows],
         PrivacyLevel.Strict => [MoreThreats, MoreAds, Windows],
+        PrivacyLevel.Aggressive => [MoreThreats, AllAds, Popups, Windows],
         _ => [],
     };
     public static PrivacyLevel Of(IReadOnlyCollection<string> lists)
     {
-        foreach (var l in new[] { PrivacyLevel.Off, PrivacyLevel.Basic, PrivacyLevel.Balanced, PrivacyLevel.Strict })
+        foreach (var l in new[] { PrivacyLevel.Off, PrivacyLevel.Basic, PrivacyLevel.Balanced, PrivacyLevel.Strict, PrivacyLevel.Aggressive })
             if (Lists(l).ToHashSet().SetEquals(lists)) return l;
         return PrivacyLevel.Own;
     }

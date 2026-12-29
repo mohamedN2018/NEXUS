@@ -28,13 +28,13 @@
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Rules'}"/>
             <TextBlock Style="{StaticResource Note}" Text="{l:T 'No rules yet. Add the first one below.'}" Visibility="{Binding Rules.Count, Converter={StaticResource F}, ConverterParameter=invis}"/>
             <Border Style="{StaticResource Banner}" Visibility="{Binding NeedsLink, Converter={StaticResource Vis}}"><TextBlock TextWrapping="Wrap" Text="{l:T 'Priorities start working after you enter the speed of your line below.'}"/></Border>
-            <DataGrid ItemsSource="{Binding Rules}" SelectedItem="{Binding Selected}" MaxHeight="320" Visibility="{Binding Rules.Count, Converter={StaticResource F}, ConverterParameter=vis}">
+            <DataGrid ItemsSource="{Binding Rules}" SelectedItem="{Binding Selected}" RowHeight="42" MaxHeight="320" Visibility="{Binding Rules.Count, Converter={StaticResource F}, ConverterParameter=vis}">
               <DataGrid.Columns>
                 <DataGridTemplateColumn Header="{l:T 'Name'}" SortMemberPath="Data.Policy.Name" Width="*" MinWidth="120">
-                  <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource Cell}" Text="{Binding Data.Policy.Name}" ToolTip="{Binding Data.Policy.Path}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                  <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center"><TextBlock Style="{StaticResource Cell}" Text="{Binding Data.Policy.Name}" ToolTip="{Binding Data.Policy.Path}"/><TextBlock Style="{StaticResource Cell}" FontSize="11" Foreground="{DynamicResource NxMuted}" Text="{Binding Data.Policy, Converter={StaticResource F}, ConverterParameter=scope}" Visibility="{Binding Data.Policy, Converter={StaticResource F}, ConverterParameter=scoped}"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{l:T 'Download limit'}" Binding="{Binding Data.Policy.DownBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.Policy.DownBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
-                <DataGridTextColumn Header="{l:T 'Upload limit'}" l:Table.Drop="2" Binding="{Binding Data.Policy.UpBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.Policy.UpBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Download limit'}" Binding="{Binding Data.Policy.LimitDown, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.Policy.DownBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Upload limit'}" l:Table.Drop="2" Binding="{Binding Data.Policy.LimitUp, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.Policy.UpBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTextColumn Header="{l:T 'Priority'}" l:Table.Drop="2" Binding="{Binding Data.Policy.Priority, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Data.Policy.Priority" Width="110" ElementStyle="{StaticResource Cell}"/>
                 <DataGridTextColumn Header="{l:T 'Download now'}" l:Table.Drop="2" Binding="{Binding Data.DownBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.DownBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
                 <DataGridTextColumn Header="{l:T 'Upload now'}" l:Table.Drop="3" Binding="{Binding Data.UpBps, Converter={StaticResource F}, ConverterParameter=mbit}" SortMemberPath="Data.UpBps" Width="115" ElementStyle="{StaticResource Ltr}"/>
@@ -94,7 +94,21 @@
               <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Daily from'}"/><TextBox Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" Width="80" FlowDirection="LeftToRight"/></StackPanel>
               <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'until'}"/><TextBox Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" Width="80" FlowDirection="LeftToRight"/></StackPanel>
             </WrapPanel>
-            <TextBlock Style="{StaticResource Note}" Text="{l:T 'Leave a speed empty for no limit. 8 Mbit/s is 1 MB per second. Choose a folder for programs that change their file with every update. All connections of a rule share its limit.'}"/>
+            <CheckBox Content="{l:T 'Full speed, no limits'}" IsChecked="{Binding Full}" ToolTip="{l:T 'The limits of this PC do not slow it down. An allowance that is used up still does.'}" Margin="0,0,0,6"/>
+            <Expander Header="{l:T 'Only some connections or days'}" IsExpanded="{Binding More}" Margin="0,0,0,8">
+              <StackPanel Margin="4,8,0,0">
+                <WrapPanel>
+                  <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Sites, for example example.com'}"/><TextBox Text="{Binding Hosts, UpdateSourceTrigger=PropertyChanged}" Width="280" FlowDirection="LeftToRight"/></StackPanel>
+                  <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Addresses or networks'}"/><TextBox Text="{Binding Addresses, UpdateSourceTrigger=PropertyChanged}" Width="220" FlowDirection="LeftToRight" ToolTip="203.0.113.7, 203.0.113.0/24"/></StackPanel>
+                  <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Ports of the server'}"/><TextBox Text="{Binding Ports, UpdateSourceTrigger=PropertyChanged}" Width="150" FlowDirection="LeftToRight" ToolTip="80, 443, 5000-6000"/></StackPanel>
+                  <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Protocol'}"/><ComboBox ItemsSource="{Binding Protocols}" SelectedItem="{Binding Protocol}" Width="140"/></StackPanel>
+                </WrapPanel>
+                <TextBlock Style="{StaticResource Note}" Text="{l:T 'Empty fields mean everything. Such a rule works on top of the rule of the whole program. A site is recognised by the name that the program asked for or that stands at the start of the connection. When neither is visible, use the address.'}"/>
+                <CheckBox Content="{l:T 'Every connection gets the limit for itself'}" IsChecked="{Binding Each}" Margin="0,0,0,6"/>
+                <ItemsControl ItemsSource="{Binding Days}" Focusable="False"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Name}" IsChecked="{Binding On}" Margin="0,2,20,2"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+              </StackPanel>
+            </Expander>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'Leave a speed empty for no limit. 8 Mbit/s is 1 MB per second. Choose a folder for programs that change their file with every update. All connections of a rule share its limit, unless you choose otherwise.'}"/>
             <WrapPanel>
               <Button Content="{l:T 'Save rule'}" Command="{Binding SaveCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,4"/>
               <Button Content="{l:T 'Cancel'}" Command="{Binding ClearCommand}" Margin="0,0,8,4" Visibility="{Binding Editing, Converter={StaticResource Vis}}"/>

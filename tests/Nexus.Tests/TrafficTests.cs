@@ -88,6 +88,59 @@ public class PolicyTests
         Assert.NotNull((ok with { DownBps = null }).Validate());
         Assert.NotNull((ok with { Path = "chat.exe" }).Validate());
         Assert.NotNull((ok with { Target = TrafficTarget.Folder, Path = @"C:\" }).Validate());
+        Assert.NotNull((ok with { Exempt = true }).Validate());
+        Assert.Null((ok with { DownBps = null, Exempt = true, Hosts = ["example.com"], Addresses = ["203.0.113.0/24"], Ports = "80, 443, 5000-6000" }).Validate());
+        Assert.NotNull((ok with { Hosts = ["not a site"] }).Validate());
+        Assert.NotNull((ok with { Addresses = ["example.com"] }).Validate());
+        foreach (var ports in new[] { "0", "70000", "9-5", "a", "1-2-3", "-5" }) Assert.NotNull((ok with { Ports = ports }).Validate());
+    }
+
+    static TrafficFlow Flow(string host = "cdn.example.com", string ip = "203.0.113.7", int port = 443, TransportProtocol t = TransportProtocol.Tcp) => new(Exe, System.Net.IPAddress.Parse(ip), port, t, host);
+
+    [Fact]
+    public void A_rule_for_some_connections_leaves_the_others_alone()
+    {
+        var p = P(PolicySource.User, TrafficTarget.Application, Exe, 1_000_000);
+        Assert.True((p with { Hosts = ["example.com"] }).Matches(Flow()));
+        Assert.False((p with { Hosts = ["example.com"] }).Matches(Flow("notexample.com")));
+        Assert.False((p with { Hosts = ["example.com"] }).Matches(new TrafficFlow(Exe))); // The name is not known.
+        Assert.True((p with { Addresses = ["203.0.113.0/24"] }).Matches(Flow()));
+        Assert.False((p with { Addresses = ["203.0.113.0/24"] }).Matches(Flow(ip: "198.51.100.1")));
+        Assert.True((p with { Ports = "80, 400-500" }).Matches(Flow()));
+        Assert.False((p with { Ports = "80, 400-500" }).Matches(Flow(port: 501)));
+        Assert.False((p with { Protocol = TransportProtocol.Udp }).Matches(Flow()));
+        Assert.False((p with { Hosts = ["example.com"], Ports = "80" }).Matches(Flow())); // All conditions together.
+    }
+
+    [Fact]
+    public void A_rule_for_a_site_applies_on_top_of_the_program()
+    {
+        var app = P(PolicySource.User, TrafficTarget.Application, Exe, 9_000_000, TrafficPriority.Low);
+        var site = P(PolicySource.User, TrafficTarget.Application, Exe, 1_000_000, TrafficPriority.Critical) with { Name = "site", Hosts = ["example.com"] };
+        var d = PolicyArbiter.Resolve([app, site], Flow(), Now);
+        Assert.Equal((["User-Application", "site"], TrafficPriority.Critical), (Names(d), d.Priority), new Same());
+        d = PolicyArbiter.Resolve([app, site], Flow("other.org"), Now);
+        Assert.Equal((["User-Application"], TrafficPriority.Low), (Names(d), d.Priority), new Same());
+    }
+    sealed class Same : IEqualityComparer<(string[] A, TrafficPriority B)> { public bool Equals((string[] A, TrafficPriority B) x, (string[] A, TrafficPriority B) y) => x.A.SequenceEqual(y.A) && x.B == y.B; public int GetHashCode((string[] A, TrafficPriority B) o) => 0; }
+
+    [Fact]
+    public void Full_speed_lifts_every_limit_but_a_used_up_allowance()
+    {
+        TrafficPolicy device = P(PolicySource.User, TrafficTarget.Device, null, 2_000_000), quota = P(PolicySource.Quota, TrafficTarget.Application, Exe, 500_000), full = P(PolicySource.User, TrafficTarget.Application, Exe) with { Exempt = true };
+        Assert.Empty(PolicyArbiter.Resolve([device, full], Exe, Now).Limits);
+        Assert.Equal(["Quota-Application"], Names(PolicyArbiter.Resolve([device, quota, full], Exe, Now)));
+        Assert.Single(PolicyArbiter.Resolve([device, full with { Hosts = ["example.com"] }], Flow("other.org"), Now).Limits);
+        Assert.Empty(PolicyArbiter.Resolve([device, full with { Hosts = ["example.com"] }], Flow(), Now).Limits);
+    }
+
+    [Fact]
+    public void A_limit_that_is_switched_off_keeps_its_number()
+    {
+        var p = P(PolicySource.User, TrafficTarget.Application, Exe, 1_000_000) with { DownOff = true };
+        Assert.Empty(PolicyArbiter.Resolve([p], Exe, Now).Limits);
+        Assert.Equal((1_000_000, null), (p.DownBps, p.LimitDown));
+        Assert.Single(PolicyArbiter.Resolve([p with { UpBps = 1_000_000 }], Exe, Now).Limits);
     }
 }
 
@@ -332,6 +385,21 @@ public class ShaperTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.InRange(got.Sum(), mbit * 0.85, mbit * 1.1);
         Assert.All(got, g => Assert.True(g > mbit / 3 * 0.3, "a connection was starved"));
         Assert.True(rig.Shaper.Usage()[0].DelayedBytes > 0);
+    }
+
+    [Fact]
+    public async Task A_limit_for_each_connection_and_a_limit_for_one_port()
+    {
+        using var source = EngineRig.Source();
+        using var other = EngineRig.Source();
+        using var rig = new EngineRig(() => "a.exe");
+        rig.Shaper.Update([Limit("a.exe", down: 4) with { Share = LimitShare.Connection, Ports = source.Port.ToString() }], null, null);
+        var flows = await Task.WhenAll(rig.ConnectAsync(source.Port), rig.ConnectAsync(source.Port));
+        var got = await Task.WhenAll(flows.Select(f => Task.Run(() => EngineRig.Receive(f, 2, 0.8))));
+        Assert.All(got, g => Assert.InRange(g, 4 * 0.8, 4 * 1.15));
+        Assert.True(rig.Shaper.Usage()[0] is { DelayedBytes: > 0, DownBps: > 0 });
+        foreach (var f in flows) f.Abort();
+        Assert.True(await EngineRig.Receive(await rig.ConnectAsync(other.Port), 1) > 60, "another port is free");
     }
 
     [Fact]

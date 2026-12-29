@@ -7,7 +7,7 @@ EXE=$(ls -t tests/Nexus.UiTests/bin/{x64/,}{Debug,Release}/net10.0-windows10.0.2
 [ -n "$EXE" ] || { echo "Build tests/Nexus.UiTests first."; exit 1; }
 one() { timeout 280 "$EXE" --lang "$2" --theme "$3" "${@:4}" > ".artifacts/test/ui-$1.txt" 2>&1; echo $? > ".artifacts/test/ui-$1.rc"; }
 if [[ " $* " == *" --pages "* ]]; then one en en dark "$@" & one ar ar light "$@" & else
-  A=0,1,2,3,4,5,6,7,8,9,10,11; B=12,13,14,15,16,17,18,19,20,21,22,23,24
+  A=0,1,2,3,4,5,6,7,8,9,10,11; B=12,13,14,15,16,17,18,19,20,21,22,23,24,25
   one en-1 en dark --pages $A "$@" & one en-2 en light --pages $B "$@" & one en-3 en dark --pages 99 --dialogs "$@" &
   one ar-1 ar light --pages $A "$@" & one ar-2 ar dark --pages $B "$@" & one ar-3 ar light --pages 99 --dialogs "$@" &
 fi; wait; rc=0

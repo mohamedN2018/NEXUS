@@ -19,7 +19,8 @@ public sealed class BandwidthShaper
     static readonly TimeSpan MaxWait = TimeSpan.FromMilliseconds(100);
 
     /// <summary>Token bucket that may go into debt by one piece, so its long-term average is exact.</summary>
-    sealed class Bucket(TimeProvider time)
+    /// <param name="total">Of a limit that each connection has for itself: the counter of all connections together.</param>
+    sealed class Bucket(TimeProvider time, Bucket? total = null)
     {
         readonly object _gate = new();
         double _tokens, _rate;
@@ -45,10 +46,12 @@ public sealed class BandwidthShaper
                 Refill();
                 if (_tokens > 0) { _tokens -= n; _bytes += n; return TimeSpan.Zero; }
                 _delayed += n;
+                total?.Delay(n);
                 return TimeSpan.FromSeconds(Math.Min((1 - _tokens) / _rate, MaxWait.TotalSeconds));
             }
         }
 
+        void Delay(int n) => Interlocked.Add(ref _delayed, n); // Not under the lock of this one: the caller holds its own.
         public void Record(int n) { lock (_gate) _bytes += n; }
 
         /// <summary>Bytes per second since the previous call.</summary>
@@ -64,24 +67,25 @@ public sealed class BandwidthShaper
         }
     }
 
-    sealed class Pair(TimeProvider time)
+    sealed class Pair(TimeProvider time, Pair? total = null)
     {
-        public readonly Bucket Down = new(time), Up = new(time);
+        public readonly Bucket Down = new(time, total?.Down), Up = new(time, total?.Up);
         public Bucket this[FlowDirection d] => d == FlowDirection.Down ? Down : Up;
     }
 
     /// <summary>What one flow has to pass. Replaced as a whole whenever policies change.</summary>
     sealed record Path(int Version, Pair[] Buckets, TrafficPriority Priority);
 
+    const int Classes = 4;
     readonly ConcurrentDictionary<Guid, Pair> _pairs = new();
     readonly TimeProvider _time;
     readonly Pair[] _classes;
-    readonly double[,] _smooth = new double[3, 2];
+    readonly double[,] _smooth = new double[Classes, 2];
     volatile IReadOnlyList<TrafficPolicy> _policies = [];
     long _linkDown, _linkUp;
     int _version;
 
-    public BandwidthShaper(TimeProvider time) { _time = time; _classes = [new(time), new(time), new(time)]; }
+    public BandwidthShaper(TimeProvider time) { _time = time; _classes = [.. Enumerable.Range(0, Classes).Select(_ => new Pair(time))]; }
 
     public IReadOnlyList<TrafficPolicy> Policies => _policies;
 
@@ -91,8 +95,9 @@ public sealed class BandwidthShaper
         foreach (var p in policies)
         {
             var pair = _pairs.GetOrAdd(p.Id, _ => new Pair(_time));
-            pair.Down.Rate = (p.DownBps ?? 0) / 8.0;
-            pair.Up.Rate = (p.UpBps ?? 0) / 8.0;
+            // When each connection has the limit for itself, the common pair only counts.
+            pair.Down.Rate = p.Share == LimitShare.Connection ? 0 : (p.LimitDown ?? 0) / 8.0;
+            pair.Up.Rate = p.Share == LimitShare.Connection ? 0 : (p.LimitUp ?? 0) / 8.0;
         }
         foreach (var id in _pairs.Keys.Except(policies.Select(p => p.Id)).ToList()) _pairs.TryRemove(id, out _);
         _policies = policies;
@@ -104,13 +109,26 @@ public sealed class BandwidthShaper
     /// <summary>Schedules and expiry change which policies apply; called about once a second by <see cref="Tick"/>.</summary>
     void Refresh() => Interlocked.Increment(ref _version);
 
-    public FlowShaper For(string? exe) => new(this, exe);
+    public FlowShaper For(string? exe) => new(this, new TrafficFlow(exe));
+    public FlowShaper For(in TrafficFlow flow) => new(this, flow);
 
-    Path Resolve(string? exe)
+    /// <param name="own">The limits that this connection has for itself, by rule.</param>
+    Path Resolve(in TrafficFlow flow, Dictionary<Guid, Pair> own)
     {
         int version = Volatile.Read(ref _version);
-        var d = PolicyArbiter.Resolve(_policies, exe, _time.GetUtcNow());
-        return new Path(version, [.. d.Limits.Select(l => _pairs.TryGetValue(l.Id, out var p) ? p : null).OfType<Pair>()], d.Priority);
+        var d = PolicyArbiter.Resolve(_policies, flow, _time.GetUtcNow());
+        var all = new List<Pair>(d.Limits.Count);
+        lock (own) // Both directions of a connection may ask at the same moment.
+            foreach (var l in d.Limits)
+            {
+                if (!_pairs.TryGetValue(l.Id, out var p)) continue;
+                all.Add(p);
+                if (l.Share != LimitShare.Connection) continue;
+                if (!own.TryGetValue(l.Id, out var mine)) own[l.Id] = mine = new Pair(_time, p);
+                (mine.Down.Rate, mine.Up.Rate) = ((l.LimitDown ?? 0) / 8.0, (l.LimitUp ?? 0) / 8.0);
+                all.Add(mine);
+            }
+        return new Path(version, [.. all], d.Priority);
     }
 
     int _ticks;
@@ -127,8 +145,8 @@ public sealed class BandwidthShaper
         {
             var dir = (FlowDirection)d;
             double link = (dir == FlowDirection.Down ? Interlocked.Read(ref _linkDown) : Interlocked.Read(ref _linkUp)) / 8.0 * 0.95;
-            var used = new double[3];
-            for (int c = 0; c < 3; c++)
+            var used = new double[Classes];
+            for (int c = 0; c < Classes; c++)
             {
                 double now = _classes[c][dir].Measure().BytesPerSecond;
                 // Rises quickly and falls slowly, so short pauses of a game do not open the line for a download.
@@ -136,9 +154,12 @@ public sealed class BandwidthShaper
                 used[c] = _smooth[c, d];
             }
             double floor = link * 0.05;
-            _classes[(int)TrafficPriority.High][dir].Rate = link;
-            _classes[(int)TrafficPriority.Normal][dir].Rate = link <= 0 ? 0 : Math.Max(floor, link - used[2] * 1.1);
-            _classes[(int)TrafficPriority.Low][dir].Rate = link <= 0 ? 0 : Math.Max(floor, link - (used[2] + used[1]) * 1.1);
+            double above = 0;
+            for (int c = Classes - 1; c >= 0; c--)
+            {
+                _classes[c][dir].Rate = link <= 0 ? 0 : Math.Max(floor, link - above * 1.1);
+                above += used[c];
+            }
         }
     }
 
@@ -153,14 +174,15 @@ public sealed class BandwidthShaper
     public sealed class FlowShaper
     {
         readonly BandwidthShaper _owner;
-        readonly string? _exe;
+        readonly TrafficFlow _flow;
+        readonly Dictionary<Guid, Pair> _own = [];
         Path _path;
-        internal FlowShaper(BandwidthShaper owner, string? exe) { (_owner, _exe) = (owner, exe); _path = owner.Resolve(exe); }
+        internal FlowShaper(BandwidthShaper owner, in TrafficFlow flow) { (_owner, _flow) = (owner, flow); _path = owner.Resolve(flow, _own); }
 
         Path Current()
         {
             var p = Volatile.Read(ref _path);
-            if (p.Version != Volatile.Read(ref _owner._version)) Volatile.Write(ref _path, p = _owner.Resolve(_exe));
+            if (p.Version != Volatile.Read(ref _owner._version)) Volatile.Write(ref _path, p = _owner.Resolve(_flow, _own));
             return p;
         }
 

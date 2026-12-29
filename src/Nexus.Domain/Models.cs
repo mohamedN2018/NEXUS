@@ -22,6 +22,9 @@ public sealed record ConnectionInfo
     public DateTimeOffset LastSeen { get; init; }
     public long? BytesSent { get; init; }
     public long? BytesReceived { get; init; }
+    /// <summary>Speed in the last second. Only for connections that are open now.</summary>
+    public double? DownloadBps { get; init; }
+    public double? UploadBps { get; init; }
 }
 
 public sealed record AppTraffic

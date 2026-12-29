@@ -192,14 +192,14 @@
    ["The program is offline: start a tunnel mode under {Local VPN}, or remove it from the list.", "البرنامج بلا اتصال؟ شغّل أحد أوضاع النفق تحت {Local VPN}، أو احذفه من القائمة."]
   ],
   "Browser": [
-   ["Every request that your Chrome makes, with its kind, country and server.", "كل طلب يرسله Chrome، مع نوعه ودولته وخادمه."],
-   ["You see which other sites a page loads, for example ads and trackers, and where their servers are.", "ترى المواقع الأخرى التي تحمّلها الصفحة، مثل الإعلانات وأدوات التتبع، وأماكن خوادمها."],
-   ["A small extension of NEXUS inside Chrome reports the addresses to this window. HTTPS is not decrypted.", "إضافة صغيرة من NEXUS داخل Chrome تبلّغ هذه النافذة بالعناوين. ولا يُفك تشفير HTTPS."],
-   ["Only what you see here. Requests are not changed or blocked.", "ما تراه هنا فقط. لا تُغيَّر الطلبات ولا تُحظر."],
+   ["Every request that your Chrome makes, with its kind, country and server, and the ad blocker.", "كل طلب يرسله Chrome، مع نوعه ودولته وخادمه، ومانع الإعلانات."],
+   ["You see which other sites a page loads, for example ads and trackers, and where their servers are. The extension also removes ads, popups and trackers in Chrome.", "ترى المواقع الأخرى التي تحمّلها الصفحة، مثل الإعلانات وأدوات التتبع، وأماكن خوادمها. وتزيل الإضافة أيضًا الإعلانات والنوافذ المنبثقة والمتتبعات في Chrome."],
+   ["A small extension of NEXUS inside Chrome reports the addresses to this window and downloads public ad lists once a day. HTTPS is not decrypted.", "إضافة صغيرة من NEXUS داخل Chrome تبلّغ هذه النافذة بالعناوين، وتنزّل قوائم إعلانات عامة مرة كل يوم. ولا يُفك تشفير HTTPS."],
+   ["Chrome only. Requests to known ad and tracking addresses are stopped there, all others stay as they are.", "متصفح Chrome فقط. تُوقف فيه الطلبات إلى عناوين الإعلانات والتتبع المعروفة، ويبقى الباقي كما هو."],
    ["Chrome, and the extension that you add once.", "متصفح Chrome، والإضافة التي تركبها مرة واحدة."],
-   ["The list stays in the memory of this window and is forgotten when NEXUS closes. Everything after “?” in an address, passwords, cookies and page content are never read. Incognito windows are left out.", "تبقى القائمة في ذاكرة هذه النافذة وتُنسى عند إغلاق NEXUS. ولا يُقرأ أبدًا ما بعد «?» في العنوان ولا كلمات المرور ولا ملفات تعريف الارتباط ولا محتوى الصفحات. والنوافذ المتخفية مستثناة."],
+   ["The list stays in the memory of this window and is forgotten when NEXUS closes. Everything after “?” in an address, passwords and cookies are never read. To hide ads, the extension looks at the names of page parts inside Chrome and sends them nowhere. No blocker catches every ad, and a site can break: allow it with the icon beside the address. Incognito windows are left out.", "تبقى القائمة في ذاكرة هذه النافذة وتُنسى عند إغلاق NEXUS. ولا يُقرأ أبدًا ما بعد «?» في العنوان ولا كلمات المرور ولا ملفات تعريف الارتباط. ولإخفاء الإعلانات تنظر الإضافة إلى أسماء أجزاء الصفحة داخل Chrome ولا ترسلها لأي مكان. ولا يوجد مانع يمسك كل إعلان، وقد يتعطل موقع: اسمح له من الأيقونة بجانب شريط العنوان. والنوافذ المتخفية مستثناة."],
    ["Press {Turn on} and follow the steps for the extension.", "اضغط {Turn on} واتبع خطوات الإضافة."],
-   ["Press {Turn off}. You can then remove the extension in Chrome.", "اضغط {Turn off}. ويمكنك بعدها حذف الإضافة من Chrome."],
+   ["Press {Turn off}. It ends the list only. The ad blocker has its own switch behind the icon in Chrome, or remove the extension there.", "اضغط {Turn off}. يوقف هذا القائمة فقط. ولمانع الإعلانات مفتاح خاص خلف الأيقونة في Chrome، أو احذف الإضافة من هناك."],
    ["Reload any page in Chrome. Its requests appear here.", "أعد تحميل أي صفحة في Chrome. تظهر طلباتها هنا."],
    ["Nothing appears: check in chrome://extensions that the extension is on, then reload the page.", "لا يظهر شيء؟ تأكد في chrome://extensions أن الإضافة مفعّلة، ثم أعد تحميل الصفحة."]
   ],
@@ -310,6 +310,18 @@
    ["Remove the rule under {Firewall}, or the country under {Countries and addresses}.", "احذف القاعدة من {Firewall}، أو الدولة من {Countries and addresses}."],
    ["Open a website, wait a minute and press {Read again}.", "افتح موقعًا، وانتظر دقيقة، ثم اضغط {Read again}."],
    ["The table is empty: the history is off, or no program was online in this period.", "الجدول فارغ؟ السجل متوقف، أو لم يتصل أي برنامج في هذه الفترة."]
+  ],
+  "Activity": [
+   ["Every program and connection with its speed now, and its limits beside it.", "كل برنامج واتصال مع سرعته الآن، وحدوده بجانبه."],
+   ["You see what uses the line at this moment, and limit it in the same row: tick, type a speed, press Enter.", "ترى ما يستخدم الخط في هذه اللحظة، وتحدده في الصف نفسه: ضع العلامة، اكتب السرعة، واضغط Enter."],
+   ["The plus sign shows the connections of a program. A number in the row of a program limits the whole program; a number in the row of a connection limits this site for this program.", "علامة الزائد تعرض اتصالات البرنامج. الرقم في صف البرنامج يحدد البرنامج كله، والرقم في صف الاتصال يحدد هذا الموقع لهذا البرنامج."],
+   ["Only the programs and sites that you give a number or a priority.", "فقط البرامج والمواقع التي تعطيها رقمًا أو أولوية."],
+   ["Watching needs nothing. Limits need the limiter: {Turn the limiter on}.", "المشاهدة لا تحتاج شيئًا. والحدود تحتاج محدد السرعة: {Turn the limiter on}."],
+   ["Limits concern internet traffic over IPv4, not your local network. Turning the limiter on or off cuts open connections once. If NetLimiter or another limiter runs at the same time, both slow the traffic down, so use only one.", "الحدود تخص الإنترنت عبر IPv4، لا شبكتك المحلية. تشغيل المحدد أو إيقافه يقطع الاتصالات المفتوحة مرة واحدة. وإذا عمل NetLimiter أو محدد آخر في الوقت نفسه فسيبطئ الاثنان البيانات، فاستخدم واحدًا فقط."],
+   ["Type a speed under {Download limit} or {Upload limit}, then press {Turn the limiter on}.", "اكتب سرعة تحت {Download limit} أو {Upload limit}، ثم اضغط {Turn the limiter on}."],
+   ["Remove the tick: the number stays for the next time. Or press {Turn the limiter off} for all limits.", "أزل العلامة: يبقى الرقم للمرة القادمة. أو اضغط {Turn the limiter off} لكل الحدود."],
+   ["The speed in the row stays at or below your number, and the orange sign shows that packets wait.", "تبقى السرعة في الصف عند رقمك أو أقل، وتوضح العلامة البرتقالية أن الحزم تنتظر."],
+   ["A limit has no effect: check that the limiter is on and that the connection is not in your local network. {More rules…} opens the full form.", "الحد بلا أثر؟ تأكد أن المحدد يعمل وأن الاتصال ليس في شبكتك المحلية. و{More rules…} يفتح النموذج الكامل."]
   ],
   "Situation": [
    ["Settings that change together, for home, public places, games and work.", "إعدادات تتغير معًا، للبيت والأماكن العامة والألعاب والعمل."],

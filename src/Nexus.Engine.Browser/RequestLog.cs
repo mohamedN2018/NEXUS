@@ -41,10 +41,13 @@ public sealed record SiteSummary(string Site, SiteCategory Category, int Request
 /// <param name="Country">Two-letter code; null when unknown.</param>
 public sealed record CountryCount(string? Country, int Requests);
 
+/// <summary>What the ad blocker in the browser says about itself. It names no sites.</summary>
+public sealed record AdBlockerReport(bool On, int Rules, int Domains, long Blocked, double Updated, int Allowed, bool Busy, string? Error, string? Version);
+
 /// <summary>The latest requests, kept in memory only. Closing NEXUS or turning the feature off forgets them.</summary>
 public sealed class RequestLog(TimeProvider time, int capacity = 20_000)
 {
-    sealed record Batch([property: JsonPropertyName("items")] List<Item?>? Items);
+    sealed record Batch([property: JsonPropertyName("items")] List<Item?>? Items, [property: JsonPropertyName("ads")] AdBlockerReport? Ads = null);
     /// <summary>Short names because a busy page sends hundreds of these.</summary>
     sealed record Item(double T, string? P, string? U, bool Q, string? M, string? K, string? I, bool C, int? S, string? E, double? D);
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { MaxDepth = 8 };
@@ -52,6 +55,10 @@ public sealed class RequestLog(TimeProvider time, int capacity = 20_000)
     readonly object _gate = new();
     readonly Queue<BrowserRequest> _items = new();
     long _next;
+    volatile AdBlockerReport? _ads;
+
+    /// <summary>Null until the extension reported. Extensions before the ad blocker never do.</summary>
+    public AdBlockerReport? Ads => _ads;
 
     /// <summary>Grows with every change, so that readers can skip work.</summary>
     public long Version { get { lock (_gate) return _next; } }
@@ -60,7 +67,8 @@ public sealed class RequestLog(TimeProvider time, int capacity = 20_000)
     /// <summary>Takes one message of the browser extension. Entries that make no sense are skipped.</summary>
     public int Add(ReadOnlySpan<byte> json)
     {
-        if (JsonSerializer.Deserialize<Batch>(json, Json) is not { Items: { } items }) return 0;
+        if (JsonSerializer.Deserialize<Batch>(json, Json) is not { Items: { } items } batch) return 0;
+        if (batch.Ads is { } a) _ads = a with { Error = a.Error is { Length: > 0 } e ? e[..Math.Min(e.Length, 200)] : null };
         var now = time.GetUtcNow();
         var add = new List<BrowserRequest>(items.Count);
         foreach (var i in items.Take(5000)) if (i is not null && Convert(i, now) is { } r) add.Add(r);
@@ -120,4 +128,5 @@ public sealed class RequestLog(TimeProvider time, int capacity = 20_000)
         [.. items.Where(r => r.Geo is { Local: false }).GroupBy(r => r.Country).Select(g => new CountryCount(g.Key, g.Count())).OrderByDescending(c => c.Requests).ThenBy(c => c.Country, StringComparer.Ordinal)];
 
     public void Clear() { lock (_gate) { _items.Clear(); _next++; } }
+    public void ForgetAds() => _ads = null;
 }

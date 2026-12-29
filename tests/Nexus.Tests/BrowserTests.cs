@@ -97,6 +97,18 @@ public class RequestLogTests
     }
 
     [Fact]
+    public void Reads_what_the_ad_blocker_reports()
+    {
+        var l = Log();
+        l.Add(Batch());
+        Assert.Null(l.Ads); // An extension without the blocker.
+        l.Add(JsonSerializer.SerializeToUtf8Bytes(new { items = Array.Empty<object>(), ads = new { on = true, rules = 14080, domains = 359212, blocked = 7, updated = 1.8e12, allowed = 1, busy = false, error = "", version = "1.0.0" } }));
+        Assert.True(l.Ads is { On: true, Rules: 14080, Blocked: 7, Error: null });
+        l.ForgetAds();
+        Assert.Null(l.Ads);
+    }
+
+    [Fact]
     public void Never_keeps_secrets_from_the_address()
     {
         var l = Log();
@@ -223,6 +235,7 @@ public class BrowserBridgeTests
         var hash = System.Security.Cryptography.SHA256.HashData(Convert.FromBase64String(d.RootElement.GetProperty("key").GetString()!));
         Assert.Equal(BrowserProtocol.ExtensionId, string.Concat(hash.Take(16).SelectMany(b => new[] { (char)('a' + (b >> 4)), (char)('a' + (b & 15)) })));
         Assert.Equal("not_allowed", d.RootElement.GetProperty("incognito").GetString());
-        Assert.Equal(["webRequest", "nativeMessaging"], d.RootElement.GetProperty("permissions").EnumerateArray().Select(x => x.GetString()));
+        // Every permission is explained in docs/BROWSER_EXTENSION.md and PRIVACY.md. A new one needs its reason there first.
+        Assert.Equal(["webRequest", "nativeMessaging", "declarativeNetRequest", "scripting", "storage", "unlimitedStorage", "webNavigation", "alarms", "tabs"], d.RootElement.GetProperty("permissions").EnumerateArray().Select(x => x.GetString()));
     }
 }

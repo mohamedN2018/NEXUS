@@ -168,6 +168,17 @@
             <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="{l:T 'The lists have no effect yet. They work through Private DNS, which is off.'}"/>
           </DockPanel>
         </Border>
+        <Border DockPanel.Dock="Top" Style="{StaticResource Card}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="{l:T 'Set up'}" Command="{Binding OpenRequestsCommand}" VerticalAlignment="Top" Margin="12,0,0,0"/>
+            <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="18" VerticalAlignment="Top" Margin="0,2,14,0" Text="{Binding Ads.State, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Ads.State, Converter={StaticResource F}, ConverterParameter=status}"/>
+            <StackPanel>
+              <TextBlock Style="{StaticResource Head}" Margin="0,0,0,2" Text="{l:T 'Ad blocker in Chrome'}"/>
+              <TextBlock Style="{StaticResource Note}" Margin="0" Text="{Binding Ads.Text}"/>
+              <TextBlock Style="{StaticResource Note}" Margin="0,2,0,0" Text="{l:T 'It removes banners, popups and ads before videos inside the page. Ads that a site builds into its own content can still appear, and other browsers are only covered by the lists below.'}"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
         <Border Style="{StaticResource Card}">
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'How much should be blocked?'}"/>
