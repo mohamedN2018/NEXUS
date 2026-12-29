@@ -164,6 +164,9 @@ public class MonitoringTests
 public class FirewallTests
 {
     [Fact]
+    public void Every_group_of_filters_has_its_place_in_windows() => Assert.Equal(Enum.GetValues<Nexus.Engine.Firewall.FilterGroup>().Order(), Nexus.Engine.Firewall.Wfp.Sublayers.Keys.Order());
+
+    [Fact]
     public void A_change_is_asked_for_again_only_when_windows_was_busy()
     {
         int calls = 0;

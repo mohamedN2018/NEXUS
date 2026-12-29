@@ -211,6 +211,61 @@ await Test("countries and dangerous addresses", async s =>
     Check(CurlOk(Ip1), "nothing is blocked when the service is killed");
 });
 
+await Test("modes and settings file", async s =>
+{
+    async Task<DashboardSnapshot> Snap() => await s.Get<DashboardSnapshot>("snapshot");
+    // A real connection from outside: the small Linux of WSL is another computer for Windows. Answers to a search in the own
+    // network would prove nothing, because Windows counts them as part of the connection that this PC opened.
+    var wsl = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.Name.Contains("WSL"))?.GetIPProperties().UnicastAddresses.FirstOrDefault(a => a.Address.AddressFamily == AddressFamily.InterNetwork)?.Address;
+    bool FromOutside() => wsl is not null && Svc.Run(Path.Combine(Environment.SystemDirectory, "wsl.exe"), "--", "nc", "-z", "-w", "2", wsl.ToString(), "135").Code == 0;
+    bool outside = FromOutside();
+    await s.Do("firewall.allow", new AllowRequest(self, true));
+    var status = await s.Get<SituationStatus>("situations");
+    var mine = new Situation { Name = "Test", Policy = FirewallPolicy.Ask, Privacy = PrivacyLevel.Basic, BlockIncoming = true, Quiet = true };
+    await s.Do("situations.save", status.Settings with { Modes = [.. status.Settings.Modes, mine] });
+    Check((await Snap()).Situation is null, "a mode that nobody chose does nothing");
+    await s.Do("situations.set", new SituationRequest(mine.Id), 90);
+    Check(await Snap() is { Policy: FirewallPolicy.Ask, Privacy: PrivacyLevel.Basic, Situation: { Quiet: true, Reason: SituationReason.Manual, Error: null } }, "a chosen mode is in force");
+    if (outside) Check(!FromOutside(), "other devices do not reach this PC"); else Say("    NOT TESTED: no second system can connect to this PC here, so the block of incoming connections is not proven");
+    Check(await Reach("1.1.1.1", 443) && (await Dns.GetHostAddressesAsync("example.org")).Length > 0, "this PC still reaches the internet");
+    s.Kill();
+    Check(await Reach("1.1.1.1", 443), "a killed service leaves nothing behind");
+    if (outside) Check(FromOutside(), "and no closed door");
+    await s.StartAsync();
+    await Eventually(async () => await Snap() is { Situation.Reason: SituationReason.Manual, Policy: FirewallPolicy.Ask }, "the mode is back after a crash", 20);
+    if (outside) await Eventually(() => Task.FromResult(!FromOutside()), "with its block of incoming connections", 20);
+    await s.Do("situations.set", new SituationRequest(null), 90);
+    Check(await Snap() is { Policy: FirewallPolicy.AllowByDefault, Privacy: PrivacyLevel.Off, Situation: null }, "after the mode the own settings are back");
+    if (outside) Check(FromOutside(), "and other devices reach this PC again");
+
+    status = await s.Get<SituationStatus>("situations");
+    if (status.Networks.Count > 0)
+    {
+        await s.Do("situations.save", status.Settings with { Automatic = true, Modes = [.. status.Settings.Modes.Select(m => m.Id == mine.Id ? m with { Networks = [status.Networks[0].Name], Policy = null, Privacy = null } : m with { OnPublicNetworks = false })] }, 90);
+        await Eventually(async () => (await Snap()).Situation is { Reason: SituationReason.Network }, "a mode starts by the name of the network", 20);
+        await s.Do("situations.save", status.Settings with { Automatic = false }, 90);
+    }
+
+    Check(CurlOk(Ip1), "a program goes online");
+    await Eventually(async () => { Curl(Ip2); return (await s.Get<List<Talk>>("talks", new TalkRequest(curl, 24))).Any(t => t.Address is "1.1.1.1" or "1.0.0.1"); }, "and is listed with its destination", 60);
+
+    var rule = new FirewallRule { Name = "From the file", ApplicationPath = curl, RemoteCidr = "1.0.0.1/32" };
+    await s.Do("rule.save", rule);
+    await s.Do("addresses.save", new AddressSettings { Rules = [new(Guid.NewGuid(), curl, ["RU"])] });
+    var file = await s.Get<string>("settings.export");
+    await s.Do("rule.delete", new IdRequest((await s.Get<List<FirewallRule>>("rules")).Single(r => r.Name == rule.Name).Id));
+    await s.Do("addresses.save", new AddressSettings());
+    Check(CurlOk(Ip2), "without the rule the address is open");
+    var look = await s.Get<ImportReport>("settings.import", new ImportRequest(file, false));
+    Check(look.Parts.Any(p => p is { Name: "Firewall rules", Count: 1 }) && (await s.Get<List<FirewallRule>>("rules")).Count == 0, "looking into a file changes nothing");
+    var report = await s.Get<ImportReport>("settings.import", new ImportRequest(file, true), 90);
+    Say($"    {string.Join(", ", report.Parts.Select(p => $"{p.Name} {p.Count}"))}; failed: {string.Join("; ", report.Failed)}");
+    Check(report.Failed.Count == 0 && Curl(Ip2).Code != 0 && (await s.Get<AddressStatus>("addresses")).Settings.Rules.Count == 1, "the file brings the rule and the country back");
+    foreach (var bad in new[] { "", "[]", "{}", "not json", """{"nexusSettings":99}""" })
+        try { await s.Do("settings.import", new ImportRequest(bad, true)); Check(false, "a wrong file is refused: " + bad); } catch (NexusException) { }
+    Say("    ok   wrong files are refused");
+});
+
 await Test("private dns", async s =>
 {
     await s.Do("mode.set", new SetModeRequest(PrivacyMode.PrivateDns), 60);
@@ -587,7 +642,7 @@ await Test("security", async s =>
 
     // Lists: a real download, a real query through Windows, and an exception.
     await s.Do("security.lists", new BlocklistSettings { Lists = ["ads", "threats"] });
-    await Eventually(async () => (x = await Now()).Lists.All(l => l.Entries > 50_000), "both public lists are downloaded", 60);
+    await Eventually(async () => (x = await Now()).Lists.Count(l => l.Entries > 50_000) == 2, "both public lists are downloaded", 60);
     await s.Do("mode.set", new SetModeRequest(PrivacyMode.PrivateDns), 60);
     async Task<bool> Resolves(string h) { Svc.Run(Path.Combine(Environment.SystemDirectory, "ipconfig.exe"), "/flushdns"); try { return (await Dns.GetHostAddressesAsync(h)).Length > 0; } catch (SocketException) { return false; } }
     Check(!await Resolves("www.criteo.com") && await Resolves("example.com"), "a listed site is not answered, others are");

@@ -17,7 +17,7 @@ sealed unsafe partial class Wfp : IDisposable
 {
     // New identifiers on every start: fixed ones would collide with another running copy, such as a test next to the installed service.
     static readonly Guid Provider = Guid.NewGuid();
-    static readonly Dictionary<FilterGroup, (Guid Key, ushort Weight, string Name)> Sublayers = new()
+    internal static readonly Dictionary<FilterGroup, (Guid Key, ushort Weight, string Name)> Sublayers = new()
     {
         [FilterGroup.Lock] = (Guid.NewGuid(), 0xF800, "NEXUS Internet Lock"),
         [FilterGroup.KillSwitch] = (Guid.NewGuid(), 0xF000, "NEXUS Kill Switch"),
@@ -27,6 +27,7 @@ sealed unsafe partial class Wfp : IDisposable
         [FilterGroup.Quota] = (Guid.NewGuid(), 0xD800, "NEXUS Data Allowance"),
         [FilterGroup.AppIpv6Block] = (Guid.NewGuid(), 0xD400, "NEXUS Speed Limits"),
         [FilterGroup.Addresses] = (Guid.NewGuid(), 0xD200, "NEXUS Countries and Dangerous Addresses"),
+        [FilterGroup.Incoming] = (Guid.NewGuid(), 0xD100, "NEXUS Incoming Connections"),
         [FilterGroup.Rules] = (Guid.NewGuid(), 0xD000, "NEXUS Firewall Rules"),
     };
     static readonly Dictionary<FilterLayer, Guid> Layers = new()
