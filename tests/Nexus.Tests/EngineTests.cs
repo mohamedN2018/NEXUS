@@ -264,6 +264,32 @@ public class FirewallTests
     }
 }
 
+public class TraceTests
+{
+    [Fact]
+    public void Only_traces_of_copies_that_are_gone_end()
+    {
+        string n = EtwNetworkTrace.DefaultSession;
+        var pipes = new[] { "dev", IpcProtocol.PipeName };
+        Assert.Equal([n + "-old", n + "-test-1"], EtwNetworkTrace.LeftBehind([n, n + "-old", n + "-dev", "NT Kernel Logger", n + "-test-1", n + "-mine", "NEXUS-Network-Tracer"], n + "-mine", pipes.Contains));
+        Assert.Equal([n], EtwNetworkTrace.LeftBehind([n], n + "-mine", p => p == "dev"));
+    }
+
+    [Fact]
+    public void A_trace_that_hears_nothing_is_started_again_and_then_reported()
+    {
+        var d = new MonitoringEngine.DeafCheck();
+        var at = DateTimeOffset.UnixEpoch.AddYears(50);
+        List<string> Run(int seconds, long bytes, bool heard) { var l = new List<string>(); for (int i = 0; i < seconds; i++) { at = at.AddSeconds(1); if (d.Look(at, bytes, heard) is var v and not MonitoringEngine.DeafCheck.Verdict.Fine) l.Add(v.ToString()); } return l; }
+        Assert.Empty(Run(60, 1_000_000, true));
+        Assert.Empty(Run(600, 100, false)); // A quiet line proves nothing.
+        d = new(); Assert.Equal(["Restart", "GiveUp"], Run(40, 1_000_000, false));
+        Assert.Equal(["Restart"], Run(320, 1_000_000, false)); // Later only now and then.
+        Assert.Empty(Run(1, 1_000_000, true));
+        Assert.Equal(["Restart"], Run(14, 1_000_000, false));
+    }
+}
+
 public class VpnTests
 {
     [Fact]

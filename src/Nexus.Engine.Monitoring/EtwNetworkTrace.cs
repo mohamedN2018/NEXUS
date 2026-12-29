@@ -174,6 +174,43 @@ public sealed unsafe partial class EtwNetworkTrace : IDisposable
     /// <summary>A killed service leaves its trace session running in Windows. Start, --restore and uninstall end it.</summary>
     public static void StopSession(string session = DefaultSession) { var p = Properties(); fixed (byte* b = p) ControlTrace(0, session, b, 1); }
 
+    /// <summary>
+    /// Ends traces of NEXUS copies that are gone. Windows gives a provider to eight sessions at most, and a ninth one starts without
+    /// an error but never hears anything. A copy that runs has its pipe.
+    /// </summary>
+    public static IReadOnlyList<string> StopLeftBehind(string own)
+    {
+        var pipes = Directory.GetFiles(@"\\.\pipe\").Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var old = LeftBehind(Sessions(), own, p => pipes.Contains(p));
+        foreach (var name in old) StopSession(name);
+        return old;
+    }
+
+    public static IReadOnlyList<string> LeftBehind(IEnumerable<string> sessions, string own, Func<string, bool> pipeExists) => [.. sessions.Where(n =>
+        n != own && (n == DefaultSession ? !pipeExists(IpcProtocol.PipeName) : n.StartsWith(DefaultSession + "-", StringComparison.Ordinal) && !pipeExists(n[(DefaultSession.Length + 1)..])))];
+
+    static List<string> Sessions()
+    {
+        const int Most = 64, Header = 120, Names = 2048; // Windows runs at most 64 sessions.
+        var names = new List<string>();
+        var block = (byte*)NativeMemory.AllocZeroed(Most, Header + Names);
+        try
+        {
+            var each = stackalloc byte*[Most];
+            for (int i = 0; i < Most; i++)
+            {
+                var p = each[i] = block + i * (Header + Names);
+                *(int*)p = Header + Names;
+                *(int*)(p + 112) = Header + Names / 2; // LogFileNameOffset
+                *(int*)(p + 116) = Header;             // LoggerNameOffset
+            }
+            if (QueryAllTraces(each, Most, out uint n) is not (0 or 234)) return names; // 234: there are more than fit.
+            for (int i = 0; i < Math.Min(n, Most); i++) names.Add(new string((char*)(each[i] + *(int*)(each[i] + 116))));
+        }
+        finally { NativeMemory.Free(block); }
+        return names;
+    }
+
     static void Check(uint rc, string what) { if (rc != 0) throw new Win32Exception((int)rc, $"{what} failed: {new Win32Exception((int)rc).Message}"); }
 
     public void Dispose()
@@ -188,6 +225,7 @@ public sealed unsafe partial class EtwNetworkTrace : IDisposable
     [UnmanagedFunctionPointer(CallingConvention.Winapi)] delegate void EventRecordCallback(byte* record);
     [LibraryImport("advapi32.dll", EntryPoint = "StartTraceW", StringMarshalling = StringMarshalling.Utf16)] private static partial uint StartTrace(out ulong handle, string name, byte* props);
     [LibraryImport("advapi32.dll", EntryPoint = "ControlTraceW", StringMarshalling = StringMarshalling.Utf16)] private static partial uint ControlTrace(ulong handle, string name, byte* props, uint code);
+    [LibraryImport("advapi32.dll", EntryPoint = "QueryAllTracesW")] private static partial uint QueryAllTraces(byte** all, uint count, out uint found);
     [LibraryImport("advapi32.dll")] private static partial uint EnableTraceEx2(ulong handle, in Guid provider, uint control, byte level, ulong any, ulong all, uint timeout, nint parameters);
     [LibraryImport("advapi32.dll", EntryPoint = "OpenTraceW", SetLastError = true)] private static partial ulong OpenTrace(byte* logfile);
     [LibraryImport("advapi32.dll")] private static partial uint ProcessTrace(ulong* handles, uint count, nint start, nint end);

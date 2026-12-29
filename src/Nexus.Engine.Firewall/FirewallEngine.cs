@@ -28,8 +28,15 @@ public sealed class FirewallEngine(string serviceExe, TimeProvider time, ILogger
         }
     }
 
+    /// <summary>Windows can be too busy for a moment, for example right after its own start. The protection must not stay off because of that.</summary>
     public bool Start()
     {
+        for (int i = 1; ; i++) { if (TryStart(out bool busy) || !busy || i == 5) return _wfp is not null; Thread.Sleep(2000); }
+    }
+
+    bool TryStart(out bool busy)
+    {
+        busy = false;
         lock (_gate)
         {
             try
@@ -44,6 +51,7 @@ public sealed class FirewallEngine(string serviceExe, TimeProvider time, ILogger
             {
                 _wfp?.Dispose();
                 _wfp = null;
+                busy = e.NativeErrorCode == Wfp.Busy;
                 _error = e.NativeErrorCode == 5 ? "The firewall needs the NEXUS service to run with administrator rights." : e.Message;
                 log.LogWarning("WFP unavailable: {Reason}", e.Message);
                 return false;

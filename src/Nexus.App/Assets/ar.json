@@ -1083,6 +1083,7 @@
   "Only an installed NEXUS can update itself. Download the new version from its page.": "النسخة المثبّتة فقط تستطيع تحديث نفسها. نزّل الإصدار الجديد من صفحته.",
   "The setup program did not start. Download the new version from its page.": "لم يبدأ برنامج التثبيت. نزّل الإصدار الجديد من صفحته.",
   "The new version could not be downloaded. Try again later.": "تعذّر تنزيل الإصدار الجديد. حاول لاحقًا.",
+  "Windows does not report the traffic of programs at the moment. Another monitoring program may use all its places. Restarting Windows helps.": "لا يبلّغ Windows عن استهلاك البرامج الآن. ربما يشغل برنامج مراقبة آخر كل أماكنه. إعادة تشغيل Windows تفيد.",
   "NEXUS was updated": "تم تحديث NEXUS",
   "NEXUS could not be updated": "تعذّر تحديث NEXUS",
   "Installed now: {0}. New: {1}.": "المثبّت الآن: {0}. الجديد: {1}."

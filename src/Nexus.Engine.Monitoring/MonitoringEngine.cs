@@ -56,7 +56,7 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
     long _segments, _retransmits, _lastSegments, _lastRetransmits;
 
     public string TraceSession { get; init; } = EtwNetworkTrace.DefaultSession;
-    public bool HasEtw => _trace is not null;
+    public bool HasEtw => _trace is not null && !_silent;
     public string? EtwError { get; private set; }
     public double DownloadBps { get; private set; }
     public double UploadBps { get; private set; }
@@ -72,6 +72,13 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
     public void Start(IEnumerable<KnownApp> known)
     {
         foreach (var k in known) _known.Add(k.Key);
+        StartTrace();
+    }
+
+    void StartTrace()
+    {
+        try { if (EtwNetworkTrace.StopLeftBehind(TraceSession) is { Count: > 0 } old) log.LogInformation("Ended {Count} traces that were left behind", old.Count); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { log.LogInformation("Old traces were not looked for: {Reason}", e.Message); }
         var trace = new EtwNetworkTrace(OnFlow, OnDns, TraceSession, OnProcessStart);
         try { trace.Start(); _trace = trace; EtwError = null; }
         catch (System.ComponentModel.Win32Exception ex)
@@ -80,6 +87,56 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
             log.LogWarning("ETW unavailable: {Reason}", ex.Message);
         }
     }
+
+    /// <summary>
+    /// A trace can be deaf without any error. Traffic on the adapters while not one event arrives shows it. It is then started again,
+    /// and if that does not help, the figures are missing instead of wrong.
+    /// </summary>
+    public sealed class DeafCheck
+    {
+        const long Enough = 300_000;
+        static readonly TimeSpan Patience = TimeSpan.FromSeconds(12), Pause = TimeSpan.FromMinutes(5);
+        DateTimeOffset _since;
+        long _bytes;
+        int _tries;
+
+        public enum Verdict { Fine, Restart, GiveUp }
+
+        public Verdict Look(DateTimeOffset now, long bytes, bool heard)
+        {
+            if (heard) { (_since, _bytes, _tries) = (now, 0, 0); return Verdict.Fine; }
+            if (_since == default) _since = now;
+            _bytes += bytes;
+            if (_bytes < Enough || now - _since < (_tries < 2 ? Patience : Pause)) return Verdict.Fine;
+            (_since, _bytes) = (now, 0);
+            return ++_tries == 2 ? Verdict.GiveUp : Verdict.Restart;
+        }
+    }
+
+    readonly DeafCheck _deaf = new();
+    bool _heard, _silent;
+    long _moved;
+
+    void CheckTrace(DateTimeOffset now)
+    {
+        if (_trace is not { } trace) return;
+        DeafCheck.Verdict v;
+        lock (_gate)
+        {
+            v = _deaf.Look(now, _moved, _heard);
+            if (_heard && _silent) { _silent = false; EtwError = null; }
+            (_moved, _heard) = (0, false);
+            if (v == DeafCheck.Verdict.GiveUp) { _silent = true; EtwError = Deaf; }
+        }
+        if (v == DeafCheck.Verdict.Fine) return;
+        log.LogWarning("Windows reports no traffic of programs. The trace starts again.");
+        trace.Dispose(); // Not under the lock: it waits for the thread that delivers events.
+        _trace = null;
+        string? error = EtwError;
+        StartTrace();
+        if (_silent && _trace is not null) EtwError = error;
+    }
+    public const string Deaf = "Windows does not report the traffic of programs at the moment. Another monitoring program may use all its places. Restarting Windows helps.";
 
     /// <summary>Events arrive up to a second late. A program that has already ended by then can only be named from its start.</summary>
     public void OnProcessStart(ProcessStartEvent e) => _processes.Started(e.Pid, e.Path);
@@ -93,6 +150,7 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
             if (_localAddresses.Contains(k.Remote) && !_localAddresses.Contains(k.Local))
                 k = k with { Local = k.Remote, LocalPort = k.RemotePort, Remote = k.Local, RemotePort = k.LocalPort };
             var now = time.GetUtcNow();
+            _heard = true;
             if (e.Kind == FlowEventKind.Retransmitted) { _retransmits++; return; }
             if (!_flows.TryGetValue(k, out var f))
             {
@@ -197,6 +255,7 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
             UpdateInterfaces(now);
             Merge(tcp, udp, now);
         }
+        CheckTrace(time.GetUtcNow());
     }
 
     void UpdateInterfaces(DateTimeOffset now)
@@ -221,6 +280,7 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
                 if (i.OutOctets >= lastOut) up += i.OutOctets - lastOut;
                 _interfaces[index] = (i.InOctets, i.OutOctets);
             }
+        _moved += (long)(down + up);
         double seconds = (now - _lastTick).TotalSeconds;
         if (_lastTick != default && seconds > 0.05)
         {
