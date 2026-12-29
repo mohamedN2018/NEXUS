@@ -1,5 +1,19 @@
 # NEXUS user guide
 
+## Install, update, remove
+
+Run `NEXUS-Setup.exe` and approve the administrator prompt. Setup installs the app and one Windows service, also named NEXUS. SmartScreen warns because the files are not signed yet: compare the SHA-256 with the one on the download page, then choose **More info → Run anyway**.
+
+| Option in setup | Meaning |
+|---|---|
+| Desktop shortcut | Adds an icon to the desktop |
+| Start NEXUS with Windows | Opens the app in the tray when you sign in. The service always starts with Windows. |
+| Allow network drivers | Only needed for tunnels, routing rules and speed limits. You can also decide later. |
+
+To update, run the newer `NEXUS-Setup.exe`. Settings are kept. To remove NEXUS, use **Settings → Apps** in Windows. This restores your network settings, and asks whether to delete your data too.
+
+Closing the window keeps NEXUS in the tray, so that alerts and questions still arrive. Choose **Exit** in the tray menu to close the app. Monitoring and rules continue in the service.
+
 ## Without installation
 
 Unpack `NEXUS-Portable.zip` anywhere on your PC and open `NEXUS.exe`. Do not open it inside the zip file. Windows asks for administrator rights once each time you start NEXUS, and not again for single changes.
@@ -11,33 +25,48 @@ Unpack `NEXUS-Portable.zip` anywhere on your PC and open `NEXUS.exe`. Do not ope
 - **Remove:** choose Exit, then delete the folder. What may remain: language and theme in `%LOCALAPPDATA%\NEXUS`, the link to Chrome if you turned it on, and the signed network drivers if you used a tunnel or a speed limit.
 - Keep the folder where only you can write. Whoever can replace its files can run them with your administrator rights.
 
-## Install, update, remove
-
-Run `NEXUS.exe` and approve the administrator prompt. Setup installs the app and one Windows service, also named NEXUS.
-
-| Option in setup | Meaning |
-|---|---|
-| Desktop shortcut | Adds an icon to the desktop |
-| Start NEXUS with Windows | Opens the app in the tray when you sign in. The service always starts with Windows. |
-| Allow network drivers | Only needed for tunnels and routing rules. You can also decide later. |
-
-To update, run the newer `NEXUS.exe`. Settings are kept. To remove NEXUS, use **Settings → Apps** in Windows. This restores your network settings, and asks whether to delete your data too.
-
-Closing the window keeps NEXUS in the tray, so that alerts still arrive. Choose **Exit** in the tray menu to close the app. Monitoring and rules continue in the service.
-
 ## Find your way
 
-- **At the first start** six short steps show what NEXUS found on this PC. They change nothing without your click. You find them again under **Settings → First steps**.
-- **Overview** answers three questions: does the internet work, how am I protected, is there a security problem.
+| Section | What is there |
+|---|---|
+| Home | State of the connection, four switches, live chart |
+| Programs | Applications, firewall, who talks to whom, live connections, VPN-only |
+| Privacy | Blocklists, privacy report, Chrome requests, DNS, VPN |
+| Protection | Security status and alerts, countries and addresses, network exposure, devices |
+| Speed | Speed limits, games, Route Lab, recommendations |
+| Usage | Data usage and allowances, history |
+| Tools | Website checks and repair |
+| Settings | All settings, and modes |
+
+- **At the first start** three short steps show what NEXUS found on this PC. They turn nothing on by themselves. You find them again under **Settings → First steps**.
 - **Ctrl+K** finds every page and setting, in English and Arabic.
 - **F1** explains the open page: what it does, what it needs, its risks, and how to turn it off again.
-- Before a change that cuts connections or blocks something, NEXUS shows what will happen and how you undo it. Nothing changes until you agree.
-- In **Settings** each entry shows its meaning, its effect and its standard value. **Expert** under **Show** adds the settings that most people never need.
+- Before a change that cuts connections or blocks something, NEXUS shows what will happen and how you undo it.
 - If something fails, the message says whether your internet and your protection still work. **Copy details** copies the states without addresses, sites or names, so that you can ask somebody for help.
+
+## The four switches on Home
+
+| Switch | What happens |
+|---|---|
+| Ask before a program goes online | See [below](#ask-before-a-program-goes-online) |
+| Block ads and trackers | Turns on Private DNS and the lists of the level **Balanced** |
+| Block dangerous networks | Blocks addresses from a public list of criminal networks. The list is downloaded once a day |
+| Lock the internet | No program reaches the internet, for as long as you choose. Your local network keeps working. The menu of the icon next to the clock has it too |
+
+All four are off at first.
+
+## Ask before a program goes online
+
+Programs that NEXUS has seen online before are allowed when you turn this on, and parts of Windows always are. For any other program a small window shows its name, its publisher, and where it wants to go. Choose **Allow** or **Block**, and whether your answer counts always, for an hour, or until the program ends.
+
+- The first attempt of the program fails while NEXUS asks. Most programs try again by themselves. If not, start the program again.
+- While you play or use a program in full screen, the window waits. Open questions are under **Programs → Firewall**.
+- An updated program is allowed again if its signed publisher is the same. If a file changed in any other way, NEXUS asks again.
+- No answer means no connection.
 
 ## Privacy modes
 
-Choose a mode under **Privacy & VPN → Local VPN**.
+Choose a mode under **Privacy → DNS Protection** or **Privacy → Local VPN**.
 
 | Mode | What changes | What you need |
 |---|---|---|
@@ -46,11 +75,11 @@ Choose a mode under **Privacy & VPN → Local VPN**.
 | Tunnel | All traffic goes through your server. The kill switch is optional. | WireGuard file or proxy |
 | Maximum Privacy | Tunnel, kill switch, and unencrypted DNS is blocked for all programs | WireGuard file or proxy |
 
-**Who can see what** on the same page shows what your router, internet provider, DNS provider, tunnel operator and the website still see in each mode.
+**Who can see what** on the Local VPN page shows what your router, internet provider, DNS provider, tunnel operator and the website still see in each mode.
 
 ### Add a tunnel
 
-1. Open **Local VPN** and choose **Import WireGuard file**, or fill in **Add a SOCKS5 or HTTPS proxy**.
+1. Open **Privacy → Local VPN** and choose **Import WireGuard file**, or fill in **Add a SOCKS5 or HTTPS proxy**.
 2. Select the profile and choose **Test**.
 3. Choose **Use this mode** under Tunnel.
 
@@ -60,23 +89,9 @@ Files with script commands such as `PostUp` are refused, because they would run 
 
 It blocks everything outside the tunnel, also while NEXUS reconnects. If the NEXUS service itself stops, Windows removes the block within seconds. This keeps you from being locked out, but it also means that traffic can then use the normal connection.
 
-### Your own gateway
-
-For a server that runs the NEXUS control panel ([how to set it up](SERVER_DEPLOYMENT.md)).
-
-1. Open **Gateway Management**, enter the address of the panel and the code you were given, and choose **Register**.
-2. Wait until somebody approves this PC in the panel. NEXUS notices by itself.
-3. Choose **Open Local VPN**, select the profile of the gateway, and choose **Use this mode** under Tunnel.
-
-The panel sets speed limits and the data allowance. It learns the name of this PC and how much data it moves, never which sites or programs you use. If the panel cannot be reached, everything stays as it is.
-
-**New key for this PC** replaces the key, for example after a doubt about its safety. **Leave the panel** removes the PC there and deletes its keys here.
-
-If you manage the panel, create an access token there under **App tokens** and enter it under **Manage a panel from here**. **Device Manager → VPN Devices** then lists all devices.
-
 ## A website does not open
 
-1. Open **Diagnostics & Tools → Smart Connectivity**, enter the address and choose **Fix Connection**.
+1. Open **Tools → Smart Connectivity**, enter the address and choose **Fix Connection**.
 2. Read the result. NEXUS says which step failed and what it tried.
 
 | Cause shown | What helps |
@@ -91,17 +106,17 @@ NEXUS checks every change and undoes it if it does not help. Active changes are 
 
 ## Firewall
 
-Everything here is under **Application Control**.
+Everything here is under **Programs**.
 
 - **Applications → Block** stops one program. **Pause** blocks it for a while.
 - **Firewall → New rule** combines program, address, port and protocol. Fill in minutes for a temporary rule, or two times for a daily one.
 - A domain rule stands alone. It works through NEXUS DNS, so it needs Private DNS or a tunnel mode.
-- **Switch policy** changes to allowlist mode, where only listed programs can connect.
+- **Policy** decides about programs without a rule: allow everything, ask, or only programs on the list.
 - **VPN-only** lists programs that may connect only through a tunnel. Without a tunnel they are blocked.
 
 ## Limit speed
 
-1. Open **Traffic Management** and choose **Turn on**. Open downloads and calls are cut once.
+1. Open **Speed → Traffic Management** and choose **Turn on**. Open downloads and calls are cut once.
 2. Under **New rule**, choose the program, enter the speed in Mbit/s and choose **Save rule**.
 
 8 Mbit/s is 1 MB per second. Choose a folder for programs such as Discord, whose file moves with every update. **Full speed for 15 min** lifts the limit for a while.
@@ -112,7 +127,7 @@ Limits work for this PC only, not for other devices at home.
 
 ## Play games
 
-Open **Gaming Accelerator**. NEXUS notices games from Steam, Epic Games and many known online games. Add any other game with **Add a program** or **Add a folder**.
+Open **Speed → Gaming**. NEXUS notices games from Steam, Epic Games and many known online games. Add any other game with **Add a program** or **Add a folder**.
 
 1. Under **Traffic Management**, enter the speed of your line and turn it on **before** you start the game.
 2. Choose a profile. **Competitive** leaves other programs 15% of the line, **Casual** 50%.
@@ -125,7 +140,7 @@ Open **Gaming Accelerator**. NEXUS notices games from Steam, Epic Games and many
 
 ## Data usage and allowances
 
-**Data Usage** shows what each program used per day, week or month. Select a program to see only its chart.
+**Usage → Data Usage** shows what each program used per day, week or month. Select a program to see only its chart.
 
 Under **New allowance** you set how much may be used. NEXUS warns you at 50, 80, 90 and 100 percent, and then does what you chose:
 
@@ -137,21 +152,60 @@ Under **New allowance** you set how much may be used. NEXUS warns you at 50, 80,
 
 **Allow 1 more hour** opens a used-up allowance for a while. Your provider's figure is usually a few percent higher, so set the allowance a little below your real one.
 
-## Privacy report and Security Center
+## Who talks to whom
 
-**Privacy & VPN → Privacy report** lists who can see what at this moment: your provider, the operator of your tunnel, your DNS provider, websites and the local network. **Test your browser** opens a page that shows what websites can read from it.
+**Programs → Who talks to whom** adds up the history on this PC: which sites and companies each program contacted, in which country, how often, and how much it sent. Turn on **Only trackers and ads** to see those. Select a line, then choose **Block this destination**, **Block its country** or **Block the program**.
 
-**Security Center** has three tabs:
+The owner of an address can be a hosting company, for example Amazon, although the site belongs to somebody else.
 
-- **Security status:** problems first, then tips. An alert names an unusual program and the reason. Select it, then choose **I know this** or **Block this program**. An alert is a hint, no proof.
-- **Network exposure:** programs that accept connections from the network, and a test of the packet size. Try the test when some sites hang.
-- **Blocklists:** turn on the list of dangerous sites, the list of ads, or both. They need Private DNS. If a list blocks a site that you need, add it under **Always reachable**.
+## Block ads, trackers and dangerous sites
 
-If your browser uses its own encrypted DNS ("Secure DNS" in Chrome), turn that off, or the lists do not work there.
+Choose a level under **Privacy → Blocklists**. The lists need Private DNS.
+
+| Level | Blocks |
+|---|---|
+| Basic | Phishing and malware sites |
+| Balanced | The same, ads and trackers, and usage data that Windows and Office send |
+| Strict | Longer lists. Some sites or apps may stop working |
+
+If a site does not work, choose **Pause 10 min** and load it again. If it works then, add it under **Always reachable**. If your browser uses its own encrypted DNS ("Secure DNS" in Chrome), turn that off, or the lists do not work there. The lists count for the whole PC, not for single programs.
+
+## Countries and dangerous addresses
+
+Under **Protection → Countries and addresses** you choose countries that one program, or every program, must not reach. The country is an estimate, and big companies answer from many countries, so block only what you do not need. **Addresses that stay reachable** holds the exceptions.
+
+## Privacy report and security status
+
+**Privacy → Privacy report** lists who can see what at this moment: your provider, the operator of your tunnel, your DNS provider, websites and the local network. **Test your browser** opens a page that shows what websites can read from it.
+
+**Protection → Security status** shows problems first, then tips. An alert names something unusual and the reason, for example:
+
+- a new device in your network,
+- another router address or DNS server than before,
+- an allowed program that was replaced by another file,
+- a program that opened this PC to a public network.
+
+Select it, then choose **I know this** or **Block this program**. An alert is a hint, no proof.
+
+**Protection → Network exposure** lists programs that accept connections from the network, and tests the packet size. Try the test when some sites hang.
+
+## Modes
+
+Under **Settings → Modes** you decide what counts at home, in public places, while you play and at work: whether new programs are asked about, how much is blocked, whether other devices can connect to this PC, which speed rules work, and whether messages wait.
+
+Choose **Use this mode now**, or turn on **Start modes by themselves**. What you chose yourself goes first, then a game, then the time, then the network. A mode never starts or stops a tunnel, the speed engine or Private DNS, because that would cut connections.
+
+## Keep your settings
+
+**Settings → Save settings to a file** writes rules, limits, lists, countries, modes and games into one file. Tunnels, keys, passwords and history are not in it, but names of your programs and sites are. **Read settings from a file** shows what is in the file before it changes anything.
+
+## New versions
+
+NEXUS looks for new versions only if you turn on **Look for new versions** in the settings. It then asks GitHub once a day and shows a message on Home. It never downloads or installs anything by itself.
 
 ## Network Intelligence
 
-The page tells you whether your line is free, busy or congested, and what would help. Each recommendation states its reason and the expected effect. **Not now** hides it for a week.
+**Speed → Network Intelligence** tells you whether your line is free, busy or congested, and what would help. Each recommendation states its reason and the expected effect. **Not now** hides it for a week.
 
 Choose how much NEXUS may do:
 
@@ -163,7 +217,7 @@ Choose how much NEXUS may do:
 
 ## See what Chrome requests
 
-**Network Monitor → Chrome Requests** lists every request of your Chrome: its address, the kind of site, the country, the server address and who runs that network. Choose a site on the left to see only what that site loads, and filter by country or kind.
+**Privacy → Chrome Requests** lists every request of your Chrome: its address, the kind of site, the country, the server address and who runs that network. Choose a site on the left to see only what that site loads, and filter by country or kind.
 
 Turn it on once:
 
@@ -178,13 +232,13 @@ What to know:
 - **HTTPS is not decrypted.** The extension reports addresses only. It drops everything after "?", and it never reads passwords, cookies or page content. It does not run in incognito windows.
 - **The country is an estimate.** It says where the answering server probably is. Large networks such as Cloudflare answer from the nearest of many places.
 - **The kind of site** comes from a short list inside NEXUS. Other sites show "Unclassified".
-- Chrome does not report its own requests or those of other extensions. Their connections are on the **Network Monitor** tab, which also shows country and network owner for every program.
+- Chrome does not report its own requests or those of other extensions. Their connections are under **Programs → Live connections**, which also shows country and network owner for every program.
 
 The line above the list says who else can see these requests at the moment. Only a VPN server outside your network hides the sites from your internet provider.
 
 ## Data
 
-Everything except the Chrome list is stored in `C:\ProgramData\NEXUS`. Passwords and private keys are encrypted with Windows DPAPI. History is kept for 14 days unless you change it in Settings.
+Everything except the Chrome list is stored in `C:\ProgramData\NEXUS`, or in the folder `Data` of the copy without installation. Passwords and private keys are encrypted with Windows DPAPI. History is kept for 14 days unless you change it in Settings.
 
 NEXUS contacts these servers:
 
@@ -194,6 +248,8 @@ NEXUS contacts these servers:
 | Every few minutes, and when you choose Fix Connection | The websites that you added |
 | You allow it in Settings, or choose Check now | 1.1.1.1 (Cloudflare), to read your public address |
 | You turned a blocklist on | raw.githubusercontent.com, once a day |
+| **Block dangerous networks** is on | www.spamhaus.org, once a day |
+| **Look for new versions** is on, or you choose Check now there | api.github.com, once a day |
 | Packet size test | 1.1.1.1 (pings) |
 | "Ask for my public address" on the browser test page | stun.cloudflare.com |
 | Fix Connection | 1.1.1.1, 8.8.8.8 and 9.9.9.9, to test whether the internet works |
@@ -205,11 +261,12 @@ NEXUS contacts these servers:
 | "The part of NEXUS with administrator rights is not running" | Choose **Start again**. In the installed version, open `services.msc` and start NEXUS |
 | "Another program pretends to be the NEXUS service" | NEXUS sent nothing to it. Restart Windows. If the message returns, check this PC for malware |
 | No internet after a crash | Restart the PC or start the service. It restores the settings by itself. By hand, as administrator: `"C:\Program Files\NEXUS\Nexus.Service.exe" --restore` |
-| Everything should be as before | **Settings → Help and repair → Restore original network settings** |
+| Everything should be as before | **Settings → Restore original network settings** |
 | "The local DNS proxy could not start on port 53" | Another program uses that port, for example a DNS server or Docker |
 | Speed drops to about half with Traffic Management, routing rules or a proxy | Another speed limiter such as NetLimiter counts the traffic twice. Use only one of the two |
 | Chrome Requests stays empty | Check that the extension is on in `chrome://extensions` and that NEXUS is open, then reload the page |
 | Private DNS is on, but a browser ignores domain rules | Turn off secure DNS in the browser, so that it uses Windows DNS |
+| A site or app stopped working after you turned on a list | **Privacy → Blocklists → Pause 10 min**. If it works then, add the site under **Always reachable** |
 | Some sites stop opening while Private DNS is on | Your line may not reach the addresses that public providers return. Go back to **Standard**, so that the DNS server of your network is used again |
 
-Logs are in `C:\ProgramData\NEXUS\logs`.
+Logs are in the folder `logs` beside the data.

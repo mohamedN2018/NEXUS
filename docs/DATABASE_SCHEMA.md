@@ -15,7 +15,7 @@ SQLite, `C:\ProgramData\NEXUS\nexus.db`, WAL mode. Code: `src/Nexus.Infrastructu
 
 `at` is in Unix milliseconds, `hour` is the start of the hour in the same form.
 
-Kinds in `document`: `rule`, `profile`, `routing`, `override`, `app`, `device`, `traffic`, `traffic-peak`, `quota`, `quota-state`, `game`, `gaming`, `blocklist`, `blocklist-stamp`, `security-alert`, `intelligence`, `automation-action`, `advice-silent` and the settings. Kinds in `record`: `game-session`, `route-lab`, `network-period`.
+Kinds in `document`: `rule`, `profile`, `routing`, `override`, `app`, `device`, `traffic`, `traffic-peak`, `quota`, `quota-state`, `game`, `gaming`, `blocklist`, `blocklist-stamp`, `security-alert`, `intelligence`, `automation-action`, `advice-silent`, `addresses`, `situations`, `program` (publisher and SHA-256 of allowed programs), `lock`, `network`, `open-port`, `site` and `settings`. Kinds in `record`: `game-session`, `route-lab`, `network-period`, `situation-trace`.
 
 ## Upgrades
 

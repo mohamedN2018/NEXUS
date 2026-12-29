@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.0.0 (2026-12-29)
+
+The first version for everybody: free, open source, and easier to use.
+
+**New**
+- **Ask before a program goes online.** A small window shows the program, its publisher and where it wants to go. Allow or block it always, for an hour, or until it ends.
+- **Internet lock** for 5, 15 or 60 minutes, or until you end it. Also in the menu next to the clock.
+- **Who talks to whom:** each program with its sites, companies, countries, trackers and amounts of data, and a button to block each of them.
+- **Block countries** for one program or for the whole PC.
+- **Block dangerous networks** from a public list of networks that belong to criminals.
+- **Three levels** against ads, trackers and dangerous sites, now also for usage data of Windows and Office, with a pause when a site does not work.
+- **New alerts:** a new device in your network, a changed router address or DNS server, an allowed program that was replaced, and a program that opens this PC to a public network.
+- **Modes** for home, public places, games and work, by hand or by themselves.
+- **Settings file** to keep your settings or take them to another PC.
+- **Notice of new versions**, if you turn it on.
+- **Setup program again**, beside the copy without installation.
+
+**Changed**
+- **Calm Windows 11 look,** eight sections instead of fourteen, and a Home page that starts with one sentence and four switches.
+- Three first steps instead of six.
+- The names of device makers come from the lists of IEEE.
+
+**Removed**
+- Gateway Management and VPN Devices. NEXUS has no connection to any server of its own. Tunnels to your own WireGuard server or proxy stay, and the profile of an old gateway becomes a normal tunnel profile.
+
+**Good to know**
+- Everything new that blocks something is off until you turn it on.
+- Rules, limits, history and settings of 1.4.0 stay. To update, choose **Exit**, then replace the folder `app` and `NEXUS.exe`, and keep `Data`.
+- The files are not code-signed yet, so Windows warns at the first start.
+
 ## 1.4.0 (2026-12-29)
 
 **Security: please update.** In the portable copy of 1.3.0, a program without administrator rights could replace a file of NEXUS and so get administrator rights at the next start. The part with administrator rights now runs from a copy that only administrators can change. A review found seven smaller problems. Six are fixed, and one concerns only a server that is not in use yet. All are listed in the [threat model](docs/THREAT_MODEL.md#risk-register).

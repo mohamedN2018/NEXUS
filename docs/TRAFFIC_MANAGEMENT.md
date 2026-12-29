@@ -15,7 +15,7 @@ A rule has a target (program, folder, this PC), limits for download and upload, 
 `PolicyArbiter` decides for each program:
 
 1. The user's most exact rule counts: program before folder.
-2. Without one, the Gaming Accelerator counts, then [Network Intelligence](NANI_DESIGN.md).
+2. Without one, the gaming mode counts, then [Network Intelligence](NANI_DESIGN.md).
 3. The limits for this PC and of used-up allowances apply in addition.
 
 ## Line speed
@@ -26,7 +26,12 @@ Measured on a line of 20 Mbit/s with eight downloads: 30 to 140 ms of extra dela
 
 ## Performance
 
-The figures are in [PROJECT_STATUS.md](PROJECT_STATUS.md#test-results). On a line faster than about 500 Mbit/s the engine can become the limit.
+| Measured inside one PC | Result |
+|---|---|
+| Download through the engine | 411 to 1241 Mbit/s |
+| Limit of 50 and 5 Mbit/s | 49.7 to 49.8 and 4.99 to 5.00 Mbit/s |
+
+On a line faster than about 500 Mbit/s the engine can become the limit.
 
 ## Limits
 

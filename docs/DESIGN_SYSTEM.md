@@ -8,7 +8,7 @@ How the window of NEXUS is built, so that a new page looks and behaves like the 
 2. **No invented figures.** An unknown value is a dash. An estimate says so.
 3. **No surprise.** A change that cuts connections, blocks something or shows data to somebody else is explained before it is made.
 4. **Never by colour alone.** A state has a symbol, a word and a colour.
-5. **Calm.** No moving decoration. The chart moves because its data does.
+5. **Calm.** Windows 11 as people know it: its background, its controls, one main thing on each page. No moving decoration. The chart moves because its data does.
 
 ## Colours
 
@@ -19,14 +19,23 @@ How the window of NEXUS is built, so that a new page looks and behaves like the 
 | `NxPage`, `NxNav`, `NxCard`, `NxRaised` | Surfaces, from back to front |
 | `NxLine`, `NxSel` | Borders, selected row |
 | `NxInk`, `NxMuted` | Text, secondary text |
-| `NxAccent`, `NxOnAccent`, `NxMark` | The red of the logo: the one main button of a card, and the place you are at. Never a state |
-| `NxOn` | Something is switched on. Silver, because on is not the same as good |
+| `NxAccent`, `NxOnAccent` | The one main button of a card. Dark in the light theme, light in the dark one |
+| `NxMark` | The red of the logo, for the place you are at. Never a state, never a button |
+| `NxOn` | Something is switched on. Neutral, because on is not the same as good |
 | `NxGood`, `NxWarn`, `NxBad` | States, always with symbol and word |
 | `NxDown`, `NxUp` | Download and upload in charts |
 
 The user chooses dark, light, or the same as Windows. A contrast theme of Windows always wins and brings its own colours.
 
 Text reaches a contrast of at least 4.5 : 1 on every surface, and marks 3 : 1 (the orange line in the light theme 2.7 : 1, with its name beside it). The interface test calculates this from the tokens.
+
+## Background
+
+The window uses the Mica background and the joined title bar of Windows 11. Without them, for example with a contrast theme or with transparency turned off, the page has a plain colour.
+
+## Home
+
+One sentence says how things are, with one button for the next step. The four switches come next, then figures, then the chart. A new feature gets a place here only if most people need it every week.
 
 ## Parts
 
@@ -37,6 +46,7 @@ Text reaches a contrast of at least 4.5 : 1 on every surface, and marks 3 : 1 (t
 | `DataGrid` | `l:Table.Drop="3"` lets a column make room when the window is narrow, highest number first. A right click on the headings brings it back. `l:Table.Empty` says what an empty table means and what to do |
 | `Banner` | Message at the top of the page. An error also says whether the internet and the protection still work |
 | `Confirm(…)`, `Preview(…)` in `PageVm` | A question, and the preview of effects. Never `MessageBox`: it ignores language, colours and direction |
+| Switch (`ToggleSwitch` style) | On or off with effect at once. A choice of several is a list of radio buttons, each with one sentence |
 | `l:Focus` | Where the keyboard goes when a dialog opens |
 
 The logo is in `logo/`. `build/make-icons.ps1` makes the program icon and the picture in the window from it. Up to 40 pixels the icon is a simple shield, because the details of the logo cannot be seen there.

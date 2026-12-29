@@ -6,7 +6,7 @@ You need Windows 11 x64, the .NET 10 SDK and Inno Setup 6. Install both normally
 powershell -ExecutionPolicy Bypass -File build\build.ps1
 ```
 
-This checks the parts (`build\security.ps1`), runs the unit tests, publishes the app and the service, and writes the setup program `dist\NEXUS.exe` and the portable copy `dist\NEXUS-Portable.zip`. Use `-Version 1.2.3` to set the version and `-SkipTests` to package only.
+This checks the parts (`build\security.ps1`), runs the unit tests, publishes the app and the service, and writes the setup program `dist\NEXUS-Setup.exe` and the portable copy `dist\NEXUS-Portable.zip`. Use `-Version 1.2.3` to set the version and `-SkipTests` to package only.
 
 ## Tests
 
@@ -17,22 +17,10 @@ This checks the parts (`build\security.ps1`), runs the unit tests, publishes the
 | Parts and secrets | `powershell -File build\security.ps1` | Internet, for nuget.org |
 | System | `powershell -File build\system-tests.ps1` | Administrator rights (one UAC prompt) |
 | Installer | `powershell -File build\installer-test.ps1` | Administrator rights, and NEXUS not installed |
-| Panel | `sh server/control/test.sh` | Docker |
-| Gateway | `cd server/gateway/tests`, then `python -m unittest -v` | Docker, Python 3.11 |
-| Whole server | `cd server/tests`, then `python -m unittest -v` | Docker, Python 3.11, three minutes |
-| Windows with the server | See below | Docker, administrator rights |
-
-The last one starts the panel and two gateways on this PC, reachable at 127.0.0.1 only. The PC has no internet for about a minute, because the test gateways have none:
-
-```powershell
-python server\tests\windows.py up .artifacts\system
-powershell -File build\system-tests.ps1 -Filter "managed gateway"
-python server\tests\windows.py down
-```
 
 The system tests use the real Windows filtering platform, DNS settings and tunnel drivers. They interrupt this PC's network for a few seconds at a time, take about ten minutes, and compare the network configuration before and after every test. Run only some of them with `-Filter "split,firewall"`. Before a release, run them against the finished package with `-Service .artifacts\publish\Nexus.Service.exe`. Results are in `.artifacts\system\report.txt`. A line saying that a probe was cut off is normal with Avast: its firewall ends the first connection of an unknown program to each new port, and the test tries again.
 
-The installer test installs `dist\NEXUS.exe`, upgrades it (from an older version with `-From old\NEXUS.exe`, which also compares CPU and memory), kills the service three times, uninstalls it while Private DNS is on, and checks that DNS, routes, firewall rules and root certificates are unchanged. Results are in `.artifacts\installer\report.txt`.
+The installer test installs `dist\NEXUS-Setup.exe`, upgrades it (from an older version with `-From <old setup program>`, which also compares CPU and memory), kills the service three times, uninstalls it while Private DNS is on, and checks that DNS, routes, firewall rules and root certificates are unchanged. Results are in `.artifacts\installer\report.txt`.
 
 ## Packages
 
@@ -46,6 +34,18 @@ The installer test installs `dist\NEXUS.exe`, upgrades it (from an older version
 
 1. Download the CSV of [DB-IP Country Lite](https://db-ip.com/db/download/ip-to-country-lite) and `ip2asn-combined.tsv.gz` from [IPtoASN](https://iptoasn.com/).
 2. Run `node build/geo.mjs dbip-country-lite-2026-12.csv.gz ip2asn-combined.tsv.gz 2026-12`.
+
+## Names of device makers
+
+`src\Nexus.Engine.Monitoring\oui.txt.gz` comes from the public lists of IEEE (`oui`, `mam`, `oui36` as CSV or from the Debian package `ieee-data`). `build/oui.mjs` says at its top how to use it.
+
+## Pictures
+
+`Nexus.UiTests.exe --sample --shots <folder>` makes pictures with invented data. Each one says so in the corner. Never publish pictures of a real PC: they show its programs and addresses.
+
+## Signing
+
+`build\sign.ps1` signs all programs of NEXUS and the setup program. It needs a code signing certificate in the store of Windows and its thumbprint in `NEXUS_SIGN_THUMBPRINT`. Without one, the build works and says NOT SIGNED.
 
 ## Running without installing
 
@@ -62,7 +62,6 @@ Without administrator rights the service still lists connections, checks website
 | `--data <folder>` | Uses another data folder |
 | `--pipe <name>` | Uses another pipe name |
 | `--verbose` | Logs every connection that passes the packet engine |
-| `--panel-ca <file>` | Trusts this certificate authority for a control panel, for tests |
 | `--restore` | Undoes all recorded network changes and exits |
 | `--portable`, `--portable-worker` | Used by the portable copy |
 | `--install`, `--uninstall`, `--stop` | Used by the setup program |

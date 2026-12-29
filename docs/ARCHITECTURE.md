@@ -12,7 +12,7 @@ Nexus.Service.exe  (Windows service, LocalSystem)
    ├─ Firewall       Windows Filtering Platform, dynamic session
    ├─ Tunnels        WireGuardNT, or Wintun + packet engine → SOCKS5 / HTTPS proxy / direct
    ├─ Connectivity   website checks, diagnosis, Fix Connection
-   ├─ Modules        traffic management, data usage and allowances
+   ├─ Modules        questions and lock, countries, alerts, modes, traffic management, allowances
    └─ Storage        SQLite, DPAPI, network journal
 ```
 
@@ -35,8 +35,6 @@ The app holds no privileges and no secrets. Everything that needs rights happens
 | `Nexus.Engine.Browser` | Chrome request list, country and network data, kinds of sites, pipe receiver |
 | `Nexus.Engine.Gaming` | Game detection, latency probes, [route lab](GAMING_ENGINE.md) |
 | `Nexus.Engine.Security` | Windows state, signatures, [blocklists](SECURITY_CENTER.md). Reads only |
-| `Nexus.Engine.ControlPlane` | Signed requests to a [control panel](API_REFERENCE.md), key pairs. `ControlModule` in `Nexus.Service` follows the panel |
-| `server/control`, `server/gateway` | [Control panel and gateway](SERVER_DEPLOYMENT.md) for your own server |
 | `IntelligenceModule` in `Nexus.Service` | [Recommendations and automation](NANI_DESIGN.md). Rules in `Nexus.Domain` |
 | `Nexus.BrowserBridge` | Passes messages from Chrome to the app and stores nothing |
 | `browser-extension` | Chrome extension: observes requests, changes nothing |
@@ -84,6 +82,17 @@ The service pins its own sockets to the physical adapter (`IP_UNICAST_IF`) so th
 - The engine carries IPv4. IPv6 is blocked for limited programs, so that it is no way around the limit.
 - In this mode Windows keeps its DNS settings.
 
+## Questions, lock and blocked addresses
+
+`AskModule`, `AddressModule` and `SituationModule` in `Nexus.Service` decide, and `FilterCompiler` turns the decision into filters.
+
+- **Ask:** the policy works like a list of allowed programs. A connection of any other program is blocked, and the report of Windows about it becomes the question. A connection cannot wait for the answer: that would need a kernel driver.
+- **Trust:** NEXUS remembers publisher, size, date and SHA-256 of each allowed file. A new file from the same signed publisher passes, any other change ends the permission.
+- **Lock:** one filter for all internet addresses. It is stored, so a restart does not end it.
+- **Countries and dangerous networks:** Windows gets one filter with many ranges instead of one filter for each range. At most 60 countries are possible at the same time.
+- **Modes:** `SituationArbiter` chooses one: the user first, then a game, the time, the network. A mode never starts or stops a tunnel, the packet engine or Private DNS.
+- **Alerts about the network:** `WatchModule` reads the neighbour table of Windows every 30 seconds and sends nothing.
+
 ## Data usage
 
 ETW reports the bytes of each process, up to a second late. Windows also reports the file of every program that starts, so that traffic of programs that have already ended still gets the right name. Command lines are not read, and starts are kept in memory only. Only internet addresses count. Traffic that the service or WireGuard carries for other programs is left out, because it was counted at the program already. Totals are stored per hour and program, and allowances use local time, including days without a midnight when the clock changes.
@@ -103,6 +112,8 @@ Windows is pointed at the proxy only after the proxy has resolved a test name.
 - **Secrets:** private keys and proxy passwords are DPAPI-encrypted and never sent back to the app.
 - **Drivers:** only the signed WireGuard LLC files are loaded, from the program folder, after a SHA-256 check, and only after consent.
 - **WireGuard files:** script commands are refused.
+- **Settings file:** reading one uses the same commands and checks as the window. Tunnels, keys and history are never in it.
+- **New versions:** asked at GitHub only after consent. The answer is used as a number, and the button opens a fixed address. Nothing is downloaded.
 - **Blocklists:** downloaded only after consent. A broken or incomplete download never replaces a working list, and basic domains cannot be blocked by one.
 - **Network scan:** starts only by hand, and only for directly attached private networks up to a /22.
 
@@ -138,13 +149,21 @@ Windows keeps DNS settings across a restart, but nothing starts the portable cop
 - Chrome Requests lists what Chrome reports to extensions: not its own requests, not those of other extensions, and not incognito windows. The list holds the latest 20,000 requests while NEXUS runs.
 - Countries are estimates from the address. They age until the next NEXUS version brings new data.
 
+**Questions, lock and countries**
+- The first attempt of an unknown program fails, because only a kernel driver could let it wait.
+- Like all filters of NEXUS, they end when the service stops, until Windows has started it again.
+- A program that connects through another one, for example a script through PowerShell, is seen as that other program.
+- The country of an address is an estimate. Large companies answer from the nearest place.
+- Lists of site names count for the whole PC, because Windows asks for all programs together.
+- A mode that blocks connections from other devices leaves open connections as they are.
+
 **Limits and allowances**
 - They work only while the NEXUS service runs, and an administrator can change them.
 - They cover this PC only. NEXUS cannot slow down or count other devices.
 - Counts leave out packet headers, so the provider's figure is usually 3 to 5 percent higher.
 - IPv6 blocking for limited programs is tested in the rule compiler only, because the development network has no IPv6.
 - Turning Traffic Management on or off cuts open connections once.
-- Games are recognised in every session of the PC. A program with the name of a game that another user runs therefore also delays changes of the tunnel. Mark it as "not a game" under Gaming Accelerator.
+- Games are recognised in every session of the PC. A program with the name of a game that another user runs therefore also delays changes of the tunnel. Mark it as "not a game" under Gaming.
 - Other programs that limit speed, such as NetLimiter, see engine traffic twice: at the program and at NEXUS. Their limit for the whole PC then lets only about half the speed through.
 
 **Tunnels**
@@ -154,13 +173,8 @@ Windows keeps DNS settings across a restart, but nothing starts the portable cop
 - Split tunnelling with a WireGuard server that has only an IPv6 address is not supported.
 - Only one `[Peer]` per file.
 
-**Own gateway**
-- Tested in Docker on the development PC only, not on a server and not over a real internet connection.
-- If a gateway fails, this PC notices with its next question to the panel, normally within a minute. The panel counts a gateway as failed after 90 seconds without contact.
-- The tunnel carries IPv4. The gateway refuses IPv6, and programs fall back to IPv4.
-
 **Installation**
-- The installer is not code-signed, so SmartScreen warns.
+- The files are not code-signed, so SmartScreen warns.
 - x64 only.
 
 **Not tested**

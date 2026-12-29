@@ -1,4 +1,4 @@
-# Security Center and privacy report
+# Protection and privacy report
 
 Code: `src/Nexus.Domain/Security.cs` (rules), `src/Nexus.Engine.Security` (Windows readers, signatures, blocklists), `src/Nexus.Service/SecurityModule.cs` (scans, alerts, lists).
 
@@ -43,6 +43,12 @@ Sensitive services count as a problem in a public network and as advice in a pri
 | Unsigned from Downloads | For information, without a notification |
 | Many devices on administration ports | 30 or more addresses within a minute, for example on 445, 22 or 3389 |
 | Dangerous site | A name on the threat list was asked for and blocked |
+| Dangerous address | A program tried to reach a network on the list below |
+| Replaced program | An allowed file changed and has another publisher, or none |
+| New device | A hardware address that was never seen in this network. The first hour in a new network only learns |
+| Router changed | The same network adapter and router address, but another hardware address |
+| DNS changed | Fixed DNS servers of Windows changed, and not by NEXUS |
+| New open port | In a public network, a program outside the Windows folder accepts connections on a port below 49152 that was not open before |
 
 Signatures are checked with `WinVerifyTrust` without revocation lookups, so nothing is sent. Files over 300 MB and files on network drives are left out. Programs in the Windows folder are often signed in catalogues and not in the file, so they are not judged by signature.
 
@@ -50,16 +56,24 @@ Signatures are checked with `WinVerifyTrust` without revocation lookups, so noth
 
 ## Blocklists
 
-| List | Source | Size on 2026-12-28 |
+| List | Source | Level |
 |---|---|---|
-| Phishing and malware sites | HaGeZi Threat Intelligence Feeds, mini | 130,537 domains |
-| Ads and tracking | HaGeZi Multi Light | 101,095 domains |
+| Phishing and malware sites | HaGeZi Threat Intelligence Feeds, mini | Basic, Balanced |
+| The same, long list | HaGeZi Threat Intelligence Feeds, medium | Strict |
+| Ads and tracking | HaGeZi Multi Light | Balanced |
+| The same, long list | HaGeZi Multi Pro | Strict |
+| Usage data of Windows and Office | HaGeZi Windows/Office Tracker | Balanced, Strict |
 
 - The lists are not part of NEXUS. They are downloaded from GitHub after the user turns them on, then once a day, on the route of the current mode.
-- A download replaces the old list only if it is complete and has at least 1,000 domains.
+- A download replaces the old list only if it is complete and has at least 1,000 domains (100 for the short list of Windows).
 - Names are kept as 64-bit hashes, about one megabyte for each 130,000 domains. A listed domain includes everything below it.
 - Basic domains such as `microsoft.com` and `google.com` are never blocked, even if a list contains them.
-- The lists work through Private DNS. A browser with its own encrypted DNS goes past them.
+- **Pause** lets everything through for 10 minutes, to find out whether a list breaks a site.
+- The lists work through Private DNS, for the whole PC. A browser with its own encrypted DNS goes past them.
+
+## Dangerous networks
+
+**Block dangerous networks** uses the DROP list of The Spamhaus Project: networks that were taken over by criminals or are used only by them. NEXUS downloads it after consent, then once a day, and gives it to the filter engine of Windows. It works without Private DNS. Private addresses are never blocked, and **Addresses that stay reachable** holds exceptions.
 
 ## Packet size (MTU)
 

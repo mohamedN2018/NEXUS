@@ -23,7 +23,7 @@
 | Download and upload limit per program, temporary boost | Yes | Unit, system | This PC only. Limited programs use IPv4 |
 | Limit for a folder or the whole PC, daily times | Unverified | Unit | Same engine as the limit per program |
 | Priorities | Unverified | Unit | Need the speed of the line. Only traffic of this PC is ordered |
-| Limits for other devices at home | No | – | Impossible from one PC, unless their traffic goes through your own gateway |
+| Limits for other devices at home | No | – | Impossible from one PC |
 | **Gaming** | | | |
 | Detection from Steam, Epic, known names and by hand | Yes | Unit, system | Known name tested live, libraries with sample files |
 | Latency of TCP games from Windows' counters | Yes | System | Also behind the packet engine |
@@ -37,17 +37,27 @@
 | Slow down when used up | Unverified | Unit | Needs Traffic Management |
 | **Application control** | | | |
 | Block, pause, firewall rules, allowlist | Yes | Unit, system | |
+| Ask before the first connection | Yes | Unit, system | The first attempt fails while NEXUS asks |
+| Allowed program that was replaced asks again | Yes | Unit, system | |
+| Internet lock, also after a restart of the service | Yes | Unit, system | |
+| Countries for one program or the whole PC | Yes | Unit, system | At most 60 countries. The country is an estimate |
+| Who talks to whom | Yes | Unit, system | From the history on this PC |
+| Modes, by hand or by network | Yes | Unit, system | By time or game: unit tests only |
+| Block connections from other devices in a mode | Yes | Unit, system | |
+| Settings file | Yes | Unit, system | Without tunnels, keys and history |
 | VPN-only programs | Yes | Unit, system | Works while the service runs |
 | **Privacy and VPN** | | | |
 | Encrypted DNS, leak test | Yes | Unit, system | |
 | WireGuard, SOCKS5, HTTPS proxy, split tunnelling, kill switch | Yes | Unit, system | Browsing through a remote WireGuard server is not tested yet |
 | [Privacy report](SECURITY_CENTER.md) from the real state | Yes | Unit, system | Five parties. The tunnel case is covered by unit tests |
 | Browser test page (WebRTC, recognisable properties) | Yes | Real Chrome 159 | Stays on the PC, except the public address behind a button |
-| **Security Center** | | | |
+| **Protection** | | | |
 | Checks of Windows, network and NEXUS | Yes | Unit, system | Reads only |
 | Alerts for unusual programs | Yes | Unit, system | Hints with a reason, no virus detection |
 | Open ports with their programs | Yes | System | Not tested from outside |
-| Blocklists for dangerous sites and ads | Yes | Unit, system | Need Private DNS |
+| Blocklists in three levels, pause for 10 minutes | Yes | Unit, system | Need Private DNS. For the whole PC, not for one program |
+| Dangerous networks from a public list | Yes | Unit, system | |
+| New device, changed router address or DNS server, newly opened port | Unverified | Unit | Hints with a reason |
 | Packet size (MTU) | Yes | System | Direct line tested, through a tunnel not yet |
 | **[Network Intelligence](NANI_DESIGN.md)** | | | |
 | Condition of the line, 24 hour chart | Yes | Unit, system (quiet line) | Without the ping, often unknown during a pure download |
@@ -55,11 +65,6 @@
 | Holding back the program that fills the line, measured and undone | Unverified | Unit | Automatic only if you choose that level. Needs Traffic Management |
 | Changing the order of DNS providers, with undo | Unverified | Unit | Never automatic |
 | **Tools** | | | |
+| Notice of a new version | Unverified | Unit | Off by default. There is no newer public version to test it with |
 | Website diagnosis and repair | Yes | Unit | |
 | LAN devices | Yes | Unit | |
-| **Own gateway** | | | Tested on the development PC. No server is deployed yet |
-| VPN server, isolation, limit per device | Unverified | Local Docker | See [GATEWAY.md](GATEWAY.md) |
-| Registering this PC with a code, approval, new keys, leaving | Yes | Unit, system with local Docker | Needs your own [control panel](SERVER_DEPLOYMENT.md) |
-| Moving to another gateway when one fails, kill switch stays on | Yes | System with local Docker | About one to three minutes without the button **Ask the panel now** |
-| Speed limits and data allowances that the PC cannot change | Yes | Server test, system with local Docker | Only for traffic through the gateway |
-| Approving, suspending and revoking devices in the app | Yes | Unit, system with local Docker | Needs an access token of the panel |

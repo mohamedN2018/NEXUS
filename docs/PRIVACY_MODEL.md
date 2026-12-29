@@ -6,10 +6,11 @@ Everything stays on this PC. There is no telemetry and no account.
 
 | Data | Where | How long | Readable by |
 |---|---|---|---|
-| Connections, DNS names, blocked connections, site checks | `C:\ProgramData\NEXUS\nexus.db` | The chosen number of days. Can be turned off | Files: SYSTEM and administrators. Through the app: every signed-in user of this PC |
+| Connections, DNS names, blocked connections, site checks | `C:\ProgramData\NEXUS\nexus.db`, or `Data\nexus.db` in the copy without installation | The chosen number of days. Can be turned off | Files: SYSTEM and administrators. Through the app: every signed-in user of this PC |
 | Usage per hour and program | Same | 366 days | Same |
 | Private keys and proxy passwords | Same, encrypted with DPAPI | Until the profile is deleted | The service only. Never sent to the app |
-| Keys of this PC for a control panel, access token | Same, encrypted with DPAPI | Until you leave the panel or remove the token | The service only. Never sent to the app |
+| Allowed programs with publisher and SHA-256, known devices, networks and ports | Same | Until they are removed or the data is deleted | Same as connections |
+| Settings file | Where you save it | Until you delete it | Whoever has the file. It names your programs and sites, but holds no keys, passwords or history |
 | Chrome requests | Memory of the app | Until NEXUS is closed | Only the user of that window |
 | Result of the browser test page | The page | Until it is closed | Only that user |
 
@@ -23,10 +24,10 @@ Everything stays on this PC. There is no telemetry and no account.
 | 1.1.1.1 for the public address | **Check now** |
 | 1.1.1.1 through a proxy or tunnel | Test of a tunnel profile |
 | `stun.cloudflare.com` | Button on the browser test page |
-| `raw.githubusercontent.com` | A blocklist is on: first download and updates |
+| `raw.githubusercontent.com` | A blocklist is on: first download, then once a day |
+| `www.spamhaus.org` | **Block dangerous networks** is on: first download, then once a day |
+| `api.github.com` | **Look for new versions** is on: once a day. Or on **Check now** there |
 | `speed.cloudflare.com` | Route Lab, after confirming the amount of data |
-| Your own control panel | This PC is registered there: once a minute, more often while something is wrong |
-| Ping to your gateways | **Measure** on the Gateway page |
 | Ping to 1.1.1.1 | Packet size test, the ping option of Network Intelligence, or its automatic level |
 | Ping to the test address or 1.1.1.1 | Route Lab |
 | Ping to a game server | A UDP game runs and detection is on |
@@ -41,12 +42,3 @@ Everything stays on this PC. There is no telemetry and no account.
 | Websites | See your address | See your address | See the tunnel's address |
 
 No mode makes you anonymous. Websites can still recognise a browser by its account, cookies and properties. The [privacy report](SECURITY_CENTER.md) shows the state at this moment.
-
-## What your own server learns
-
-| Part | Learns | Never learns |
-|---|---|---|
-| Control panel | Name of the PC, its public keys, NEXUS version, time of contact, byte totals per day | Sites, programs, connection history, private keys |
-| Gateway | Bytes per device. As a VPN server it carries the traffic, so the server could see destination addresses. NEXUS Gateway does not record them | Content of HTTPS |
-
-A test searches the database, the logs and the gateway's files for the address of a visited site and must not find it.

@@ -1,6 +1,6 @@
 # Testing strategy
 
-Commands are in [BUILDING.md](BUILDING.md#tests), the latest results in [PROJECT_STATUS.md](PROJECT_STATUS.md#test-results).
+Commands are in [BUILDING.md](BUILDING.md#tests).
 
 | Level | What it proves | Where |
 |---|---|---|
@@ -10,10 +10,6 @@ Commands are in [BUILDING.md](BUILDING.md#tests), the latest results in [PROJECT
 | Interface | Every page and dialog of the real window at six sizes, in both languages and themes: nothing cut off, every control named, the open page marked. Contrast, search, and that a report holds no addresses or names. Settings changed in quick succession are all saved, whatever cuts a tunnel asks first, and new colours lose nothing that was typed | `tests/Nexus.UiTests`, `build/ui-test.sh` |
 | Supply chain | Known weaknesses, secrets in files and history, licences, signed drivers, list of parts | `build/security.ps1` |
 | Installer | Install, upgrade, crash and uninstall leave Windows as it was | `build/installer-test.ps1` |
-| Gateway | Isolation, limits and persistence in real containers | `server/gateway/tests` |
-| Panel | Rights, signatures, allowances, concurrent changes | `server/control/test.sh` |
-| Whole server | Panel and two gateways with TLS: panel, database, Redis or a gateway fail | `server/tests` |
-| Windows with the server | The real service against that server: approval, limits, new key, failing gateway, kill switch | `server/tests/windows.py`, then the system test "managed gateway" |
 | By hand | Pictures of the interface test. Chrome extension in real Chrome | Before each release |
 
 ## Rules

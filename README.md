@@ -1,58 +1,76 @@
-<img src="docs/images/logo.png" alt="Red shield with the letter N" width="160">
+<img src="docs/images/logo.png" alt="Red shield with the letter N" width="140">
 
 # NEXUS
 
-Network monitoring, encrypted DNS, a firewall and split tunnelling for Windows 11, in one local app. No account, no cloud, no telemetry.
+See what your programs do on the internet, and decide about it. For Windows 11, free and open source. No account, no cloud, no telemetry.
 
-[العربية](docs/USER-GUIDE.ar.md) · [User guide](docs/USER-GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Building](docs/BUILDING.md) · [Status](docs/PROJECT_STATUS.md) · [Changes](CHANGELOG.md)
+[العربية](docs/USER-GUIDE.ar.md) · [User guide](docs/USER-GUIDE.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-![Overview](docs/images/dashboard.png)
+![Home: the state of the connection, four switches and the live chart](docs/images/home-en.png)
 
-Before a change that cuts connections, NEXUS shows what will happen:
-
-![Preview of effects](docs/images/preview.png)
+The pictures show invented sample data.
 
 ## What it does
 
-- **Monitoring:** live connections and traffic for each application, history, new-application alerts, CSV and JSON export.
-- **Chrome requests:** every request with its address, kind of site, country, server and network owner. Visible only to you, and HTTPS stays encrypted.
-- **Data usage:** internet traffic per program by day, week and month, with allowances that warn, slow down or block.
-- **Speed limits:** download and upload limits and priorities for programs on this PC.
-- **Gaming:** notices games, measures the latency to the server, holds other programs back while you play, and compares routes with real measurements.
-- **Websites:** checks DNS, TCP, TLS and HTTP separately, names the cause of a failure, and offers **Fix Connection**.
-- **Private DNS:** DNS over HTTPS or TLS for the whole PC, with caching, fallback and a leak test.
-- **Tunnels:** your own WireGuard server, SOCKS5 proxy or HTTPS proxy, with a kill switch and rules per application or domain.
-- **Firewall:** block or allow by application, domain, address, port, protocol, time or duration. It works beside Windows Firewall and does not change its rules.
-- **VPN-only programs:** blocked whenever no tunnel is up.
-- **Privacy report:** shows who can see what right now, and what websites can read from your browser.
-- **Security Center:** checks Windows and your network, lists open ports, alerts you to unusual programs with the reason, and blocks dangerous sites and ads with public lists.
-- **Network Intelligence:** explains the state of your line and recommends what would help. Automatic actions are off until you choose them, temporary, measured and undoable.
-- **Own gateway:** run your own VPN server with a control panel for several devices, with speed limits, data allowances and a second gateway as a reserve. See [server deployment](docs/SERVER_DEPLOYMENT.md).
-- **LAN devices:** finds devices on your own network.
-- **Explained:** every page has its own help, and you see the effects of a risky change before you make it.
-- English and Arabic (right to left), dark, light or the same as Windows.
+**Decide what goes online**
+- **Ask first:** a small window asks when a program connects for the first time, with its publisher, destination and country.
+- **Internet lock:** nothing reaches the internet for 5, 15 or 60 minutes, or until you end it.
+- **Firewall:** rules by program, site, address, port, time of day or duration. It works beside Windows Firewall and never changes its rules.
+- **Countries:** block countries for one program or for the whole PC.
 
-## Run
+**See where data goes**
+- **Who talks to whom:** each program with its sites, companies, countries, trackers and amounts of data.
+- **Live connections** with speed for every program, and **Chrome Requests** for each request of the browser. HTTPS stays encrypted.
+- **Data usage** by day, week and month, with allowances that warn, slow down or block.
 
-Windows 11 x64 is required.
+**Protect**
+- **Private DNS** for the whole PC, and lists against ads, trackers, dangerous sites and usage data of Windows, in three levels.
+- **Dangerous addresses:** networks on a public list of criminal networks are blocked.
+- **Alerts with a reason:** a new device in your network, a changed router address or DNS server, a replaced program, a newly opened port.
+- **Tunnels:** your own WireGuard server, SOCKS5 or HTTPS proxy, with a kill switch and rules for each program or site.
 
-- **Without installation:** download `NEXUS-Portable.zip` from [Releases](../../releases), unpack it, open `NEXUS.exe` and approve the administrator prompt. It asks once each time you open it. **Exit** ends everything and puts the network settings back.
-- **With installation:** the setup program is in [version 1.2.0](../../releases/tag/v1.2.0). It adds a Windows service, so NEXUS protects from the start of Windows and does not ask again.
+**Control speed**
+- Limits and priorities for programs, and a gaming mode that holds other programs back while you play.
+- **Website repair** finds out why a site does not open and tries to fix it.
 
-The files are not code-signed yet, so SmartScreen shows "Windows protected your PC". Compare the file's SHA-256 with the one in the release notes, then choose **More info → Run anyway**.
+**Easy to live with**
+- **Modes** for home, public places, games and work, started by hand or by themselves.
+- Before a change that can cut connections, NEXUS shows its effects and the way back.
+- English and Arabic (right to left), dark and light. F1 explains every page.
+
+| A program asks | Who talks to whom |
+|---|---|
+| ![Question window with publisher, destination and country](docs/images/ask-en.png) | ![Table of programs with sites, countries and amounts of data](docs/images/talks-en.png) |
+
+## Install
+
+Windows 11 x64. Get one of these from [Releases](../../releases/latest):
+
+| File | For whom |
+|---|---|
+| `NEXUS-Setup.exe` | Most people. NEXUS protects from the start of Windows |
+| `NEXUS-Portable.zip` | Trying it out. Unpack it and open `NEXUS.exe`. Windows asks for administrator rights at each start, and **Exit** puts the network settings back |
+
+The files are not code-signed yet, so SmartScreen shows "Windows protected your PC". Compare the SHA-256 with the one in the release notes, then choose **More info → Run anyway**.
+
+After the installation nothing is blocked. The four switches on **Home** are the quickest start.
 
 ## What it does not do
 
-- It includes no VPN service. Tunnel modes need a server that you run, such as the NEXUS gateway, or one that you subscribe to.
-- Private DNS is not a VPN: your IP address and traffic path stay the same.
-- It does not decrypt HTTPS or install certificates.
-- It is not an antivirus program, and it cannot make you anonymous.
-- It cannot limit or count other devices at home.
-- It cannot see traffic between other devices on your network.
-- It cannot fix IP blocking or site-name filtering without a tunnel, or faults on the website's own server.
+- It is no VPN service. Tunnels need a server that you run or subscribe to. Private DNS does not hide your address.
+- It does not make you anonymous, and it does not replace an antivirus program.
+- It does not decrypt HTTPS and installs no certificate.
+- The first attempt of an unknown program fails while NEXUS asks. It connects when it tries again.
+- If the NEXUS service stops, its blocks end until Windows has started it again, normally after a second.
+- Blocklists for sites cover the whole PC, not single programs, and need Private DNS.
+- It cannot limit or see the internet traffic of other devices at home.
 
-See [known limitations](docs/ARCHITECTURE.md#known-limitations) for the rest.
+The rest is under [known limitations](docs/ARCHITECTURE.md#known-limitations).
 
-## Licences
+## For developers
 
-Third-party components are listed in [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).
+[Architecture](docs/ARCHITECTURE.md) · [Building](docs/BUILDING.md) · [Tests](docs/TESTING_STRATEGY.md) · [Feature matrix](docs/FEATURE_MATRIX.md) · [Threat model](docs/THREAT_MODEL.md) · [Design system](docs/DESIGN_SYSTEM.md)
+
+## Licence
+
+[Apache License 2.0](LICENSE). It covers the code, not the name and logo of NEXUS. Parts by others are in [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).
