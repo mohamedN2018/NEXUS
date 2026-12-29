@@ -45,6 +45,7 @@ public sealed class IpcServer(NexusCore core, INotifier notifier, IpcOptions opt
         m.Read("connections", c.Monitor.Connections);
         m.Read("apps", c.Monitor.Applications);
         m.Act<SetAccessRequest>("app.access", async (r, ct) => { await c.SetAccessAsync(r, ct); return null; });
+        m.ReadArg<TalkRequest>("talks", c.Talks);
         m.ReadArg<HistoryQuery>("history.connections", c.Repository.QueryConnections);
         m.ReadArg<HistoryQuery>("history.dns", c.Repository.QueryDns);
         m.ReadArg<HistoryQuery>("history.blocked", c.Repository.QueryBlocked);

@@ -1,0 +1,40 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Nexus.App">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Styles.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate DataType="{x:Type l:LanVm}">
+    <DockPanel Margin="0,0,12,0">
+      <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+        <StackPanel Margin="0,0,10,8">
+          <TextBlock Style="{StaticResource Small}" Text="{l:T 'Network'}"/>
+          <ComboBox ItemsSource="{Binding Subnets}" SelectedItem="{Binding Subnet}" Width="320" FlowDirection="LeftToRight"/>
+        </StackPanel>
+        <StackPanel VerticalAlignment="Bottom" Margin="0,0,0,4">
+          <Button Content="{l:T 'Scan this network'}" Command="{Binding ScanCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,4"/>
+        </StackPanel>
+      </WrapPanel>
+      <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Note}" Text="{l:T 'Traffic shown is only between this PC and each device. Traffic of other devices does not pass through this PC and cannot be seen from here.'}"/>
+      <DataGrid l:Table.Empty="{l:T 'No device yet. Scan the network that you are in.'}" ItemsSource="{Binding Rows}">
+        <DataGrid.Columns>
+          <DataGridTemplateColumn Header="{l:T 'Online'}" SortMemberPath="Data.IsOnline" Width="100">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
+                  <TextBlock Style="{StaticResource Icon}" Text="{Binding Data.IsOnline, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Data.IsOnline, Converter={StaticResource F}, ConverterParameter=status}"/>
+                  <TextBlock Margin="6,0" Text="{Binding Data.IsOnline, Converter={StaticResource F}, ConverterParameter=loc}"/>
+                </StackPanel>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn Header="{l:T 'IP address'}" Binding="{Binding Data.IpAddress}" SortMemberPath="Data.IpAddress" Width="130" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.HostName, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.HostName" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Manufacturer'}" l:Table.Drop="3" Binding="{Binding Data.Manufacturer, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Manufacturer" Width="200" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'MAC address'}" l:Table.Drop="5" Binding="{Binding Data.MacAddress, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.MacAddress" Width="150" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Sent'}" l:Table.Drop="3" Binding="{Binding Data.BytesSentFromThisPc, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesSentFromThisPc" Width="80" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Received'}" l:Table.Drop="3" Binding="{Binding Data.BytesReceivedByThisPc, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesReceivedByThisPc" Width="80" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Last seen'}" l:Table.Drop="6" Binding="{Binding Data.LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSeen" Width="110" ElementStyle="{StaticResource Cell}"/>
+        </DataGrid.Columns>
+      </DataGrid>
+    </DockPanel>
+  </DataTemplate>
+</ResourceDictionary>

@@ -132,6 +132,8 @@ public sealed record SecurityAlert
     public string Detail { get; init; } = "";
     /// <summary>The user knows it. The same alert does not come again.</summary>
     public bool Known { get; init; }
+    /// <summary>The subject is a program file. Otherwise it is a site, an address or a device.</summary>
+    public static bool HasFile(AlertKind k) => k is not (AlertKind.DangerousSite or AlertKind.DangerousAddress or AlertKind.NewDevice or AlertKind.RouterChanged or AlertKind.DnsChanged);
     public CheckLevel Level => Kind is AlertKind.UnsignedDownload or AlertKind.DangerousSite or AlertKind.DangerousAddress or AlertKind.NewDevice ? CheckLevel.Info : CheckLevel.Warning;
 }
 

@@ -19,6 +19,8 @@ public partial class App : System.Windows.Application
     DateTime _asked;
     ShellVm? _shell;
     Forms.NotifyIcon? _tray;
+    AskVm? _ask;
+    AskWindow? _askWindow;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -39,6 +41,8 @@ public partial class App : System.Windows.Application
         if (Portable.Active && !StartPortable()) { Shutdown(); return; }
         _client = new NexusClient(pipe, allowOwnUser: Arg(e, "--pipe") is not null);
         _client.Notified += n => Dispatcher.BeginInvoke(() => Toast(n));
+        _client.Snapshot += s => Dispatcher.BeginInvoke(() => { _quiet = s.Situation?.Quiet == true; Ask(s.Questions); });
+        _client.ConnectionChanged += on => { if (!on) Dispatcher.BeginInvoke(() => Ask([])); };
         _client.Start();
         int page = Enum.TryParse<PageId>(Arg(e, "--page"), true, out var p) ? (int)p : 0; // A name or, as before version 2, a number.
         if (prefs.Browser) _browser.TryTurnOn();
@@ -108,11 +112,25 @@ public partial class App : System.Windows.Application
         MainWindow = _window;
         if (show) ShowWindow();
         old?.ForceClose();
+        _shell.QuestionsWanted += () => { _ask?.ShowAll(); _askWindow?.Follow(); };
+        BuildAsk();
         // Changing the language in the first steps builds the window again; they go on where they were.
         int? step = before?.Dialog is WelcomeVm w ? w.Step : !prefs.Welcomed && before is null && show ? 0 : null;
         before?.Detach();
         if (step is { } n) _ = _shell.WelcomeAsync(n);
     }
+
+    /// <summary>In the language of the window. A question that is open is asked again in it.</summary>
+    void BuildAsk()
+    {
+        _askWindow?.End();
+        _ask = new AskVm(a => _client!.DoAsync("ask.answer", a));
+        _askWindow = new AskWindow(_ask);
+        _ask.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AskVm.Wanted)) _askWindow.Follow(); };
+        Ask(_shell!.Snap?.Questions ?? []);
+    }
+    void Ask(IReadOnlyList<ConnectionQuestion> all) { _ask?.Update(all); _askWindow?.Follow(); }
+    bool _quiet;
 
     void StartAgain()
     {
@@ -136,12 +154,36 @@ public partial class App : System.Windows.Application
         using var icon = GetResourceStream(new Uri("Assets/nexus.ico", UriKind.Relative))!.Stream;
         _tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(icon), Text = "NEXUS", Visible = true, ContextMenuStrip = new Forms.ContextMenuStrip() };
         _tray.ContextMenuStrip.Items.Add(Loc.T("Open NEXUS"), null, (_, _) => ShowWindow());
-        _tray.ContextMenuStrip.Items.Add(Loc.T("Exit"), null, (_, _) => Shutdown());
+        _tray.ContextMenuStrip.Opening += (_, e) => { FillTray(_tray.ContextMenuStrip.Items); e.Cancel = false; };
         _tray.DoubleClick += (_, _) => ShowWindow();
         _tray.BalloonTipClicked += (_, _) => ShowWindow();
     }
 
-    void Toast(Notification n) => _tray?.ShowBalloonTip(5000, Loc.T(n.Title), n.Detail.Length > 0 ? Loc.T(n.Detail) : " ", n.Kind is NotificationKind.TunnelDown or NotificationKind.WebsiteDown or NotificationKind.DnsLeak or NotificationKind.SecurityAlert or NotificationKind.Error ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
+    /// <summary>Built each time it opens, so it always shows the present state and language.</summary>
+    void FillTray(Forms.ToolStripItemCollection items)
+    {
+        items.Clear();
+        _tray!.ContextMenuStrip!.RightToLeft = Loc.IsArabic ? Forms.RightToLeft.Yes : Forms.RightToLeft.No;
+        items.Add(Loc.T("Open NEXUS"), null, (_, _) => ShowWindow());
+        if (_client!.Connected && _shell is { } s)
+        {
+            items.Add(new Forms.ToolStripSeparator());
+            if (s.LockOn) items.Add(Loc.T("Turn the internet on"), null, (_, _) => _ = s.ToggleLockCommand.ExecuteAsync(null));
+            else
+            {
+                var stop = new Forms.ToolStripMenuItem(Loc.T("Lock the internet"));
+                foreach (var (text, minutes) in new (string, double?)[] { ("For 5 minutes", 5), ("For 15 minutes", 15), ("For one hour", 60), ("Until I turn it on again", null) }) stop.DropDownItems.Add(Loc.T(text), null, (_, _) => _ = s.LockAsync(minutes));
+                items.Add(stop);
+            }
+            if (s.QuestionCount > 0) items.Add(Loc.T("Show the question"), null, (_, _) => s.ShowQuestionsCommand.Execute(null));
+            items.Add($"{Loc.T("Modes")}: {s.SituationText}", null, (_, _) => { s.OpenPage(PageId.Modes); ShowWindow(); });
+            items.Add(new Forms.ToolStripSeparator());
+        }
+        items.Add(Loc.T("Exit"), null, (_, _) => Shutdown());
+    }
+
+    void Toast(Notification n) { if (!_quiet || n.Kind is NotificationKind.TunnelDown or NotificationKind.DnsLeak or NotificationKind.SecurityAlert or NotificationKind.QuotaReached or NotificationKind.Error) Balloon(n); }
+    void Balloon(Notification n) => _tray?.ShowBalloonTip(5000, Loc.T(n.Title), n.Detail.Length > 0 ? Loc.T(n.Detail) : " ", n.Kind is NotificationKind.TunnelDown or NotificationKind.WebsiteDown or NotificationKind.DnsLeak or NotificationKind.SecurityAlert or NotificationKind.Error ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
 
     protected override void OnExit(ExitEventArgs e)
     {

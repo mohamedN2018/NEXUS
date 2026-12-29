@@ -118,6 +118,14 @@ public sealed class SqliteRepository : IRepository, IDisposable
         Query("SELECT json FROM connection WHERE at>=$s AND ($q IS NULL OR app LIKE $q ESCAPE '\\' OR remote LIKE $q ESCAPE '\\' OR domain LIKE $q ESCAPE '\\') ORDER BY at DESC LIMIT $n",
             r => P<ConnectionInfo>(r.GetString(0)), ("$s", q.Since is { } s ? Ms(s) : 0), ("$q", Like(q.Search)), ("$n", Cap(q.Limit)));
 
+    public IReadOnlyList<Talk> QueryTalks(string? app, string? path, DateTimeOffset since) =>
+        Query("""
+            SELECT app, json_extract(json,'$.executablePath') AS p, remote, MAX(domain), json_extract(json,'$.remotePort') AS port, COUNT(*), SUM(json_extract(json,'$.bytesSent')), SUM(json_extract(json,'$.bytesReceived')), MAX(at)
+            FROM connection WHERE at>=$s AND ($a IS NULL OR app=$a) GROUP BY app, p, remote, port HAVING $p IS NULL OR p=$p COLLATE NOCASE ORDER BY 9 DESC LIMIT 5000
+            """,
+            r => new Talk(r.GetString(0), r.IsDBNull(1) ? null : r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3), r.GetInt32(4), r.GetInt64(5), r.IsDBNull(6) ? 0 : r.GetInt64(6), r.IsDBNull(7) ? 0 : r.GetInt64(7), DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(8))),
+            ("$s", Ms(since)), ("$a", app), ("$p", path));
+
     public void AddDnsQueries(IReadOnlyList<DnsQueryRecord> items) =>
         Batch("INSERT INTO dns VALUES($t,$n,$a,$j)", items, d => [("$t", Ms(d.At)), ("$n", d.Name), ("$a", d.ProcessName), ("$j", J(d))]);
     public IReadOnlyList<DnsQueryRecord> QueryDns(HistoryQuery q) =>

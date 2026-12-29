@@ -126,6 +126,7 @@ public sealed class FirewallEngine(string serviceExe, TimeProvider time, ILogger
     public void SetQuotaBlock(IReadOnlyList<string>? apps) => Swap(FilterGroup.Quota, FilterCompiler.QuotaBlock(apps));
     public void SetLock(bool on) => Swap(FilterGroup.Lock, on ? FilterCompiler.Lock() : []);
     public bool Locked { get { lock (_gate) return _active[FilterGroup.Lock].Count > 0; } }
+    public void SetIncomingBlock(bool on) => Swap(FilterGroup.Incoming, on ? FilterCompiler.Incoming() : []);
     public void SetAddresses(IReadOnlyList<AddressBlock> blocks, IReadOnlyList<string> allowed) => Swap(FilterGroup.Addresses, FilterCompiler.Addresses(blocks, allowed));
     public void SetVpnOnly(IReadOnlyList<VpnOnlyRule> rules) => Swap(FilterGroup.VpnOnly, FilterCompiler.VpnOnly(rules));
 

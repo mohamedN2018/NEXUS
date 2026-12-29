@@ -1,0 +1,80 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Nexus.App">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Styles.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate DataType="{x:Type l:AddressVm}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,2,0">
+        <Border Style="{StaticResource Banner}" Margin="0,0,10,10" Visibility="{Binding Status.Error, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}">
+          <TextBlock TextWrapping="Wrap" Text="{Binding Status.Error, Converter={StaticResource F}, ConverterParameter=note}"/>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="20" VerticalAlignment="Top" Margin="0,4,16,0" Text="&#xE7BA;"/>
+            <CheckBox DockPanel.Dock="Right" MinWidth="40" Margin="14,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Status.Settings.Dangerous, Mode=OneWay, FallbackValue=False}" Command="{Binding ToggleDangerousCommand}" AutomationProperties.Name="{l:T 'Block dangerous networks'}"/>
+            <StackPanel>
+              <TextBlock Style="{StaticResource Head}" Margin="0,0,0,2" Text="{l:T 'Block dangerous networks'}"/>
+              <TextBlock Style="{StaticResource Note}" Margin="0,0,0,4" Text="{l:T 'Whole networks that criminals took over or rented, for example for spam and stolen data. The list is made by The Spamhaus Project and renewed once a day.'}"/>
+              <TextBlock FontSize="12" Foreground="{DynamicResource NxMuted}" TextWrapping="Wrap"><Run Text="{l:T 'Networks:'}"/> <Run Text="{Binding Status.ListEntries, Mode=OneWay, StringFormat=N0, FallbackValue=0}"/>  ·  <Run Text="{l:T 'Updated:'}"/> <Run Text="{Binding Status.ListUpdated, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=time, FallbackValue=—}"/>  ·  <Run Text="{l:T 'Stopped connections since the start:'}"/> <Run Text="{Binding Status.Blocked, Mode=OneWay, StringFormat=N0, FallbackValue=0}"/></TextBlock>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Blocked countries'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'The country of an address is an estimate. Large companies answer from many countries, so a site can stop working although its company is elsewhere.'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'No country is blocked.'}" Visibility="{Binding Rules.Count, Converter={StaticResource F}, ConverterParameter=invis, FallbackValue=Collapsed}"/>
+            <ItemsControl ItemsSource="{Binding Rules}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,4">
+                    <Button DockPanel.Dock="Right" Content="{l:T 'Remove'}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Margin="12,0,0,0"/>
+                    <CheckBox DockPanel.Dock="Left" MinWidth="40" Margin="0,0,12,0" IsChecked="{Binding Rule.Enabled, Mode=OneWay}" Command="{Binding DataContext.ToggleRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Program}"/>
+                    <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding Program}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Rule.ApplicationPath}"/><TextBlock Style="{StaticResource Note}" Margin="0" Text="{Binding Countries}"/></StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Block more countries'}"/>
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'For'}"/><ComboBox ItemsSource="{Binding Programs}" SelectedItem="{Binding Program}" Width="240"/></StackPanel>
+              <Button Content="{l:T 'Choose program…'}" Command="{Binding PickProgramCommand}" VerticalAlignment="Bottom" Margin="0,0,10,8"/>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Find a country'}"/><TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="200"/></StackPanel>
+            </WrapPanel>
+            <ListBox ItemsSource="{Binding CountryView}" Height="190" Margin="0,2,0,8" AutomationProperties.Name="{l:T 'Countries'}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}"><Setter Property="Focusable" Value="False"/><Setter Property="Padding" Value="8,0"/><Setter Property="MinHeight" Value="0"/><Setter Property="Width" Value="250"/><Setter Property="AutomationProperties.Name" Value="{Binding Name}"/></Style></ListBox.ItemContainerStyle>
+              <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+              <ListBox.ItemTemplate><DataTemplate><CheckBox Margin="0,1" Content="{Binding Name}" IsChecked="{Binding On}" Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"/></DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" Text="{Binding Chosen}"/>
+            <Button HorizontalAlignment="Left" Content="{l:T 'Block these countries'}" Command="{Binding AddCommand}" Style="{DynamicResource AccentButtonStyle}"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Addresses that stay reachable'}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'Goes before the countries and the list of dangerous networks.'}"/>
+            <WrapPanel>
+              <TextBox Text="{Binding Allowed, UpdateSourceTrigger=PropertyChanged}" Width="240" FlowDirection="LeftToRight" Margin="0,0,8,4" AutomationProperties.Name="{l:T 'IP address or range'}"/>
+              <Button Content="{l:T 'Add'}" Command="{Binding AllowCommand}" Margin="0,0,8,4"/>
+            </WrapPanel>
+            <ItemsControl ItemsSource="{Binding Status.Settings.Allowed}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,3">
+                    <Button DockPanel.Dock="Right" Content="{l:T 'Remove'}" Command="{Binding DataContext.ForbidCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                    <TextBlock VerticalAlignment="Center" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding}"/>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

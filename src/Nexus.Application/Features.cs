@@ -127,9 +127,22 @@ public sealed record SecurityStatus
     public bool DnsThroughNexus { get; init; }
     public long ListBlocks { get; init; }
     public MtuResult? Mtu { get; init; }
+    public PrivacyLevel Level { get; init; }
+    /// <summary>The lists let everything through until then.</summary>
+    public DateTimeOffset? PausedUntil { get; init; }
 }
 
 public sealed record AlertRequest(string Id, bool Known);
+/// <summary>Zero minutes: go on now.</summary>
+public sealed record PauseRequest(double Minutes);
+public sealed record LevelRequest(PrivacyLevel Level);
+
+// ---- Who talks to whom ---------------------------------------------------------------------------------------------------
+
+/// <summary>Null path: all programs.</summary>
+public sealed record TalkRequest(string? Path, int Hours = 24);
+/// <summary>One destination of one program within the chosen time.</summary>
+public sealed record Talk(string Application, string? Path, string Address, string? Domain, int Port, long Connections, long Sent, long Received, DateTimeOffset Last);
 
 // ---- Intelligence ------------------------------------------------------------------------------------------------------
 
@@ -216,3 +229,34 @@ public sealed record AddressStatus
     public string? Error { get; init; }
     public long Blocked { get; init; }
 }
+
+// ---- Modes for situations ------------------------------------------------------------------------------------------------
+
+public sealed record SituationSettings
+{
+    public IReadOnlyList<Situation> Modes { get; init; } = Situation.Standard;
+    /// <summary>Modes start by themselves. Off until the user wants it.</summary>
+    public bool Automatic { get; init; }
+    /// <summary>Chosen by the user. Stays until it is taken back.</summary>
+    public Guid? Manual { get; init; }
+    public string? Validate() => Modes.Count > 30 ? "At most 30 modes are supported." : Modes.Select(m => m.Id).Distinct().Count() != Modes.Count ? "The request is missing its data." : Modes.Select(m => m.Validate()).FirstOrDefault(e => e is not null);
+}
+
+public sealed record SituationNow(Guid Id, string Name, SituationKind Kind, SituationReason Reason, bool Quiet, string? Error);
+public sealed record SituationStatus
+{
+    public required SituationSettings Settings { get; init; }
+    public SituationNow? Now { get; init; }
+    /// <summary>Networks that this PC is connected to, by the names that Windows shows.</summary>
+    public IReadOnlyList<NetworkName> Networks { get; init; } = [];
+}
+public sealed record NetworkName(string Name, NetworkKind Kind);
+/// <summary>Null: back to automatic, or to nothing when automatic is off.</summary>
+public sealed record SituationRequest(Guid? Id);
+
+// ---- Copy of the settings ------------------------------------------------------------------------------------------------
+
+/// <summary>The content of a settings file. Apply false only checks it and says what is in it.</summary>
+public sealed record ImportRequest(string Text, bool Apply);
+public sealed record ImportPart(string Name, int Count);
+public sealed record ImportReport(string Version, DateTimeOffset At, IReadOnlyList<ImportPart> Parts, IReadOnlyList<string> Failed);

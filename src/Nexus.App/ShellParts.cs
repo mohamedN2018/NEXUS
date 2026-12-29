@@ -98,7 +98,7 @@ public sealed partial class ShellVm
         PrivacyMode.Tunnel => "All traffic goes through your own server. Websites see its address.",
         _ => "All traffic goes through your own server, and nothing may leave past it.",
     });
-    partial void OnSnapChanged(DashboardSnapshot? value) => States();
+    partial void OnSnapChanged(DashboardSnapshot? value) { States(); SwitchesChanged(); }
     partial void OnConnectedChanged(bool value)
     {
         States();

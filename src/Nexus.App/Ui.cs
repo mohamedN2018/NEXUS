@@ -102,6 +102,9 @@ public sealed class FormatConverter : IValueConverter
             "owner" => (v as GeoInfo ?? GeoIp.Default.Find(v as string))?.Owner ?? "—",
             "result" when v is BrowserRequest q => q.FromCache ? Loc.T("Cached") : q.Error ?? q.Status?.ToString(CultureInfo.InvariantCulture) ?? "—",
             "mbit" => n is { } b ? Ui.Mbit(b) : "—",
+            // The large sign on Home: only red when something is wrong would frighten, so everything that needs the user is a warning.
+            "mood" => Ui.Brush(v switch { true => "NxGood", false => "NxWarn", _ => "NxMuted" }),
+            "own" => v is PrivacyLevel.Own ? Visibility.Visible : Visibility.Collapsed,
             "gone" => v is true ? Visibility.Collapsed : Visibility.Visible,
             "tip" => v is string { Length: > 0 } r ? Loc.T(r) : null,
             "alert" => v is FeatureState.Attention or FeatureState.Error ? Visibility.Visible : Visibility.Collapsed,

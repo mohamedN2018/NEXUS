@@ -63,7 +63,7 @@ public sealed class AskModule(NexusCore core, FirewallEngine firewall, IReposito
     // ---- Policy ----------------------------------------------------------------------------------------------------
 
     /// <summary>Everything that has used the network so far keeps working, so that turning this on breaks nothing.</summary>
-    async Task SetPolicyAsync(FirewallPolicy policy, CancellationToken ct)
+    internal async Task SetPolicyAsync(FirewallPolicy policy, CancellationToken ct)
     {
         var known = policy == FirewallPolicy.AllowByDefault || Chosen ? [] : core.Monitor.Applications().Select(a => a.ExecutablePath).Concat(repo.LoadAll<KnownApp>("app").Select(a => a.Key)).Where(AppPath.IsLocal).OfType<string>()
             .Distinct(StringComparer.OrdinalIgnoreCase).Where(p => core.Monitor.AccessLookup(p).Access == AppAccess.Allowed).Where(File.Exists).Take(1500).ToList();

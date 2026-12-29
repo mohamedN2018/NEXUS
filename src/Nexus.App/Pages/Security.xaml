@@ -170,6 +170,34 @@
         </Border>
         <Border Style="{StaticResource Card}">
           <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'How much should be blocked?'}"/>
+            <ItemsControl ItemsSource="{Binding Levels}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <RadioButton GroupName="level" IsChecked="{Binding On, Mode=OneWay}" Command="{Binding DataContext.SetLevelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding About}" Margin="0,2">
+                    <StackPanel Margin="4,0,0,0"><TextBlock Text="{Binding Name}"/><TextBlock Style="{StaticResource Note}" Margin="0" Text="{Binding About}"/></StackPanel>
+                  </RadioButton>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'You use a selection of your own.'}" Visibility="{Binding Status.Level, Converter={StaticResource F}, ConverterParameter=own, FallbackValue=Collapsed}"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <DockPanel>
+            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+              <Button Content="{l:T 'Pause 10 min'}" Command="{Binding PauseCommand}" CommandParameter="10" Visibility="{Binding Paused, Converter={StaticResource F}, ConverterParameter=gone}"/>
+              <Button Content="{l:T 'Block again now'}" Command="{Binding PauseCommand}" CommandParameter="0" Visibility="{Binding Paused, Converter={StaticResource Vis}}"/>
+            </WrapPanel>
+            <StackPanel>
+              <TextBlock Style="{StaticResource Head}" Margin="0,0,0,2" Text="{l:T 'Does a site not work?'}"/>
+              <TextBlock Style="{StaticResource Note}" Margin="0" Text="{l:T 'Pause the lists and load the site again. If it works then, add it below under “Always reachable”.'}"/>
+              <TextBlock Margin="0,4,0,0" Text="{Binding PauseText}" Visibility="{Binding Paused, Converter={StaticResource Vis}}"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'Public blocklists'}"/>
             <TextBlock Style="{StaticResource Note}" Text="{l:T 'NEXUS compares every site name with the lists on this PC and does not answer for listed ones. A browser with its own encrypted DNS goes past this; turn that off in the browser if you want the lists to work there.'}"/>
             <ItemsControl ItemsSource="{Binding Lists}" Focusable="False">

@@ -66,6 +66,8 @@ public sealed class SecurityModule(NexusCore core, MonitoringEngine monitor, Dns
             repo.AddAudit("Security", $"{(r.Known ? "Known" : "Not known")}: {r.Id}");
         });
         m.Do<BlocklistSettings>("security.lists", Save);
+        m.Do<LevelRequest>("security.level", r => { if (r.Level == PrivacyLevel.Own || !Enum.IsDefined(r.Level)) throw new NexusException("The request is missing its data."); SetLists(PrivacyLevels.Lists(r.Level)); });
+        m.Do<PauseRequest>("security.lists.pause", r => Pause(r.Minutes));
         m.Act("security.lists.update", async ct => { await UpdateAsync(true, ct); return Status(); });
         m.Act("security.mtu", async ct => _mtu = await MeasureMtuAsync(ct));
     }
@@ -75,6 +77,7 @@ public sealed class SecurityModule(NexusCore core, MonitoringEngine monitor, Dns
         foreach (var a in repo.LoadAll<SecurityAlert>(AlertKindName)) _alerts[a.Id] = a;
         if (repo.LoadAll<BlocklistSettings>(ListKind).FirstOrDefault() is { } s) _settings = s;
         foreach (var x in repo.LoadAll<Stamp>(StampKind)) if (_lists.TryGetValue(x.Id, out var l)) l.Updated = x.At;
+        core.Privacy = () => Level;
         dns.Blocklist = ListFor;
         dns.ListBlocked += OnListBlocked;
         LoadLists();
@@ -86,11 +89,26 @@ public sealed class SecurityModule(NexusCore core, MonitoringEngine monitor, Dns
     string? ListFor(string host)
     {
         var active = _active;
-        if (active.Count == 0) return null;
+        if (active.Count == 0 || _paused > time.GetUtcNow()) return null;
         foreach (var a in _settings.Allowed) if (DomainPattern.Matches(a, host)) return null;
         foreach (var (name, _, list) in active) if (list.Contains(host)) return name;
         return null;
     }
+
+    DateTimeOffset _pausedUntil;
+    DateTimeOffset _paused { get { lock (_gate) return _pausedUntil; } set { lock (_gate) _pausedUntil = value; } }
+    /// <summary>For a site that does not work. Kept in memory only, so a restart always blocks again.</summary>
+    void Pause(double minutes)
+    {
+        if (minutes is < 0 or > 60) throw new NexusException("The lists can pause for at most one hour.");
+        _paused = minutes == 0 ? default : time.GetUtcNow().AddMinutes(minutes);
+        dns.FlushCache(); // Both ways: answers of the other state must not stay.
+        repo.AddAudit("Blocklists", minutes == 0 ? "on again" : $"paused for {minutes:0.#} minutes");
+    }
+
+    public IReadOnlyList<string> Lists => _settings.Lists;
+    public PrivacyLevel Level => PrivacyLevels.Of(_settings.Lists);
+    public void SetLists(IReadOnlyList<string> lists) => Save(_settings with { Lists = lists });
 
     void OnListBlocked(string host, string list)
     {
@@ -173,6 +191,7 @@ public sealed class SecurityModule(NexusCore core, MonitoringEngine monitor, Dns
 
     public Task TickAsync(DateTimeOffset now, CancellationToken ct)
     {
+        if (_paused is var p && p != default && p <= now) { _paused = default; dns.FlushCache(); }
         if (now >= _nextScan)
         {
             _nextScan = now + ScanEvery;
@@ -199,9 +218,13 @@ public sealed class SecurityModule(NexusCore core, MonitoringEngine monitor, Dns
             var state = WindowsReader.Read();
             var listeners = Listeners();
             lock (_gate) { (_windowsState, _listeners, _scanned) = (state, listeners, time.GetUtcNow()); }
+            Scanned?.Invoke(state, listeners);
         }
         finally { Volatile.Write(ref _scanning, 0); }
     }
+
+    /// <summary>After every look at Windows, on a background thread.</summary>
+    public event Action<SystemState, IReadOnlyList<Listener>>? Scanned;
 
     List<Listener> Listeners()
     {
@@ -279,8 +302,14 @@ public sealed class SecurityModule(NexusCore core, MonitoringEngine monitor, Dns
         log.LogWarning("Security alert {Kind}: {Subject}", kind, subject);
         if (kind == AlertKind.DangerousSite && !SiteNoticeAllowed(now)) return;
         if (kind == AlertKind.DangerousSite) notifier.Publish(NotificationKind.SecurityAlert, "A dangerous site was blocked", subject, subject);
-        else if (a.Level == CheckLevel.Warning) notifier.Publish(NotificationKind.SecurityAlert, "Unusual program", Path.GetFileName(subject), subject);
+        else if (a.Level == CheckLevel.Warning) notifier.Publish(NotificationKind.SecurityAlert, kind switch
+        {
+            AlertKind.RouterChanged => "The router of your network changed", AlertKind.DnsChanged => "The DNS setting of Windows was changed",
+            AlertKind.NewPort => "A program opened this PC to a public network", AlertKind.ChangedProgram => "An allowed program was replaced", _ => "Unusual program",
+        }, ProgramAlert(kind) ? Path.GetFileName(subject) : subject, subject);
     }
+
+    static bool ProgramAlert(AlertKind k) => SecurityAlert.HasFile(k);
 
     readonly Queue<DateTimeOffset> _siteNotices = new();
     /// <summary>At most ten messages about sites within an hour. The list on the page still has them all.</summary>
@@ -342,7 +371,7 @@ public sealed class SecurityModule(NexusCore core, MonitoringEngine monitor, Dns
         {
             ScannedAt = at, Checks = at is null ? [] : SecurityAssessment.Run(state), Privacy = at is null ? [] : PrivacyReport.Build(state), Listeners = state.Listeners, Alerts = alerts, Blocklist = _settings, DnsThroughNexus = state.DnsThroughNexus,
             Lists = [.. Blocklist.Sources.Select(s => (s, l: _lists[s.Id])).Select(x => new BlocklistStatus(x.s.Id, x.s.Name, x.s.Homepage, _settings.Lists.Contains(x.s.Id), x.l.List?.Count ?? 0, x.l.Updated, x.l.Error, x.l.Busy))],
-            ListBlocks = Interlocked.Read(ref _listBlocks), Mtu = _mtu,
+            ListBlocks = Interlocked.Read(ref _listBlocks), Mtu = _mtu, Level = Level, PausedUntil = _paused is var p && p > time.GetUtcNow() ? p : null,
         };
     }
 }

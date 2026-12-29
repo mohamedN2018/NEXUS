@@ -1,0 +1,76 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Nexus.App">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Styles.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate DataType="{x:Type l:HistoryVm}">
+    <DockPanel Margin="0,0,12,0">
+      <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+        <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Margin="0,0,8,0"/><TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="260" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Search'}" ToolTip="{l:T 'Search'}"/>
+        <Button Content="{l:T 'Search'}" Command="{Binding QueryCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,4"/>
+        <Button Content="{l:T 'Export CSV'}" Command="{Binding ExportCommand}" Margin="0,0,8,4"/>
+      </WrapPanel>
+      <TabControl SelectedIndex="{Binding Tab}">
+        <TabItem Header="{l:T 'Connections'}">
+          <DataGrid ItemsSource="{Binding Connections}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{l:T 'Application'}" Binding="{Binding ProcessName}" SortMemberPath="ProcessName" Width="150" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Domain'}" Binding="{Binding Domain, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Domain" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Remote address'}" l:Table.Drop="1" Binding="{Binding RemoteAddress}" SortMemberPath="RemoteAddress" Width="170" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Port'}" l:Table.Drop="3" Binding="{Binding RemotePort}" SortMemberPath="RemotePort" Width="70" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Protocol'}" l:Table.Drop="5" Binding="{Binding Protocol, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Protocol" Width="80" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'State'}" l:Table.Drop="4" Binding="{Binding State, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="State" Width="110" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Sent'}" l:Table.Drop="3" Binding="{Binding BytesSent, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="BytesSent" Width="85" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Received'}" l:Table.Drop="3" Binding="{Binding BytesReceived, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="BytesReceived" Width="85" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Last seen'}" l:Table.Drop="6" Binding="{Binding LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="LastSeen" Width="100" ElementStyle="{StaticResource Cell}"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </TabItem>
+        <TabItem Header="{l:T 'DNS queries'}">
+          <DataGrid ItemsSource="{Binding Dns}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{l:T 'Time'}" l:Table.Drop="1" Binding="{Binding At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="At" Width="120" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Application'}" Binding="{Binding ProcessName, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="ProcessName" Width="130" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Domain'}" Binding="{Binding Name}" SortMemberPath="Name" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Type'}" l:Table.Drop="3" Binding="{Binding Type}" SortMemberPath="Type" Width="70" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Status'}" l:Table.Drop="1" Binding="{Binding Status}" SortMemberPath="Status" Width="100" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Answers'}" l:Table.Drop="4" Binding="{Binding Answers, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Answers" Width="200" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Provider'}" l:Table.Drop="3" Binding="{Binding Resolver, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Resolver" Width="160" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Latency'}" l:Table.Drop="2" Binding="{Binding LatencyMs, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="LatencyMs" Width="105" ElementStyle="{StaticResource Ltr}"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </TabItem>
+        <TabItem Header="{l:T 'Blocked'}">
+          <DataGrid l:Table.Empty="{l:T 'Nothing was blocked.'}" ItemsSource="{Binding Blocked}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{l:T 'Time'}" l:Table.Drop="1" Binding="{Binding At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="At" Width="120" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Application'}" Binding="{Binding Application, Converter={StaticResource F}, ConverterParameter=file}" SortMemberPath="Application" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Remote address'}" l:Table.Drop="1" Binding="{Binding RemoteAddress}" SortMemberPath="RemoteAddress" Width="200" ElementStyle="{StaticResource Ltr}"/>
+              <DataGridTextColumn Header="{l:T 'Port'}" l:Table.Drop="3" Binding="{Binding RemotePort}" SortMemberPath="RemotePort" Width="80" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Rule'}" l:Table.Drop="3" Binding="{Binding Reason}" SortMemberPath="Reason" Width="200" ElementStyle="{StaticResource Cell}"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </TabItem>
+        <TabItem Header="{l:T 'Data usage'}">
+          <DockPanel Margin="0,12">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right">
+              <Rectangle Width="14" Height="2" Fill="{DynamicResource NxDown}" VerticalAlignment="Center"/>
+              <TextBlock Margin="6,0,14,0" Foreground="{DynamicResource NxMuted}" Text="{l:T 'Download'}"/>
+              <Rectangle Width="14" Height="2" Fill="{DynamicResource NxUp}" VerticalAlignment="Center"/>
+              <TextBlock Margin="6,0,14,0" Foreground="{DynamicResource NxMuted}" Text="{l:T 'Upload'}"/>
+            </StackPanel>
+            <l:TimeChart Unit="bytes" Series="{Binding Usage}"/>
+          </DockPanel>
+        </TabItem>
+        <TabItem Header="{l:T 'Changes'}">
+          <DataGrid ItemsSource="{Binding Audit}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="{l:T 'Time'}" l:Table.Drop="1" Binding="{Binding At, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="At" Width="130" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Action'}" Binding="{Binding Action, Converter={StaticResource F}, ConverterParameter=loc}" SortMemberPath="Action" Width="200" ElementStyle="{StaticResource Cell}"/>
+              <DataGridTextColumn Header="{l:T 'Detail'}" Binding="{Binding Detail}" SortMemberPath="Detail" Width="*" MinWidth="130" ElementStyle="{StaticResource Cell}"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </TabItem>
+      </TabControl>
+    </DockPanel>
+  </DataTemplate>
+</ResourceDictionary>

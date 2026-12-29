@@ -101,6 +101,8 @@ static class Program
                         if (shots is not null) Layout.Save(window, Path.Combine(shots, $"{name}-{size.Width}x{size.Height}-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
                     }
                     void Dialog(string name, Task open, int ms = 200) { Pump(ms); var d = shell.Dialog; if (d is null) { failures.Add($"{name}: no dialog"); return; } Check(name); d.No(); Wait(open); }
+                    var locking = new LockVm();
+                    Dialog("lock-time", shell.AskAsync(locking));
                     foreach (var id in Guide.Ids("impacts")) Dialog("preview-" + id, shell.PreviewAsync(id, true), 60);
                     for (int i = 0; i < WelcomeVm.Steps; i++) Dialog("welcome-" + i, shell.WelcomeAsync(i), 500);
                     var search = new SearchVm(shell.Index());
@@ -118,6 +120,36 @@ static class Program
                     Check("messages");
                     (shown.Error, shown.Info) = (null, null);
                 }
+            if (pages is null || args.Contains("--dialogs"))
+            {
+                // The small window that asks for a program: a short case and the longest one.
+                AnswerRequest? sent = null;
+                var ask = new AskVm(a => { sent = a; return Task.CompletedTask; });
+                var small = new AskWindow(ask) { Left = -20000, Top = 0 };
+                string own = Environment.ProcessPath!;
+                ConnectionQuestion q = new() { Path = own, Name = "Sample program", Publisher = null, Address = "203.0.113.7", Port = 443, Protocol = "TCP", At = DateTimeOffset.Now };
+                ask.Update([q, q with { Path = own + "x" }]);
+                small.Show();
+                Pump(300);
+                if (ask.Ready) failures.Add("ask: a click at the first moment would answer the question");
+                ask.AllowCommand.Execute(null);
+                if (sent is not null) failures.Add("ask: answered before it could be read");
+                Pump(900);
+                foreach (var (name, x) in new[] { ("ask", q), ("ask-long", q with { Path = own, Name = "A program with quite a long name that needs a second line in the window", Publisher = "A publisher with a long name and a legal form GmbH & Co. KG", Address = "8.8.8.8", Domain = "a-rather-long-name-of-a-server.subdomain.of-a-company.example.org", Changed = true }) })
+                {
+                    ask.Update([]);
+                    ask.Update([x, q with { Path = own + "x" }]);
+                    Pump(300);
+                    foreach (var f in Layout.Problems(small)) failures.Add($"{name}: {f}");
+                    if (shots is not null) Layout.Save(small, Path.Combine(shots, $"{name}-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
+                }
+                Pump(700);
+                ask.BlockCommand.Execute(null);
+                if (sent is not { Allow: false, For: AnswerFor.Always } || ask.Question?.Path != own + "x") failures.Add("ask: the answer is wrong, or the next program is not asked for");
+                ask.LaterCommand.Execute(null);
+                if (ask.Wanted) failures.Add("ask: \"later\" does not close the question");
+                small.End();
+            }
             foreach (var f in failures) Console.WriteLine(f);
             Console.WriteLine($"{(arabic ? "ar" : "en")} {(light ? "light" : "dark")}: {failures.Count} problems at {sizes.Count} sizes");
             window.ForceClose();
@@ -282,6 +314,7 @@ static class Sample
         await Do("profile.proxy", new SaveProxyRequest(null, "Office proxy with a long name", ProfileKind.Socks5, "proxy.example.com", 1080, "user", "sample", false));
         await Do("traffic.save", new TrafficPolicy { Id = Guid.NewGuid(), Name = "A program with a long name.exe", Target = TrafficTarget.Application, Path = exe, DownBps = 5_000_000, UpBps = 500_000, Priority = TrafficPriority.Low });
         await Do("quota.save", new QuotaPolicy { Name = "This PC", Target = TrafficTarget.Device, LimitBytes = 200L << 30, Period = QuotaPeriod.Month, ResetDay = 1 });
+        await Do("situations.save", new SituationSettings { Modes = [.. Situation.Standard, new Situation { Name = "A mode of my own with a long name", Schedule = new RuleSchedule(62, new(9, 0), new(17, 0)), Networks = ["A wireless network with a long name"] }] });
         await Do("gaming.choice", new GameChoice { Path = exe, Manual = true, Name = "A game with quite a long name" });
     }
 }
@@ -314,7 +347,9 @@ static class Layout
     public static IEnumerable<string> OldColours(Window w, bool light)
     {
         var old = Theme.Tokens.Select(t => Theme.Of(t, !light)).Except(Theme.Tokens.Select(t => Theme.Of(t, light))).ToHashSet();
-        return Visible((FrameworkElement)w.Content).OfType<TextBlock>().Where(t => t.Text.Length > 0 && t.Foreground is SolidColorBrush b && old.Contains(b.Color)).Select(t => t.Text);
+        // The text of buttons and tables belongs to Windows. In the dark theme it is white, like the text on the main button of the light one.
+        if (System.Windows.Application.Current.TryFindResource("TextFillColorPrimaryBrush") is SolidColorBrush own) old.Remove(own.Color);
+        return Visible((FrameworkElement)w.Content).OfType<TextBlock>().Where(t => t.Text.Length > 0 && t.Foreground is SolidColorBrush b && old.Contains(b.Color)).Select(t => $"{((SolidColorBrush)t.Foreground).Color} {t.Text}");
     }
 
     /// <summary>The binding or the page part, to find the control in the markup.</summary>

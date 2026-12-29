@@ -1,0 +1,54 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Nexus.App">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Styles.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate DataType="{x:Type l:AppsVm}">
+    <DockPanel Margin="0,0,12,0">
+      <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+        <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Margin="0,0,8,0"/><TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="260" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Search'}" ToolTip="{l:T 'Search'}"/>
+        <Button Content="{l:T 'Allow'}" Command="{Binding AllowCommand}" Margin="0,0,8,4"/>
+        <Button Content="{l:T 'Block'}" Command="{Binding BlockCommand}" Margin="0,0,8,4"/>
+        <Button Content="{l:T 'Pause 15 min'}" Command="{Binding PauseCommand}" CommandParameter="15" Margin="0,0,8,4"/>
+        <Button Content="{l:T 'Pause 1 hour'}" Command="{Binding PauseCommand}" CommandParameter="60" Margin="0,0,8,4"/>
+        <Button Content="{l:T 'Limit speed…'}" Command="{Binding LimitCommand}" Margin="0,0,8,4"/>
+      </WrapPanel>
+      <Border Style="{StaticResource Card}" DockPanel.Dock="Bottom" Margin="0,10,0,0" Visibility="{Binding Selected, Converter={StaticResource F}, ConverterParameter=vis}">
+        <l:TilePanel MinTile="165" MaxColumns="4">
+          <StackPanel Margin="0,0,12,4">
+            <TextBlock Style="{StaticResource Small}" Text="{l:T 'Path'}"/>
+            <TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Text="{Binding Selected.Data.ExecutablePath, Converter={StaticResource F}, ConverterParameter=dash}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+          </StackPanel>
+          <StackPanel Margin="0,0,12,4">
+            <TextBlock Style="{StaticResource Small}" Text="{l:T 'First seen'}"/>
+            <TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Text="{Binding Selected.Data.FirstSeen, Converter={StaticResource F}, ConverterParameter=time}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+          </StackPanel>
+          <StackPanel Margin="0,0,12,4">
+            <TextBlock Style="{StaticResource Small}" Text="{l:T 'Paused until'}"/>
+            <TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" Text="{Binding Selected.Data.PausedUntil, Converter={StaticResource F}, ConverterParameter=time}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+          </StackPanel>
+        </l:TilePanel>
+      </Border>
+      <DataGrid l:Table.Empty="{l:T 'No program matches. Clear the search or wait a moment.'}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="{l:T 'Application'}" Binding="{Binding Data.Name}" SortMemberPath="Data.Name" Width="*" MinWidth="130" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTemplateColumn Header="{l:T 'Access'}" SortMemberPath="Data.Access" Width="110">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0">
+                  <TextBlock Style="{StaticResource Icon}" Text="{Binding Data.Access, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Data.Access, Converter={StaticResource F}, ConverterParameter=status}"/>
+                  <TextBlock Margin="6,0" Text="{Binding Data.Access, Converter={StaticResource F}, ConverterParameter=loc}"/>
+                </StackPanel>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn Header="{l:T 'Connections'}" l:Table.Drop="2" Binding="{Binding Data.ActiveConnections}" SortMemberPath="Data.ActiveConnections" Width="100" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTextColumn Header="{l:T 'Download'}" l:Table.Drop="1" Binding="{Binding Data.DownloadBps, Converter={StaticResource F}, ConverterParameter=rate}" SortMemberPath="Data.DownloadBps" Width="100" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Upload'}" l:Table.Drop="1" Binding="{Binding Data.UploadBps, Converter={StaticResource F}, ConverterParameter=rate}" SortMemberPath="Data.UploadBps" Width="100" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Received'}" l:Table.Drop="3" Binding="{Binding Data.BytesReceived, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesReceived" Width="100" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Sent'}" l:Table.Drop="3" Binding="{Binding Data.BytesSent, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesSent" Width="100" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Last seen'}" l:Table.Drop="6" Binding="{Binding Data.LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSeen" Width="100" ElementStyle="{StaticResource Cell}"/>
+        </DataGrid.Columns>
+      </DataGrid>
+    </DockPanel>
+  </DataTemplate>
+</ResourceDictionary>

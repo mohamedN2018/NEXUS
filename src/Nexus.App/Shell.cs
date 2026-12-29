@@ -10,7 +10,7 @@ using Nexus.Domain;
 namespace Nexus.App;
 
 /// <summary>How the window looks for this user. New fields get a standard value, so files of older versions keep working.</summary>
-public sealed record UiPrefs(bool Arabic, bool Light, bool Browser = false, ThemeChoice? Theme = null, bool NarrowMenu = false, bool Welcomed = false, SettingLevel Level = SettingLevel.Advanced)
+public sealed record UiPrefs(bool Arabic, bool Light, bool Browser = false, ThemeChoice? Theme = null, bool NarrowMenu = false, bool Welcomed = false, SettingLevel Level = SettingLevel.Advanced, bool TrackersSetDns = false)
 {
     /// <summary>Tests use another folder, so that they never change how the program of this user looks.</summary>
     public static string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NEXUS");
@@ -115,18 +115,19 @@ public sealed partial class ShellVm : ObservableObject
         (Client, Browser, Prefs) = (client, browser, prefs);
         PageVm dash = new DashboardVm(this), monitor = new MonitorVm(this), apps = new AppsVm(this), sites = new SitesVm(this), smart = new SmartVm(this), vpn = new VpnVm(this), dns = new DnsVm(this), firewall = new FirewallVm(this),
             lan = new LanVm(this), history = new HistoryVm(this), settings = new SettingsVm(this), usage = new UsageVm(this), traffic = new TrafficVm(this), vpnOnly = new VpnOnlyVm(this), requests = new BrowserVm(this),
-            gaming = new GamingVm(this), lab = new RouteLabVm(this), privacy = new PrivacyVm(this), security = new SecurityVm(this), exposure = new ExposureVm(this), lists = new BlocklistVm(this), brain = new IntelligenceVm(this);
-        Pages = [dash, monitor, apps, sites, smart, vpn, dns, firewall, lan, history, settings, usage, traffic, vpnOnly, requests, gaming, lab, privacy, security, exposure, lists, brain];
+            gaming = new GamingVm(this), lab = new RouteLabVm(this), privacy = new PrivacyVm(this), security = new SecurityVm(this), exposure = new ExposureVm(this), lists = new BlocklistVm(this), brain = new IntelligenceVm(this),
+            countries = new AddressVm(this), talks = new TalksVm(this), modes = new SituationVm(this);
+        Pages = [dash, monitor, apps, sites, smart, vpn, dns, firewall, lan, history, settings, usage, traffic, vpnOnly, requests, gaming, lab, privacy, security, exposure, lists, brain, countries, talks, modes];
         Sections =
         [
             new("Home", "\uE80F", (dash, "overview")),
-            new("Programs", "\uE71D", (apps, "apps"), (monitor, "monitor"), (firewall, "apps"), (vpnOnly, "apps")),
+            new("Programs", "\uE71D", (apps, "apps"), (firewall, "lock"), (talks, "monitor"), (monitor, "monitor"), (vpnOnly, "apps")),
             new("Privacy", "\uE72E", (lists, "security"), (privacy, "privacy"), (requests, "monitor"), (dns, "privacy"), (vpn, "privacy")),
-            new("Protection", "\uEA18", (security, "security"), (exposure, "security"), (lan, "devices")),
+            new("Protection", "\uEA18", (security, "security"), (countries, "security"), (exposure, "security"), (lan, "devices")),
             new("Speed", "\uEC4A", (traffic, "traffic"), (gaming, "gaming"), (lab, "gaming"), (brain, "intelligence")),
             new("Usage", "\uE9F9", (usage, "usage"), (history, "history")),
             new("Tools", "\uE90F", (sites, "tools"), (smart, "tools")),
-            new("Settings", "\uE713", (settings, "settings")),
+            new("Settings", "\uE713", (settings, "settings"), (modes, "settings")),
         ];
         Menu = [.. Sections.SkipLast(1)];
         Bottom = [Sections[^1]];
@@ -138,11 +139,11 @@ public sealed partial class ShellVm : ObservableObject
         client.ConnectionChanged += OnConnection;
         client.Snapshot += OnSnapshot;
         _timer.Tick += async (_, _) => await Guard(Current.TickAsync);
-        if (_connected) _ = Guard(Current.LoadAsync);
+        if (_connected) { _ = ReadSwitchesAsync(); _ = Guard(Current.LoadAsync); }
         OnPageShown();
     }
 
-    void OnConnection(bool c) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => { Connected = c; Impostor = Client.Impostor; if (!c) { Snap = null; ShowStates(); } else _ = Guard(Current.LoadAsync); });
+    void OnConnection(bool c) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => { Connected = c; Impostor = Client.Impostor; if (!c) { Snap = null; ShowStates(); } else { _ = ReadSwitchesAsync(); _ = Guard(Current.LoadAsync); } });
     void OnSnapshot(DashboardSnapshot s) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
     {
         Snap = s;

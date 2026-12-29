@@ -107,6 +107,7 @@ public sealed record NexusSettings
     public int MonitorIntervalMs { get; init; } = 1000;
     public bool NotifyNewApps { get; init; } = true;
     public bool NotifySites { get; init; } = true;
+    public bool NotifyNewDevices { get; init; }
     /// <summary>Off by default because it asks an external server (1.1.1.1) for the public address.</summary>
     public bool ShowPublicIp { get; init; }
     public int SlowSiteMs { get; init; } = 2500;
@@ -233,6 +234,8 @@ public interface IRepository
 
     void AddConnections(IReadOnlyList<ConnectionInfo> closed);
     IReadOnlyList<ConnectionInfo> QueryConnections(HistoryQuery q);
+    /// <summary>Closed connections added up by program and destination.</summary>
+    IReadOnlyList<Talk> QueryTalks(string? app, string? path, DateTimeOffset since);
     void AddDnsQueries(IReadOnlyList<DnsQueryRecord> items);
     IReadOnlyList<DnsQueryRecord> QueryDns(HistoryQuery q);
     void AddBlocked(IReadOnlyList<BlockedConnection> items);
@@ -288,6 +291,11 @@ public sealed record DashboardSnapshot
     /// <summary>Programs that wait for a yes or no.</summary>
     public IReadOnlyList<ConnectionQuestion> Questions { get; init; } = [];
     public InternetLock? Lock { get; init; }
+    public SituationNow? Situation { get; init; }
+    public PrivacyLevel Privacy { get; init; }
+    /// <summary>The list of dangerous addresses is in force.</summary>
+    public bool DangerousBlocked { get; init; }
+    public FirewallPolicy Policy { get; init; }
 }
 
 /// <summary>Ready: works when used. Active: doing something now. NeedsSetup: waits for the user. Attention: works, but the user should look.</summary>

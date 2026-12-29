@@ -63,7 +63,7 @@ public sealed record WelcomeFact(string Name, string Value, bool? Good);
 /// <summary>First steps. It explains and shows what is there. It never turns anything on that changes the connection.</summary>
 public sealed partial class WelcomeVm : DialogVm
 {
-    public const int Steps = 6;
+    public const int Steps = 3;
     readonly ShellVm _shell;
     public override string Title => Heading;
     [ObservableProperty] int _step;
@@ -112,9 +112,12 @@ public sealed partial class WelcomeVm : DialogVm
                     new(Loc.T("Part with administrator rights"), Loc.T(_shell.Connected ? "Running" : "Not running"), _shell.Connected),
                     new(Loc.T("Network adapter"), nets.FirstOrDefault(n => n.Gateway is not null) is { } n ? Loc.Data($"{n.InterfaceName} · {n.LocalAddress}") : Loc.T("Not found"), nets.Any(n => n.Gateway is not null)),
                     new(Loc.T("Internet"), Loc.T(_shell.Snap?.InternetUp switch { true => "Connected", false => "Offline", _ => "Not known yet" }), _shell.Snap?.InternetUp),
-                    new(Loc.T("Traffic per program"), Loc.T(c?.PerAppTraffic == true ? "Available" : "Not available"), c?.PerAppTraffic),
-                    new(Loc.T("Firewall"), Loc.T(c?.Firewall == true ? "Available" : "Not available"), c?.Firewall),
+                    new(Loc.T("Control over programs"), Loc.T(c is { PerAppTraffic: true, Firewall: true } ? "Available" : "Not available"), c is { PerAppTraffic: true, Firewall: true }),
                 ];
+                var s = await _shell.Client.GetAsync<SecurityStatus>("security");
+                if (Step != step || s.ScannedAt is null) return;
+                var found = s.Checks.Where(x => x.Level is CheckLevel.Warning or CheckLevel.Advice).OrderBy(x => x.Level != CheckLevel.Warning).Take(3).Select(x => new WelcomeFact(Loc.T(x.Title), Loc.Name(x.Level), x.Level == CheckLevel.Warning ? false : null)).ToList();
+                Facts = [.. Facts, .. found.Count > 0 ? found : [new(Loc.T("Security check"), Loc.T("No problems found"), true)]];
             }
             else if (step == 2)
             {
@@ -123,13 +126,6 @@ public sealed partial class WelcomeVm : DialogVm
                 (History, Queries) = (_settings.KeepConnectionHistory, _settings.LogDnsQueries);
                 _reading = false;
                 OnPropertyChanged(nameof(Records));
-            }
-            else if (step == 4)
-            {
-                var s = await _shell.Client.GetAsync<SecurityStatus>("security");
-                if (Step != step || s.ScannedAt is null) return;
-                Facts = [.. s.Checks.Where(c => c.Level is CheckLevel.Warning or CheckLevel.Advice).OrderBy(c => c.Level != CheckLevel.Warning).Take(5).Select(c => new WelcomeFact(Loc.T(c.Title), Loc.Name(c.Level), c.Level == CheckLevel.Warning ? false : null))];
-                if (Facts.Count == 0) Facts = [new(Loc.T("Security check"), Loc.T("No problems found"), true)];
             }
         }
         catch (NexusException e) { if (Step == step) Facts = [new(Loc.T("Part with administrator rights"), e.Message, false)]; }

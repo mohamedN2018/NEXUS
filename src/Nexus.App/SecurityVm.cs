@@ -66,12 +66,13 @@ public sealed partial class SecurityVm(ShellVm s) : PageVm(s, "Security status",
     [RelayCommand] Task Block() => Run(async () =>
     {
         var a = Picked;
-        if (a.Kind == AlertKind.DangerousSite) throw new NexusException(Loc.T("This site is already blocked."));
+        if (a.Kind is AlertKind.DangerousSite or AlertKind.DangerousAddress) throw new NexusException(Loc.T("This is already blocked."));
+        if (!SecurityAlert.HasFile(a.Kind)) throw new NexusException(Loc.T("There is no program to block here. The reason says what to do."));
         if (!await Preview("app.block", false, Path.GetFileName(a.Subject))) return;
         await Api.DoAsync("app.access", new SetAccessRequest(a.Subject, AppAccess.Blocked, null));
         Info = Loc.T("Saved.");
     });
-    [RelayCommand] void ShowFile() { if (Selected?.Data is { Kind: not AlertKind.DangerousSite } a && File.Exists(a.Subject)) Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{a.Subject}\"") { UseShellExecute = false })?.Dispose(); }
+    [RelayCommand] void ShowFile() { if (Selected?.Data is { } a && SecurityAlert.HasFile(a.Kind) && File.Exists(a.Subject)) Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{a.Subject}\"") { UseShellExecute = false })?.Dispose(); }
 }
 
 public sealed partial class ExposureVm(ShellVm s) : PageVm(s, "Network exposure", "\uE968")
@@ -99,12 +100,35 @@ public sealed partial class BlocklistVm(ShellVm s) : PageVm(s, "Blocklists", "\u
     public ObservableCollection<Row<BlocklistStatus>> Lists { get; } = [];
     [ObservableProperty] SecurityStatus? _status;
     [ObservableProperty] string _site = "";
+    /// <summary>Ready-made selections. The single lists are below.</summary>
+    public IReadOnlyList<Way> Levels { get; } =
+    [
+        new(PrivacyLevel.Off, Loc.T("Off"), Loc.T("Nothing is blocked by lists.")),
+        new(PrivacyLevel.Basic, Loc.T("Basic"), Loc.T("Known phishing and malware sites. Hardly ever blocks something that you need.")),
+        new(PrivacyLevel.Balanced, Loc.T("Balanced"), Loc.T("Also ads, trackers, and usage data of Windows and Office. Good for most people.")),
+        new(PrivacyLevel.Strict, Loc.T("Strict"), Loc.T("The long lists. Some sites or programs may miss a part until you allow it.")),
+    ];
+    public string? PauseText => Status?.PausedUntil is { } u ? Loc.T("The lists pause until {0}.").Replace("{0}", u.LocalDateTime.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)) : null;
+    public bool Paused => Status?.PausedUntil is not null;
+    void ShowLevel(bool force) { foreach (var l in Levels) { bool on = l.Value.Equals(Status?.Level); if (force) l.On = false; l.On = on; } OnPropertyChanged(nameof(PauseText)); OnPropertyChanged(nameof(Paused)); }
+    [RelayCommand] Task SetLevel(Way c) => Run(async () =>
+    {
+        try
+        {
+            var level = (PrivacyLevel)c.Value;
+            if (level == Status?.Level || level != PrivacyLevel.Off && level > (Status?.Level ?? PrivacyLevel.Off) && !await Preview("blocklist", false, c.Name)) return;
+            await Api.DoAsync("security.level", new LevelRequest(level), 60);
+        }
+        finally { await TickAsync(); ShowLevel(true); }
+    });
+    [RelayCommand] Task Pause(string minutes) => Run(async () => { await Api.DoAsync("security.lists.pause", new PauseRequest(double.Parse(minutes, System.Globalization.CultureInfo.InvariantCulture))); await TickAsync(); });
 
     public override Task LoadAsync() => TickAsync();
     public override async Task TickAsync()
     {
         Status = await Api.GetAsync<SecurityStatus>("security");
         Lists.Sync(Status.Lists, l => l.Id);
+        ShowLevel(false);
     }
     async Task Save(BlocklistSettings s) { try { await Api.DoAsync("security.lists", s); } finally { await TickAsync(); } }
 

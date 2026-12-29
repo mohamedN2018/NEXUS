@@ -28,4 +28,7 @@ public enum PageId
     Exposure = 19,
     Blocklists = 20,
     Advice = 21,
+    Countries = 22,
+    Talks = 23,
+    Modes = 24,
 }

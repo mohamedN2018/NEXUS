@@ -81,6 +81,21 @@ public sealed class TrafficModule(NexusCore core, TunnelManager tunnel, Firewall
         Apply();
     }
 
+    /// <summary>Turns stored rules on or off for a mode. Returns the ones that changed.</summary>
+    internal IReadOnlyList<Guid> SetEnabled(IReadOnlyList<Guid> ids, bool on)
+    {
+        List<TrafficPolicy> changed;
+        lock (_gate)
+        {
+            changed = [.. _sources[PolicySource.User].Where(p => ids.Contains(p.Id) && p.Enabled != on).Select(p => p with { Enabled = on })];
+            if (changed.Count == 0) return [];
+            _sources[PolicySource.User] = [.. _sources[PolicySource.User].Select(p => changed.FirstOrDefault(c => c.Id == p.Id) ?? p)];
+            foreach (var p in changed) repo.Upsert(Kind, p.Id.ToString(), p);
+        }
+        Apply();
+        return [.. changed.Select(p => p.Id)];
+    }
+
     void Delete(Guid id)
     {
         lock (_gate)

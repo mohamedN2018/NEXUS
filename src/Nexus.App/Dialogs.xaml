@@ -22,6 +22,19 @@
       </ScrollViewer>
     </DockPanel>
   </DataTemplate>
+  <DataTemplate DataType="{x:Type l:LockVm}">
+    <DockPanel Margin="22,18,8,18" MinWidth="380">
+      <TextBlock DockPanel.Dock="Top" Style="{StaticResource Title}" FontSize="18" TextWrapping="Wrap" Margin="0,0,14,12" Text="{Binding Title}"/>
+      <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,14,14,0">
+        <Button Content="{l:T 'Cancel'}" Command="{Binding NoCommand}" MinWidth="90" Margin="0,4,8,0" l:Focus.First="True"/>
+        <Button Content="{l:T 'For 5 minutes'}" Command="{Binding PickCommand}" CommandParameter="5" Margin="0,4,8,0"/>
+        <Button Content="{l:T 'For 15 minutes'}" Command="{Binding PickCommand}" CommandParameter="15" Margin="0,4,8,0"/>
+        <Button Content="{l:T 'For one hour'}" Command="{Binding PickCommand}" CommandParameter="60" Margin="0,4,8,0"/>
+        <Button Content="{l:T 'Until I turn it on again'}" Command="{Binding PickCommand}" CommandParameter="0" Margin="0,4,0,0"/>
+      </WrapPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsControl Margin="0,0,14,0" Focusable="False" ItemsSource="{Binding Items}" ItemTemplate="{StaticResource GuideItemView}"/></ScrollViewer>
+    </DockPanel>
+  </DataTemplate>
   <DataTemplate DataType="{x:Type l:SearchVm}">
     <DockPanel Margin="14" Width="560" MaxHeight="460">
       <DockPanel DockPanel.Dock="Top" Margin="2,0,0,10">

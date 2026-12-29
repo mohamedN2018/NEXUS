@@ -98,6 +98,7 @@ public sealed partial class SettingsVm : PageVm
             Flag("publicip", monitor, basic, x => x.ShowPublicIp, (x, v) => x with { ShowPublicIp = v }),
             Flag("newapps", notify, basic, x => x.NotifyNewApps, (x, v) => x with { NotifyNewApps = v }),
             Flag("notifysites", notify, basic, x => x.NotifySites, (x, v) => x with { NotifySites = v }),
+            Flag("notifydevices", notify, basic, x => x.NotifyNewDevices, (x, v) => x with { NotifyNewDevices = v }),
             new NumberSetting("slowsite", sites, advanced, std.SlowSiteMs, "ms", v => Change(x => x with { SlowSiteMs = v }), Wrong),
             Flag("autofix", sites, advanced, x => x.AutoFixSites, (x, v) => x with { AutoFixSites = v }),
             Flag("autorestore", sites, advanced, x => x.AutoRestoreRoutes, (x, v) => x with { AutoRestoreRoutes = v }),
@@ -125,6 +126,9 @@ public sealed partial class SettingsVm : PageVm
             Link("alerts", security, basic, PageId.Security),
             new LinkSetting("welcome", help, basic, "Show", () => _ = Do(() => Shell.WelcomeAsync(), null)),
             new LinkSetting("report", help, basic, "Save…", Shell.SaveReport),
+            new LinkSetting("export", help, basic, "Save…", () => _ = Do(ExportAsync, null)),
+            new LinkSetting("import", help, basic, "Open…", () => _ = Do(ImportAsync, null)),
+            Link("modes", security, basic, PageId.Modes),
             new LinkSetting("restore", help, basic, "Restore…", () => _ = RestoreNetwork()),
         ];
         // Starting with Windows and asking for rights at every change make no sense for the portable copy, which asks once at its start.
@@ -170,7 +174,7 @@ public sealed partial class SettingsVm : PageVm
         if (changes != _changes) return; // Changed meanwhile. That change reads again when it is done.
         void Flag(string id, bool v) { if (_rows.TryGetValue(id, out var r)) ((ToggleSetting)r).Show(v); }
         void Now(string id, string v) => ((LinkSetting)_rows[id]).Now = v;
-        Flag("publicip", x.ShowPublicIp); Flag("newapps", x.NotifyNewApps); Flag("notifysites", x.NotifySites); Flag("autofix", x.AutoFixSites); Flag("autorestore", x.AutoRestoreRoutes);
+        Flag("publicip", x.ShowPublicIp); Flag("newapps", x.NotifyNewApps); Flag("notifysites", x.NotifySites); Flag("notifydevices", x.NotifyNewDevices); Flag("autofix", x.AutoFixSites); Flag("autorestore", x.AutoRestoreRoutes);
         Flag("history", x.KeepConnectionHistory); Flag("queries", x.LogDnsQueries); Flag("plaindns", x.AllowPlainDnsFallback); Flag("killswitch", x.KillSwitch); Flag("killswitchlan", x.KillSwitchAllowLan); Flag("lock", x.RequireElevationForChanges);
         ((ChoiceSetting)_rows["interval"]).ShowValue(x.MonitorIntervalMs);
         ((NumberSetting)_rows["slowsite"]).Show(x.SlowSiteMs.ToString(CultureInfo.InvariantCulture));
@@ -178,6 +182,7 @@ public sealed partial class SettingsVm : PageVm
         Now("mode", Loc.Name(x.Mode));
         Now("resolver", Shell.Snap?.Dns.CurrentResolver ?? "");
         Now("policy", Loc.Name(x.FirewallPolicy));
+        Now("modes", Shell.SituationText);
         Now("engine", Loc.T(x.TrafficControl ? "On" : "Off"));
         Now("line", x.LinkDownBps is { } d ? $"{Ui.Mbit(d)} ↓" : Loc.T("Not set"));
         var profiles = await Api.GetAsync<List<TunnelProfile>>("profiles");
@@ -213,7 +218,7 @@ public sealed partial class SettingsVm : PageVm
         _open++;
         (Busy, Error, Info) = (true, null, null);
         await _turn.WaitAsync();
-        try { await work(); _done = done; }
+        try { _done = done; await work(); }
         catch (NexusException e) { _failed ??= e.Message; }
         catch (OperationCanceledException) { } // The user said no.
         finally { _turn.Release(); _open--; }
@@ -222,6 +227,29 @@ public sealed partial class SettingsVm : PageVm
         if (_open > 0) return;
         (Busy, Error, Info) = (false, _failed, _failed is null && _done is not null ? Loc.T(_done) : null);
         (_failed, _done) = (null, null);
+    }
+
+    async Task ExportAsync()
+    {
+        var text = await Api.GetAsync<string>("settings.export");
+        var d = new Microsoft.Win32.SaveFileDialog { FileName = $"nexus-settings-{DateTime.Now:yyyyMMdd}.json", Filter = "NEXUS|*.json" };
+        if (d.ShowDialog() != true) return;
+        try { await System.IO.File.WriteAllTextAsync(d.FileName, text); _done = "Saved. The file holds no keys and no passwords, but it names your programs."; }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { throw new NexusException(e.Message); }
+    }
+
+    async Task ImportAsync()
+    {
+        var d = new Microsoft.Win32.OpenFileDialog { Filter = "NEXUS|*.json" };
+        if (d.ShowDialog() != true) return;
+        string text;
+        try { text = new System.IO.FileInfo(d.FileName).Length < 900_000 ? await System.IO.File.ReadAllTextAsync(d.FileName) : throw new NexusException(Loc.T("This is not a settings file of NEXUS.")); }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { throw new NexusException(e.Message); }
+        var look = await Api.GetAsync<ImportReport>("settings.import", new ImportRequest(text, false));
+        if (!await Preview("import", false, [Loc.T("From version {0}, saved on {1}").Replace("{0}", look.Version).Replace("{1}", look.At.LocalDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), .. look.Parts.Select(p => $"{Loc.T(p.Name)}: {p.Count}")])) return;
+        var r = await Api.GetAsync<ImportReport>("settings.import", new ImportRequest(text, true), 180);
+        if (r.Failed.Count > 0) throw new NexusException(Loc.T("Not everything could be used:") + " " + string.Join(" · ", r.Failed.Take(5)));
+        _done = "The settings of the file are in force.";
     }
 
     [RelayCommand] Task Reset(SettingVm r) => r.ResetAsync();

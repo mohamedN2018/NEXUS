@@ -6,7 +6,7 @@ using Nexus.Domain;
 namespace Nexus.Engine.Firewall;
 
 public enum FilterLayer { OutboundV4, OutboundV6, InboundV4, InboundV6 }
-public enum FilterGroup { Rules, KillSwitch, DnsGuard, Ipv6Block, AppIpv6Block, Quota, VpnOnly, Lock, Addresses }
+public enum FilterGroup { Rules, KillSwitch, DnsGuard, Ipv6Block, AppIpv6Block, Quota, VpnOnly, Lock, Addresses, Incoming }
 
 /// <summary>Addresses that one program, or every program, must not reach.</summary>
 public sealed record AddressBlock(string Name, string? ApplicationPath, IReadOnlyList<AddressRange> Ranges);
@@ -100,6 +100,15 @@ public static class FilterCompiler
 
     /// <summary>The internet is off for every program. The local network and the router stay reachable.</summary>
     public static List<FilterSpec> Lock() => [.. QuotaBlock(null).Select(f => f.Permit ? f : f with { Name = "Internet lock" })];
+
+    /// <summary>Nobody can open a connection to this PC. Answers to connections that this PC opened are not affected.</summary>
+    public static List<FilterSpec> Incoming() =>
+    [
+        .. Loopback(In),
+        .. NeighborDiscovery().Where(f => f.Layer == FilterLayer.InboundV6),
+        .. In.Select(l => { ushort dhcp = l == FilterLayer.InboundV4 ? (ushort)67 : (ushort)547; return new FilterSpec { Name = "DHCP", Layer = l, Permit = true, Weight = 14, Protocol = Udp, RemotePort = (dhcp, dhcp) }; }),
+        .. BlockAll(In, "Incoming connection"),
+    ];
 
     /// <summary>Blocks address ranges for one program, or for all when it is null. Private addresses are never in them, because the local network passes first.</summary>
     public static List<FilterSpec> Addresses(IReadOnlyList<AddressBlock> blocks, IReadOnlyList<string> allowed)

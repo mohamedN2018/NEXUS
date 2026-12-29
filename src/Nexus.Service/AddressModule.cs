@@ -9,7 +9,7 @@ using Nexus.Infrastructure;
 namespace Nexus.Service;
 
 /// <summary>Keeps programs away from chosen countries and from networks that are known to be dangerous. Works on addresses, so it needs no Private DNS.</summary>
-public sealed class AddressModule(FirewallEngine firewall, SecurityModule security, IRepository repo, AppPaths paths, TimeProvider time, ILogger<AddressModule> log) : IServiceModule
+public sealed class AddressModule(NexusCore core, FirewallEngine firewall, SecurityModule security, IRepository repo, AppPaths paths, TimeProvider time, ILogger<AddressModule> log) : IServiceModule
 {
     const string Kind = "addresses", Country = "Blocked country", Danger = "Dangerous address";
     readonly object _gate = new();
@@ -32,6 +32,7 @@ public sealed class AddressModule(FirewallEngine firewall, SecurityModule securi
     public Task StartAsync(CancellationToken ct)
     {
         if (repo.LoadAll<AddressSettings>(Kind).FirstOrDefault() is { } s && s.Validate() is null) _settings = s;
+        core.DangerousBlocked = () => DangerousBlocked;
         firewall.Blocked += b =>
         {
             if (b.Reason is not (Country or Danger)) return;
@@ -43,6 +44,8 @@ public sealed class AddressModule(FirewallEngine firewall, SecurityModule securi
         if (Wanted(_settings)) _ = Task.Run(() => { try { lock (_gate) Apply(_settings); } catch (NexusException e) { _error = e.Message; log.LogError("Address filters are not active: {Reason}", e.Message); } }, ct);
         return Task.CompletedTask;
     }
+
+    public bool DangerousBlocked => _settings.Dangerous && _list.Count > 0 && _error is null;
 
     static bool Wanted(AddressSettings s) => s.Dangerous || s.Rules.Any(r => r.Enabled);
 

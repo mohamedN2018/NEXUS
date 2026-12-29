@@ -132,6 +132,32 @@ public static unsafe partial class IpHelper
         return GetIfEntry2(row) == 0 ? ParseIfRow(row) : null;
     }
 
+    [LibraryImport("iphlpapi.dll")] private static partial uint GetIpNetTable2(ushort family, out byte* table);
+
+    /// <summary>The devices that Windows talked to lately on one adapter, from its own table. Nothing is sent.</summary>
+    public static List<(IPAddress Address, string Mac)> Neighbours(int interfaceIndex)
+    {
+        var list = new List<(IPAddress, string)>();
+        if (GetIpNetTable2(AfInet, out var table) != 0) return list;
+        try
+        {
+            const int size = 88; // MIB_IPNET_ROW2
+            uint n = *(uint*)table;
+            for (uint i = 0; i < n; i++)
+            {
+                byte* r = table + 8 + i * size;
+                // Address 0..28, index 28, LUID 32, MAC 40..72, its length 72, state 76.
+                int state = *(int*)(r + 76);
+                if (*(uint*)(r + 28) != interfaceIndex || *(uint*)(r + 72) != 6 || state is 0 or 1) continue; // Unreachable or incomplete.
+                var mac = new ReadOnlySpan<byte>(r + 40, 6);
+                if ((mac[0] & 1) != 0 || mac.IndexOfAnyExcept((byte)0) < 0) continue; // Groups are no devices.
+                list.Add((new IPAddress(new ReadOnlySpan<byte>(r + 4, 4)), Convert.ToHexString(mac)));
+            }
+            return list;
+        }
+        finally { FreeMibTable(table); }
+    }
+
     /// <summary>Standard ARP request for one address on a directly attached subnet. Null when nobody answers.</summary>
     public static string? Arp(IPAddress ip)
     {

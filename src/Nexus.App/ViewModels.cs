@@ -52,33 +52,6 @@ public abstract partial class PageVm(ShellVm shell, string title, string glyph) 
     protected static bool Has(string? text, string q) => text?.Contains(q, StringComparison.OrdinalIgnoreCase) == true;
 }
 
-public sealed partial class DashboardVm(ShellVm s) : PageVm(s, "Dashboard", "\uE80F")
-{
-    public ObservableCollection<Row<AppTraffic>> TopApps { get; } = [];
-    [ObservableProperty] IReadOnlyList<ChartSeries>? _chart;
-    [ObservableProperty] IReadOnlyList<Notification>? _events;
-    public override Task LoadAsync() => TickAsync();
-    public override async Task TickAsync()
-    {
-        var p = await Api.GetAsync<List<ThroughputSample>>("samples");
-        Chart = [new(Loc.T("Download"), "NxDown", p.Select(x => new ChartPoint(x.At.LocalDateTime, x.DownloadBps)).ToList()), new(Loc.T("Upload"), "NxUp", p.Select(x => new ChartPoint(x.At.LocalDateTime, x.UploadBps)).ToList())];
-        var apps = (await Api.GetAsync<List<AppTraffic>>("apps")).Where(a => a.ActiveConnections > 0).Take(6).ToList();
-        TopApps.Clear();
-        foreach (var a in apps) TopApps.Add(new(a));
-        Events = await Api.GetAsync<List<Notification>>("history.notifications", new LimitRequest(6));
-        var x = await Api.GetAsync<SecurityStatus>("security");
-        int bad = x.Checks.Count(c => c.Level == CheckLevel.Warning) + x.Alerts.Count(a => !a.Known), tips = x.Checks.Count(c => c.Level == CheckLevel.Advice);
-        Problems = x.ScannedAt is null ? null : bad == 0;
-        SecurityTitle = x.ScannedAt is null ? Loc.T("Security: checking…") : bad == 0 ? Loc.T("No security problems found") : Loc.T("Security problems: {0}").Replace("{0}", bad.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        SecurityNote = x.ScannedAt is null ? "" : x.Checks.FirstOrDefault(c => c.Level == CheckLevel.Warning) is { } first ? Loc.T(first.Title) : tips > 0 ? Loc.T("Tips to improve: {0}").Replace("{0}", tips.ToString(System.Globalization.CultureInfo.InvariantCulture)) : Loc.T("NEXUS checks this PC by itself.");
-    }
-    /// <summary>True: none. False: some. Null: not checked yet.</summary>
-    [ObservableProperty] bool? _problems;
-    [ObservableProperty] string _securityTitle = "", _securityNote = "";
-    [RelayCommand] void OpenPage(string page) => Shell.OpenPage(Enum.Parse<PageId>(page));
-    [RelayCommand] Task RefreshIp() => Run(async () => { if (await Api.GetAsync<string?>("publicip.refresh") is null) throw new NexusException(Loc.T("The public address could not be read.")); });
-}
-
 public sealed partial class MonitorVm : PageVm
 {
     readonly ObservableCollection<Row<ConnectionInfo>> _rows = [];
@@ -320,9 +293,10 @@ public sealed partial class FirewallVm(ShellVm s) : PageVm(s, "Firewall", "\uE78
     public string[] Protocols { get; } = ["Any", "Tcp", "Udp"];
     public RuleAction[] Actions { get; } = Enum.GetValues<RuleAction>();
     public RuleDirection[] Directions { get; } = Enum.GetValues<RuleDirection>();
-    public override async Task LoadAsync() { Settings = await Api.GetAsync<NexusSettings>("settings"); await TickAsync(); }
+    public override async Task LoadAsync() { Settings = await Api.GetAsync<NexusSettings>("settings"); foreach (var c in Policies) { c.On = false; c.On = c.Value.Equals(Settings.FirewallPolicy); } await TickAsync(); }
     public override async Task TickAsync()
     {
+        OnPropertyChanged(nameof(Waiting));
         Rules.Sync(await Api.GetAsync<List<FirewallRule>>("rules"), r => r.Id);
         Blocked = await Api.GetAsync<List<BlockedConnection>>("history.blocked", new HistoryQuery(Limit: 100));
     }
@@ -353,18 +327,27 @@ public sealed partial class FirewallVm(ShellVm s) : PageVm(s, "Firewall", "\uE78
     }, "The rule is active.");
     [RelayCommand] Task ToggleRule() => Run(async () => { if (Selected is null) return; await Api.DoAsync("rule.save", Selected.Data with { Enabled = !Selected.Data.Enabled }); await TickAsync(); });
     [RelayCommand] Task Delete() => Run(async () => { if (Selected is null) return; await Api.DoAsync("rule.delete", new IdRequest(Selected.Data.Id)); await TickAsync(); });
-    [RelayCommand] Task TogglePolicy() => Run(async () =>
+    /// <summary>What happens to a program that no rule names.</summary>
+    public IReadOnlyList<Way> Policies { get; } =
+    [
+        new(FirewallPolicy.AllowByDefault, Loc.T("Allow everything"), Loc.T("Every program may connect, apart from what you blocked.")),
+        new(FirewallPolicy.Ask, Loc.T("Ask me about new programs"), Loc.T("A small window asks before a program goes online for the first time. Until then it is blocked.")),
+        new(FirewallPolicy.AllowlistOnly, Loc.T("Only programs on the list"), Loc.T("Everything else is blocked without a question, also in your own network.")),
+    ];
+    public int Waiting => Shell.QuestionCount;
+    [RelayCommand] Task SetPolicy(Way c) => Run(async () =>
     {
-        if (Settings.FirewallPolicy == FirewallPolicy.AllowlistOnly) await Api.DoAsync("settings.save", Settings with { FirewallPolicy = FirewallPolicy.AllowByDefault });
-        else if (await Preview("allowlist"))
+        var p = (FirewallPolicy)c.Value;
+        try
         {
-            var online = (await Api.GetAsync<List<AppTraffic>>("apps")).Select(a => a.ExecutablePath).OfType<string>();
-            await Api.DoAsync("settings.save", Settings with { FirewallPolicy = FirewallPolicy.AllowlistOnly, AllowedApps = [.. Settings.AllowedApps.Union(online, StringComparer.OrdinalIgnoreCase)] });
+            if (p == Settings.FirewallPolicy || p == FirewallPolicy.Ask && !await Preview("ask") || p == FirewallPolicy.AllowlistOnly && !await Preview("allowlist")) return;
+            await Api.DoAsync("firewall.policy", new PolicyRequest(p));
         }
-        await LoadAsync();
+        finally { await LoadAsync(); }
     });
-    [RelayCommand] Task AllowApp() => Run(async () => { if (PickExe() is not { } p) return; await Api.DoAsync("settings.save", Settings with { AllowedApps = [.. Settings.AllowedApps.Append(p).Distinct(StringComparer.OrdinalIgnoreCase)] }); await LoadAsync(); });
-    [RelayCommand] Task RemoveAllowed(string p) => Run(async () => { await Api.DoAsync("settings.save", Settings with { AllowedApps = [.. Settings.AllowedApps.Where(x => x != p)] }); await LoadAsync(); });
+    [RelayCommand] Task AllowApp() => Run(async () => { if (PickExe() is not { } p) return; await Api.DoAsync("firewall.allow", new AllowRequest(p, true)); await LoadAsync(); });
+    [RelayCommand] Task RemoveAllowed(string p) => Run(async () => { await Api.DoAsync("firewall.allow", new AllowRequest(p, false)); await LoadAsync(); });
+    [RelayCommand] void ShowQuestions() => Shell.ShowQuestionsCommand.Execute(null);
 }
 
 public sealed record SubnetInfo(string Cidr, string InterfaceName, string LocalAddress, string? Gateway) { public override string ToString() => $"{Cidr}  ·  {InterfaceName}"; }

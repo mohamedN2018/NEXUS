@@ -40,10 +40,13 @@ public static unsafe partial class WindowsReader
         };
     }
 
+    /// <summary>DNS servers that somebody entered for this adapter. Servers that the router handed out are not in it.</summary>
+    public static IReadOnlyList<string> FixedDns(string adapterId) => (Value(Registry.LocalMachine, $@"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{adapterId}", "NameServer") as string ?? "").Split([',', ' '], StringSplitOptions.RemoveEmptyEntries);
+
     /// <summary>EUI-64 puts ff:fe into the middle of the hardware address and flips one bit.</summary>
     internal static bool ShowsHardware(ReadOnlySpan<byte> ip) => ip[11] == 0xFF && ip[12] == 0xFE && (ip[8] & 2) != 0;
 
-    static List<(string, NetworkKind)> Networks()
+    public static List<(string Name, NetworkKind Kind)> Networks()
     {
         var list = new List<(string, NetworkKind)>();
         try

@@ -29,6 +29,7 @@ public sealed class NexusCore(
     List<RoutingRule> _routing = [];
     List<SiteOverride> _overrides = [];
     List<LanDevice> _devices = [];
+    readonly object _deviceGate = new();
     PrivacyMode _effective = PrivacyMode.Standard;
     bool _pendingMode, _firewallOk;
     string? _pendingReason;
@@ -156,6 +157,9 @@ public sealed class NexusCore(
     /// <summary>What a program needs a yes for.</summary>
     public Func<IReadOnlyList<ConnectionQuestion>>? Questions { get; set; }
     public Func<InternetLock?>? Lock { get; set; }
+    public Func<SituationNow?>? Situation { get; set; }
+    public Func<PrivacyLevel>? Privacy { get; set; }
+    public Func<bool>? DangerousBlocked { get; set; }
     /// <summary>The user wants everything back that NEXUS changed.</summary>
     public event Action? Restoring;
     public void PushSnapshot() { if (_watchers > 0) SnapshotReady?.Invoke(Snapshot()); }
@@ -243,7 +247,7 @@ public sealed class NexusCore(
             ActiveConnections = connections, ActiveApplications = applications, RetransmitPercent = monitor.RetransmitPercent, SitesUp = up, SitesTotal = known.Count,
             HealthScore = HealthScore.ForNetwork(_internet, d.AverageLatencyMs, monitor.RetransmitPercent, known.Count == 0 ? null : up * 100.0 / known.Count),
             Capabilities = new Capabilities(monitor.HasEtw, _firewallOk, _firewallOk, identity.Elevated, monitor.EtwError), Features = Features(), Condition = Condition?.Invoke() ?? NetworkCondition.Unknown,
-            Questions = Questions?.Invoke() ?? [], Lock = Lock?.Invoke(),
+            Questions = Questions?.Invoke() ?? [], Lock = Lock?.Invoke(), Situation = Situation?.Invoke(), Privacy = Privacy?.Invoke() ?? PrivacyLevel.Off, DangerousBlocked = DangerousBlocked?.Invoke() == true, Policy = _settings.FirewallPolicy,
         };
     }
 
@@ -657,16 +661,48 @@ public sealed class NexusCore(
     public async Task<IReadOnlyList<LanDevice>> ScanAsync(string? subnet, CancellationToken ct)
     {
         var found = await lan.ScanAsync(subnet, ct);
-        var byKey = _devices.ToDictionary(d => d.MacAddress ?? d.IpAddress, d => d with { IsOnline = false });
-        foreach (var f in found)
+        lock (_deviceGate)
         {
-            var key = f.MacAddress ?? f.IpAddress;
-            var t = monitor.TrafficWith(IPAddress.Parse(f.IpAddress));
-            byKey[key] = f with { FirstSeen = byKey.TryGetValue(key, out var old) ? old.FirstSeen : f.FirstSeen, HostName = f.HostName ?? old?.HostName, BytesSentFromThisPc = t?.Sent, BytesReceivedByThisPc = t?.Received };
+            var byKey = _devices.ToDictionary(d => d.MacAddress ?? d.IpAddress, d => d with { IsOnline = false });
+            foreach (var f in found)
+            {
+                var key = f.MacAddress ?? f.IpAddress;
+                var t = monitor.TrafficWith(IPAddress.Parse(f.IpAddress));
+                byKey[key] = f with { FirstSeen = byKey.TryGetValue(key, out var old) ? old.FirstSeen : f.FirstSeen, HostName = f.HostName ?? old?.HostName, BytesSentFromThisPc = t?.Sent, BytesReceivedByThisPc = t?.Received };
+            }
+            _devices = [.. byKey.Values.OrderByDescending(d => d.IsOnline).ThenBy(d => FlowKey.FromAddress(IPAddress.Parse(d.IpAddress)))];
+            foreach (var (k, d) in byKey) repo.Upsert("device", k, d);
+            return _devices;
         }
-        _devices = [.. byKey.Values.OrderByDescending(d => d.IsOnline).ThenBy(d => FlowKey.FromAddress(IPAddress.Parse(d.IpAddress)))];
-        foreach (var (k, d) in byKey) repo.Upsert("device", k, d);
-        return _devices;
+    }
+
+    /// <summary>Devices that this PC talked to. Returns the ones that were never seen before.</summary>
+    public IReadOnlyList<LanDevice> See(IReadOnlyList<LanDevice> seen)
+    {
+        var fresh = new List<LanDevice>();
+        lock (_deviceGate)
+        {
+            var byKey = _devices.ToDictionary(d => d.MacAddress ?? d.IpAddress);
+            foreach (var d in seen)
+            {
+                if (byKey.TryGetValue(d.MacAddress!, out var old)) { byKey[d.MacAddress!] = old with { IpAddress = d.IpAddress, IsOnline = true, IsGateway = d.IsGateway, LastSeen = d.LastSeen }; continue; }
+                byKey[d.MacAddress!] = d;
+                fresh.Add(d);
+                repo.Upsert("device", d.MacAddress!, d);
+            }
+            _devices = [.. byKey.Values.OrderByDescending(d => d.IsOnline).ThenBy(d => FlowKey.FromAddress(IPAddress.Parse(d.IpAddress)))];
+        }
+        return fresh;
+    }
+
+    /// <summary>Who talked to whom: the closed connections from the history and the ones that are open now.</summary>
+    public IReadOnlyList<Talk> Talks(TalkRequest r)
+    {
+        if (r.Path is not null && !AppPath.IsLocal(r.Path)) throw new NexusException("Application path must be a full path.");
+        var since = time.GetUtcNow().AddHours(-Math.Clamp(r.Hours, 1, 24 * 31));
+        var old = repo.QueryTalks(null, r.Path, since);
+        var open = monitor.Connections().Where(c => c.RemotePort > 0 && (r.Path is null || r.Path.Equals(c.ExecutablePath, StringComparison.OrdinalIgnoreCase))).Select(c => new Talk(c.ProcessName, c.ExecutablePath, c.RemoteAddress, c.Domain, c.RemotePort, 1, c.BytesSent ?? 0, c.BytesReceived ?? 0, c.LastSeen));
+        return [.. old.Concat(open).GroupBy(t => (t.Path?.ToLowerInvariant() ?? t.Application, t.Address, t.Port)).Select(g => g.First() with { Domain = g.Select(x => x.Domain).FirstOrDefault(d => d is not null), Connections = g.Sum(x => x.Connections), Sent = g.Sum(x => x.Sent), Received = g.Sum(x => x.Received), Last = g.Max(x => x.Last) }).OrderByDescending(t => t.Last)];
     }
 
     // ---- Shutdown --------------------------------------------------------------------------------------------------

@@ -4,7 +4,7 @@ using Nexus.Domain;
 
 namespace Nexus.Engine.Security;
 
-public sealed record BlocklistSource(string Id, string Name, string Url, string Homepage, bool Threats);
+public sealed record BlocklistSource(string Id, string Name, string Url, string Homepage, bool Threats, int MinEntries = 1000);
 
 /// <summary>Domains of one public list as sorted 64-bit hashes: 100,000 names need less than one megabyte.</summary>
 public sealed class Blocklist
@@ -12,10 +12,13 @@ public sealed class Blocklist
     /// <summary>The lists are not part of NEXUS. They are downloaded from their authors after the user turned them on.</summary>
     public static readonly IReadOnlyList<BlocklistSource> Sources =
     [
-        new("threats", "Phishing and malware sites", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.mini-onlydomains.txt", "https://github.com/hagezi/dns-blocklists", true),
-        new("ads", "Ads and tracking", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/light-onlydomains.txt", "https://github.com/hagezi/dns-blocklists", false),
+        new(PrivacyLevels.Threats, "Phishing and malware sites", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.mini-onlydomains.txt", "https://github.com/hagezi/dns-blocklists", true),
+        new(PrivacyLevels.MoreThreats, "Phishing and malware sites, long list", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.medium-onlydomains.txt", "https://github.com/hagezi/dns-blocklists", true),
+        new(PrivacyLevels.Ads, "Ads and tracking", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/light-onlydomains.txt", "https://github.com/hagezi/dns-blocklists", false),
+        new(PrivacyLevels.MoreAds, "Ads and tracking, long list", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt", "https://github.com/hagezi/dns-blocklists", false),
+        new(PrivacyLevels.Windows, "Usage data of Windows and Office", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.winoffice-onlydomains.txt", "https://github.com/hagezi/dns-blocklists", false, 100),
     ];
-    public const int MinEntries = 1000, MaxEntries = 1_500_000;
+    public const int MaxEntries = 1_500_000;
     public const long MaxBytes = 60_000_000;
 
     /// <summary>A mistake in a list must not cut the PC off from its updates or from most of the web.</summary>
@@ -93,7 +96,7 @@ public sealed class Blocklist
                 if (r.Content.Headers.ContentLength is { } expected && expected != total) throw new NexusException("The list arrived incomplete.");
             }
             var list = Load(temp);
-            if (list.Count < MinEntries) throw new NexusException("The server did not send a usable list.");
+            if (list.Count < source.MinEntries) throw new NexusException("The server did not send a usable list.");
             File.Move(temp, file, true);
             return list;
         }
