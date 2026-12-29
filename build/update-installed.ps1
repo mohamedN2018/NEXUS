@@ -22,7 +22,7 @@ function Get-Dns { (Get-DnsClientServerAddress | Sort-Object InterfaceIndex, Add
 function Get-Version { (Get-Item "$app\Nexus.exe" -ErrorAction SilentlyContinue).VersionInfo.ProductVersion -replace '\+.*' }
 $script:failed = 0; $data = "$env:ProgramData\NEXUS"
 try {
-    $old = Get-Version
+    $old = Get-Version; $before = (Get-FileHash "$app\Nexus.dll" -ErrorAction SilentlyContinue).Hash
     if (-not $old -or -not (Test-Path $data)) { Write-Line 'NEXUS is not installed here. Run dist\NEXUS-Setup.exe instead.'; exit 2 }
     $dns = Get-Dns
     $backup = "$env:ProgramData\NEXUS-backup-$old-$(Get-Date -Format yyyyMMdd-HHmm)"
@@ -43,7 +43,7 @@ try {
     for ($i = 0; $i -lt 60 -and (Get-Service NEXUS -ErrorAction SilentlyContinue).Status -ne 'Running'; $i++) { Start-Sleep -Milliseconds 500 }
     Start-Sleep 3
     Test-That 'service is running' ((Get-Service NEXUS -ErrorAction SilentlyContinue).Status -eq 'Running')
-    Test-That 'new version is in place' ((Get-Version) -ne $old) "$old -> $(Get-Version)"
+    Test-That 'new files are in place' ((Get-FileHash "$app\Nexus.dll").Hash -ne $before) "$old -> $(Get-Version)"
     Test-That 'old database was kept as a copy' (Test-Path "$backup\nexus.db")
     Test-That 'DNS settings are as before' ((Get-Dns) -eq $dns)
 } catch { Test-That 'no script error' $false "$_ line $($_.InvocationInfo.ScriptLineNumber)" }

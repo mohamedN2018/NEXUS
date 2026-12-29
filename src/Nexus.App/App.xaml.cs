@@ -127,7 +127,7 @@ public partial class App : System.Windows.Application
     {
         _askWindow?.End();
         _ask = new AskVm(a => _client!.DoAsync("ask.answer", a));
-        _askWindow = new AskWindow(_ask);
+        _askWindow = new AskWindow(_ask, () => _shell!.Zoom / 100.0);
         _ask.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AskVm.Wanted)) _askWindow.Follow(); };
         Ask(_shell!.Snap?.Questions ?? []);
     }

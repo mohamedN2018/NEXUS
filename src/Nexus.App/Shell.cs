@@ -10,7 +10,7 @@ using Nexus.Domain;
 namespace Nexus.App;
 
 /// <summary>How the window looks for this user. New fields get a standard value, so files of older versions keep working.</summary>
-public sealed record UiPrefs(bool Arabic, bool Light, bool Browser = false, ThemeChoice? Theme = null, bool NarrowMenu = false, bool Welcomed = false, SettingLevel Level = SettingLevel.Advanced, bool TrackersSetDns = false, SpeedUnit Unit = SpeedUnit.Mbit)
+public sealed record UiPrefs(bool Arabic, bool Light, bool Browser = false, ThemeChoice? Theme = null, bool NarrowMenu = false, bool Welcomed = false, SettingLevel Level = SettingLevel.Advanced, bool TrackersSetDns = false, SpeedUnit Unit = SpeedUnit.Mbit, int Zoom = 100)
 {
     /// <summary>Tests use another folder, so that they never change how the program of this user looks.</summary>
     public static string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NEXUS");
@@ -172,6 +172,16 @@ public sealed partial class ShellVm : ObservableObject
     public void LimitProgram(string path) { var p = Pages.OfType<TrafficVm>().First(); p.Prefill(path); Current = p; }
     /// <summary>Opens the full form for a rule, or a new one for a program or for one of its connections.</summary>
     public void EditRule(TrafficPolicy? rule, string path, ConnectionInfo? c) { var p = Pages.OfType<TrafficVm>().First(); p.Open(rule, path, c); Current = p; }
+    /// <summary>Sizes of text and everything around it, in percent.</summary>
+    public static readonly IReadOnlyList<int> Zooms = [80, 90, 100, 110, 125, 150, 175, 200];
+    public int Zoom
+    {
+        get => Prefs.Zoom is >= 80 and <= 200 ? Prefs.Zoom : 100;
+        set { if (value == Zoom || !Zooms.Contains(value)) return; Keep(Prefs with { Zoom = value }); OnPropertyChanged(); }
+    }
+    [RelayCommand] void Larger() => Zoom = Zooms.FirstOrDefault(z => z > Zoom, Zooms[^1]);
+    [RelayCommand] void Smaller() => Zoom = Zooms.LastOrDefault(z => z < Zoom, Zooms[0]);
+    [RelayCommand] void NormalSize() => Zoom = 100;
     public void SetUnit(SpeedUnit unit) => Keep(Prefs with { Unit = unit });
     public void SetLook(bool arabic, ThemeChoice theme) { Keep(Prefs with { Arabic = arabic, Light = theme == ThemeChoice.Light, Theme = theme }); LookChanged?.Invoke(); }
     public void SetLevel(SettingLevel level) => Keep(Prefs with { Level = level });

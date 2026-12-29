@@ -88,6 +88,6 @@ Each row in `SettingsVm` shows its name, meaning, effect, present value, standar
 
 ## Keyboard and screen readers
 
-- **Ctrl+K** search, **F1** explanation, **Ctrl+B** menu, **Esc** closes what is open.
+- **Ctrl+K** search, **F1** explanation, **Ctrl+B** menu, **Ctrl** with **+**, **−**, **0** or the wheel text size, **Esc** closes what is open.
 - An input takes its name from the text above it. A button with only a symbol needs `AutomationProperties.Name`, which is also its tooltip.
 - The interface test reports every control without a name. It does not replace a person with a screen reader, and nobody has tested that yet.

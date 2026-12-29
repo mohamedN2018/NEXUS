@@ -40,6 +40,7 @@ Unpack `NEXUS-Portable.zip` anywhere on your PC and open `NEXUS.exe`. Do not ope
 
 - **At the first start** three short steps show what NEXUS found on this PC. They turn nothing on by themselves. You find them again under **Settings → First steps**.
 - **Ctrl+K** finds every page and setting, in English and Arabic.
+- **Text size:** Settings → Text size, from 80 % to 200 %. Or hold Ctrl and press + or −, or turn the mouse wheel. **Ctrl+0** goes back to 100 %. In a small window the text grows only as far as everything still fits.
 - **F1** explains the open page: what it does, what it needs, its risks, and how to turn it off again.
 - Before a change that cuts connections or blocks something, NEXUS shows what will happen and how you undo it.
 - If something fails, the message says whether your internet and your protection still work. **Copy details** copies the states without addresses, sites or names, so that you can ask somebody for help.

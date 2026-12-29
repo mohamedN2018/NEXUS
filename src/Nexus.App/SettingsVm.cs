@@ -93,6 +93,7 @@ public sealed partial class SettingsVm : PageVm
         [
             new ChoiceSetting("language", look, basic, [new(false, "English"), new(true, "العربية")], CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "ar", v => { Shell.SetLook((bool)v, Shell.Prefs.Look); return Task.CompletedTask; }),
             new ChoiceSetting("theme", look, basic, [.. ThemeName.All.Select(t => new SettingChoice(t.Value, t.ToString()))], ThemeChoice.System, v => { Shell.SetLook(Loc.IsArabic, (ThemeChoice)v); return Task.CompletedTask; }),
+            new ChoiceSetting("zoom", look, basic, [.. ShellVm.Zooms.Select(z => new SettingChoice(z, z + "%"))], 100, v => { Shell.Zoom = (int)v; return Task.CompletedTask; }),
             new ToggleSetting("menu", look, basic, false, v => { Shell.NarrowMenu = v; return Task.CompletedTask; }),
             new ChoiceSetting("interval", monitor, advanced, [.. new[] { 500, 1000, 2000, 5000 }.Select(i => new SettingChoice(i, Ui.Ms(i)))], std.MonitorIntervalMs, v => Change(x => x with { MonitorIntervalMs = (int)v })),
             Flag("publicip", monitor, basic, x => x.ShowPublicIp, (x, v) => x with { ShowPublicIp = v }),
@@ -137,7 +138,7 @@ public sealed partial class SettingsVm : PageVm
         // Starting with Windows and asking for rights at every change make no sense for the portable copy, which asks once at its start.
         if (!Portable.Active)
         {
-            rows.Insert(3, new ToggleSetting("startup", general, basic, false, v => { Startup.Enabled = v; return Task.CompletedTask; }));
+            rows.Insert(4, new ToggleSetting("startup", general, basic, false, v => { Startup.Enabled = v; return Task.CompletedTask; }));
             rows.Insert(rows.FindIndex(r => r.Id == "welcome"), Flag("lock", security, expert, x => x.RequireElevationForChanges, (x, v) => x with { RequireElevationForChanges = v }, async (_, v) => !v || await Preview("lock")));
         }
         All = rows;
@@ -148,12 +149,13 @@ public sealed partial class SettingsVm : PageVm
         ((ChoiceSetting)_rows["language"]).ShowValue(Loc.IsArabic);
         ((ChoiceSetting)_rows["theme"]).ShowValue(s.Prefs.Look);
         ((ToggleSetting)_rows["menu"]).Show(s.Prefs.NarrowMenu);
+        ((ChoiceSetting)_rows["zoom"]).ShowValue(s.Zoom);
         FollowMenu();
         if (_rows.TryGetValue("startup", out var start)) ((ToggleSetting)start).Show(Startup.Enabled);
     }
 
-    /// <summary>The narrow menu also changes with Ctrl+B.</summary>
-    void FollowMenu() => Shell.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ShellVm.NarrowMenu)) ((ToggleSetting)_rows["menu"]).Show(Shell.NarrowMenu); };
+    /// <summary>The narrow menu also changes with Ctrl+B, and the size with Ctrl and plus or minus.</summary>
+    void FollowMenu() => Shell.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ShellVm.Zoom)) ((ChoiceSetting)_rows["zoom"]).ShowValue(Shell.Zoom); if (e.PropertyName == nameof(ShellVm.NarrowMenu)) ((ToggleSetting)_rows["menu"]).Show(Shell.NarrowMenu); };
 
     /// <summary>A search looks at every level, so that nothing is hidden from somebody who knows its name.</summary>
     bool Matches(SettingVm r)

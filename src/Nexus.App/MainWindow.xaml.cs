@@ -18,11 +18,13 @@ public partial class MainWindow : Window
         DataContext = _vm = vm;
         SourceInitialized += (_, _) => Theme.Frame(this, Theme.IsLight);
         IsVisibleChanged += (_, _) => vm.Visible = IsVisible && WindowState != WindowState.Minimized;
-        SizeChanged += (_, _) => (vm.Small, vm.Low) = (ActualWidth < 1080, ActualHeight < 720);
+        SizeChanged += (_, _) => Fit();
+        PreviewMouseWheel += (_, e) => { if (Keyboard.Modifiers != ModifierKeys.Control || e.Delta == 0) return; (e.Delta > 0 ? vm.LargerCommand : vm.SmallerCommand).Execute(null); e.Handled = true; };
         // While a question is open, the page behind it does not get the keyboard. Afterwards the keyboard returns to where it was.
         IInputElement? before = null;
         vm.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName == nameof(ShellVm.Zoom)) Fit();
             if (e.PropertyName == nameof(ShellVm.Current) && SystemParameters.ClientAreaAnimation && Theme.Mica) PageHost.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0.2, 1, TimeSpan.FromMilliseconds(130)));
             // When the tabs change, the list already has the open page as its selected item but at no position, and marks nothing.
             if (e.PropertyName == nameof(ShellVm.Section)) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => Tabs.SelectedIndex = vm.Section.Pages.ToList().IndexOf(vm.Current));
@@ -38,8 +40,29 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => vm.Visible = IsVisible && WindowState != WindowState.Minimized;
     }
 
+    /// <summary>The chosen size, but never so large that the pages have less room than in the smallest window.</summary>
+    void Fit()
+    {
+        double z = Math.Min(_vm.Zoom / 100.0, Math.Max(1, Math.Min(ActualWidth / MinWidth, ActualHeight / MinHeight)));
+        Scaled.LayoutTransform = z == 1 ? Transform.Identity : new ScaleTransform(z, z);
+        (_vm.Small, _vm.Low) = (ActualWidth / z < 1080, ActualHeight / z < 720);
+    }
+
+    static MainWindow()
+    {
+        EventManager.RegisterClassHandler(typeof(DataGrid), PreviewMouseWheelEvent, new MouseWheelEventHandler(Wheel));
+        // Tips and menus are windows of their own and do not take the size of the text from the page, as lists that drop down do.
+        EventManager.RegisterClassHandler(typeof(ToolTip), System.Windows.Controls.ToolTip.OpenedEvent, new RoutedEventHandler((s, _) => Follow((ToolTip)s, ((ToolTip)s).PlacementTarget)));
+        EventManager.RegisterClassHandler(typeof(ContextMenu), System.Windows.Controls.ContextMenu.OpenedEvent, new RoutedEventHandler((s, _) => Follow((ContextMenu)s, ((ContextMenu)s).PlacementTarget)));
+    }
+
+    static void Follow(FrameworkElement popup, UIElement? owner)
+    {
+        if (owner is not null && GetWindow(owner) is MainWindow w) popup.LayoutTransform = w.Scaled.LayoutTransform;
+    }
+
     // A table that shows all its rows must not swallow the wheel; the page behind it should scroll.
-    static MainWindow() => EventManager.RegisterClassHandler(typeof(DataGrid), PreviewMouseWheelEvent, new MouseWheelEventHandler((s, e) =>
+    static void Wheel(object s, MouseWheelEventArgs e)
     {
         var grid = (DataGrid)s;
         DependencyObject? child = grid;
@@ -47,7 +70,7 @@ public partial class MainWindow : Window
         if (child is ScrollViewer { ScrollableHeight: > 0 } || VisualTreeHelper.GetParent(grid) is not UIElement parent) return;
         e.Handled = true;
         parent.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent, Source = grid });
-    }));
+    }
 
     /// <summary>Draws everything again after the colours changed. What was typed, opened or asked lives in the view models and stays.</summary>
     public void Repaint()

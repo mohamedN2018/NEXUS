@@ -712,6 +712,11 @@
    ["Dark, light, or whatever Windows uses. Contrast themes of Windows always win.", "داكنة أو فاتحة أو كما في Windows. وسمات التباين في Windows لها الأولوية دائمًا."],
    ["", ""]
   ],
+  "zoom": [
+   ["Text size", "حجم الخط"],
+   ["Makes text, buttons and tables larger or smaller together. Ctrl with + or −, or Ctrl with the mouse wheel, does the same. Ctrl+0 goes back to normal.", "يكبّر النصوص والأزرار والجداول أو يصغّرها معًا. وCtrl مع + أو −، أو Ctrl مع عجلة الفأرة، يفعل الشيء نفسه. وCtrl+0 يعيد الحجم العادي."],
+   ["In a small window the size stops growing where the pages would no longer fit. Make the window larger for more.", "في النافذة الصغيرة يتوقف التكبير عند الحد الذي لا تتسع بعده الصفحات. كبّر النافذة لحجم أكبر."]
+  ],
   "menu": [
    ["Narrow menu", "قائمة ضيقة"],
    ["The menu shows only symbols and leaves more room for the page. Ctrl+B does the same.", "تعرض القائمة الرموز فقط وتترك مساحة أكبر للصفحة. وCtrl+B يفعل الشيء نفسه."],

@@ -13,7 +13,7 @@ This checks the parts (`build\security.ps1`), runs the unit tests, publishes the
 | Suite | Command | Needs |
 |---|---|---|
 | Unit and integration | `dotnet test tests\Nexus.Tests` | Internet for the live DNS tests |
-| Interface | `dotnet build tests\Nexus.UiTests`, then `bash build/ui-test.sh`. Pictures with `--shots <folder>` | Git Bash, half a minute |
+| Interface | `dotnet build tests\Nexus.UiTests`, then `bash build/ui-test.sh`. Pictures with `--shots <folder>` | Git Bash, about two minutes |
 | Parts and secrets | `powershell -File build\security.ps1` | Internet, for nuget.org |
 | System | `powershell -File build\system-tests.ps1` | Administrator rights (one UAC prompt) |
 | Installer | `powershell -File build\installer-test.ps1` | Administrator rights, and NEXUS not installed |

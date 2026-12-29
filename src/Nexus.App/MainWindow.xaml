@@ -6,8 +6,13 @@
   </ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
   <Window.InputBindings>
     <KeyBinding Key="F1" Command="{Binding ToggleHelpCommand}"/><KeyBinding Key="K" Modifiers="Ctrl" Command="{Binding SearchCommand}"/><KeyBinding Key="B" Modifiers="Ctrl" Command="{Binding ToggleMenuCommand}"/>
+    <KeyBinding Key="OemPlus" Modifiers="Ctrl" Command="{Binding LargerCommand}"/><KeyBinding Key="OemPlus" Modifiers="Ctrl+Shift" Command="{Binding LargerCommand}"/><KeyBinding Key="Add" Modifiers="Ctrl" Command="{Binding LargerCommand}"/>
+    <KeyBinding Key="OemMinus" Modifiers="Ctrl" Command="{Binding SmallerCommand}"/><KeyBinding Key="Subtract" Modifiers="Ctrl" Command="{Binding SmallerCommand}"/>
+    <KeyBinding Key="D0" Modifiers="Ctrl" Command="{Binding NormalSizeCommand}"/><KeyBinding Key="NumPad0" Modifiers="Ctrl" Command="{Binding NormalSizeCommand}"/>
   </Window.InputBindings>
   <Grid>
+  <!-- Everything grows and shrinks together, so that no text outgrows its place -->
+  <Grid x:Name="Scaled">
     <Grid x:Name="Main">
       <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding Dialog, Converter={StaticResource F}, ConverterParameter=has}" Value="True"><Setter Property="KeyboardNavigation.TabNavigation" Value="None"/><Setter Property="KeyboardNavigation.DirectionalNavigation" Value="None"/></DataTrigger></Style.Triggers></Style></Grid.Style>
       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -134,5 +139,6 @@
         <ContentControl Content="{Binding Dialog}" Focusable="False"/>
       </Border>
     </Grid>
+  </Grid>
   </Grid>
 </Window>

@@ -64,6 +64,7 @@ static class Program
             var window = new MainWindow(shell) { WindowStartupLocation = WindowStartupLocation.Manual, Left = args.Contains("--mica") ? 60 : -20000, Top = args.Contains("--mica") ? 60 : 0, ShowActivated = false, ShowInTaskbar = false };
             window.Show();
             shell.Visible = true;
+            if (Arg("--zoom") is { } zoom) shell.Zoom = int.Parse(zoom, System.Globalization.CultureInfo.InvariantCulture);
             Wait(() => shell.Snap is not null, 20);
             if (Arg("--wait") is { } seconds) Pump(int.Parse(seconds) * 1000); // For a picture with a filled chart.
             foreach (var size in sizes)
@@ -299,7 +300,7 @@ static class Behaviour
         {
             bool Becomes(Func<TrafficPolicy?, bool> f) { for (int i = 0; i < 100; i++) { Program.Pump(100); if (f(row!.Rule)) return true; } return false; }
             row.DownLimit = "5";
-            Expect(Becomes(r => r is { DownBps: 5_000_000, LimitDown: 5_000_000, Filtered: false }) && row.DownOn, "a typed limit is not saved");
+            Expect(Becomes(r => r is { DownBps: 5_000_000, LimitDown: 5_000_000, Filtered: false }) && row.DownOn, $"a typed limit is not saved for {row!.Name}, still listed: {live.Rows.Contains(row)}, error: {live.Error}");
             row.DownOn = false;
             Expect(Becomes(r => r is { DownBps: 5_000_000, DownOff: true }) && row.DownLimit == "5", "a limit that is switched off loses its number");
             row.DownOn = true;
@@ -331,6 +332,47 @@ static class Behaviour
         vpn.Settings = real with { Mode = PrivacyMode.Tunnel, ActiveProfileId = vpn.Selected?.Data.Id };
         Expect(!vpn.CanUseSelected, "the profile in use is offered again");
         vpn.Settings = real;
+
+        // Larger and smaller text: at once, never beyond what fits, kept for the next start, and shown in the settings.
+        var (w0, h0, z0) = (window.Width, window.Height, shell.Zoom);
+        var scaled = (FrameworkElement)window.FindName("Scaled");
+        double Now() { Program.Pump(150); return scaled.LayoutTransform.Value.M11; }
+        (window.Width, window.Height) = (1280, 720);
+        shell.Zoom = 100;
+        shell.LargerCommand.Execute(null);
+        Expect(Now() == 1.1 && UiPrefs.Load().Zoom == 110, "larger text does not show or is not kept");
+        shell.Zoom = 200;
+        Expect(Math.Abs(Now() - 1.5) < 0.01, $"the text grows beyond the window: {Now()}");
+        Expect(shell.Pages.OfType<SettingsVm>().Single().All.OfType<ChoiceSetting>().Single(r => r.Id == "zoom").Value.Value is 200, "the settings show another size");
+        // Lists that drop down, tips and menus are windows of their own.
+        double Shown(FrameworkElement e) => (e.PointToScreen(new(0, 100)) - e.PointToScreen(new(0, 0))).Length / 100 / (PresentationSource.FromVisual(e)?.CompositionTarget.TransformToDevice.M22 ?? 1);
+        shell.OpenPage(PageId.Settings);
+        Program.Pump(500);
+        ComboBox? box = Layout.Visible((FrameworkElement)window.Content).OfType<ComboBox>().FirstOrDefault(b => b.IsVisible && b.Items.Count > 0);
+        if (box is null) Expect(false, "no list was found in the settings");
+        else
+        {
+            var tip = new ToolTip { Content = "tip", PlacementTarget = box };
+            var menu = new ContextMenu { PlacementTarget = box, ItemsSource = new[] { "menu" } };
+            (box.IsDropDownOpen, tip.IsOpen) = (true, true);
+            Program.Pump(400);
+            double list = box.ItemContainerGenerator.ContainerFromIndex(0) is FrameworkElement item ? Shown(item) : 0, hint = Shown(tip);
+            (box.IsDropDownOpen, tip.IsOpen, menu.IsOpen) = (false, false, true);
+            Program.Pump(400);
+            double right = Shown(menu);
+            menu.IsOpen = false;
+            Expect(new[] { list, hint, right }.All(x => Math.Abs(x - 1.5) < 0.03), $"a list, tip or menu does not follow the size of the text: {list:0.00}, {hint:0.00}, {right:0.00}");
+        }
+        (window.Width, window.Height) = (800, 480);
+        Expect(Now() == 1, "large text does not fit into the smallest window");
+        shell.NormalSizeCommand.Execute(null);
+        shell.SmallerCommand.Execute(null);
+        Expect(Now() == 0.9, "smaller text does not show");
+        shell.Zoom = 100;
+        Expect(Now() == 1 && scaled.LayoutTransform.Value.IsIdentity, "the normal size does not come back");
+        (window.Width, window.Height, shell.Zoom) = (w0, h0, z0);
+        shell.OpenPage(PageId.Vpn);
+        Program.Pump(300);
 
         // Windows changes from day to night: other colours, and nothing that was typed or asked is lost.
         vpn.ProxyHost = "half typed";
@@ -417,7 +459,7 @@ static class Layout
         return t.TextWrapping == TextWrapping.NoWrap ? f.Width : 0;
     }
     static bool Inside<T>(DependencyObject e) { for (var p = VisualTreeHelper.GetParent(e); p is not null; p = VisualTreeHelper.GetParent(p)) if (p is T) return true; return false; }
-    static IEnumerable<DependencyObject> Visible(DependencyObject p)
+    public static IEnumerable<DependencyObject> Visible(DependencyObject p)
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(p); i++)
         {

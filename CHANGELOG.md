@@ -24,6 +24,9 @@ The first version. Free, open source, for Windows 11, in English and Arabic.
 - Private DNS, and tunnels to your own WireGuard server or proxy with a kill switch.
 - Modes for home, public places, games and work.
 
+**Easy to read**
+- Text size from 80 % to 200 % for the whole program, in the settings or with Ctrl and + or −.
+
 **Updates**
 - NEXUS tells you about a new version and installs it with **Update now**, or by itself if you allow that. Only versions signed by the publisher are installed.
 

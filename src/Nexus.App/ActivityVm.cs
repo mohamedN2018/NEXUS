@@ -52,8 +52,9 @@ public sealed partial class ActivityRow(string key, bool program, Func<ActivityR
     [ObservableProperty] bool _blocked;
     public double Speed { get; private set; }
     public double Bytes { get; private set; }
-    /// <summary>Without a file there is nothing that a rule could name, and the engine carries IPv4 only.</summary>
-    public bool CanLimit => Path is not null && (Connection is not { } c || !Local(c) && !c.RemoteAddress.Contains(':'));
+    /// <summary>Without a file there is nothing that a rule could name, the engine carries IPv4 only, and the service refuses to limit NEXUS itself.</summary>
+    public bool CanLimit => Path is not null && !Own && (Connection is not { } c || !Local(c) && !c.RemoteAddress.Contains(':'));
+    bool Own => System.IO.Path.GetFileName(Path)?.ToLowerInvariant() is "nexus.exe" or "nexus.service.exe" or "nexus.browserbridge.exe";
     public static bool Local(ConnectionInfo c) => GeoIp.Default.Find(c.RemoteAddress)?.Local != false;
 
     public void Show(SpeedUnit unit, double? down, double? up, long? received, long? sent, TrafficPolicy? rule, bool slowed, ConnectionInfo? connection = null)
