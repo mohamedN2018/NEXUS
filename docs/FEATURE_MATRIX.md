@@ -22,8 +22,10 @@
 | **Traffic** | | | |
 | Download and upload limit per program, temporary boost | Yes | Unit, system | This PC only. Limited programs use IPv4 |
 | Live speed page with limits in the row | Yes | Unit, interface | Speed of a single connection only with the engine on |
-| Limits for sites, addresses, ports, protocol, each connection | Unverified | Unit | Same engine as the limit per program |
-| Limit for a folder or the whole PC, daily times | Unverified | Unit | Same engine as the limit per program |
+| Limits for sites and ports, full speed | Yes | Unit, system | Same engine as the limit per program |
+| Limits for addresses, protocol, each connection | Unverified | Unit | |
+| Limit for the whole PC | Yes | Unit, system | |
+| Limit for a folder, daily times | Unverified | Unit | Same engine as the limit per program |
 | Priorities | Unverified | Unit | Need the speed of the line. Only traffic of this PC is ordered |
 | Limits for other devices at home | No | – | Impossible from one PC |
 | **Gaming** | | | |
@@ -68,7 +70,7 @@
 | Holding back the program that fills the line, measured and undone | Unverified | Unit | Automatic only if you choose that level. Needs Traffic Management |
 | Changing the order of DNS providers, with undo | Unverified | Unit | Never automatic |
 | **Tools** | | | |
-| Notice of a new version, **Update now** | @@UPD@@ |
+| Notice of a new version, **Update now** | Yes | Unit, installed copy | The search is off by default. Tested with a server on this PC: a changed file is refused, a broken download goes on |
 | Update by itself at a quiet moment | Unverified | Unit | Off by default. Same installation as **Update now** |
 | Website diagnosis and repair | Yes | Unit | |
 | LAN devices | Yes | Unit | |

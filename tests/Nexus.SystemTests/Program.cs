@@ -849,8 +849,10 @@ await Test("wireguard tunnel", async s =>
         Check(link.Status is { State: TunnelState.Up, Nature: TunnelNature.ExternalWireGuard, LastHandshake: not null }, "handshake completed, tunnel is up");
         Check(NetConfig.RouteTo(IPAddress.Parse("1.1.1.1")) != physical.Luid, "default route leads into WireGuard");
         ulong rx = server.Stats().RxBytes;
-        using (var u = new UdpClient()) for (int i = 0; i < 50; i++) await u.SendAsync(new byte[1000], "8.8.8.8", 4321);
-        await Eventually(() => Task.FromResult(server.Stats().RxBytes - rx > 50_000), "the server decrypts the traffic that programs send to the internet");
+        // Fifty at a time, and again if some were lost: UDP promises nothing.
+        using var u = new UdpClient();
+        async Task<bool> Arrived() { for (int i = 0; i < 50; i++) await u.SendAsync(new byte[1000], "8.8.8.8", 4321); await Task.Delay(300); return server.Stats().RxBytes - rx > 50_000; }
+        await Eventually(Arrived, "the server decrypts the traffic that programs send to the internet");
         Say($"    server received {server.Stats().RxBytes - rx} bytes");
     }
     // The panel names a server at another address while the kill switch is on. 192.0.2.1 is reserved and never answers.

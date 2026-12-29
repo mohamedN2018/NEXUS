@@ -155,6 +155,8 @@ Windows keeps DNS settings across a restart, but nothing starts the portable cop
 - Chrome Requests lists what Chrome reports to extensions: not its own requests, not those of other extensions, and not incognito windows. The list holds the latest 20,000 requests while NEXUS runs.
 - Countries are estimates from the address. They age until the next NEXUS version brings new data.
 
+- Windows gives at most eight programs the traffic figures of other programs. If all places are taken, NEXUS gets none. It notices this after about 25 seconds, says so, and shows no figures instead of zeros.
+
 **Questions, lock and countries**
 - The first attempt of an unknown program fails, because only a kernel driver could let it wait.
 - Like all filters of NEXUS, they end when the service stops, until Windows has started it again.
