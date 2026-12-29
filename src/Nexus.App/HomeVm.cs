@@ -31,7 +31,25 @@ public sealed partial class ShellVm
     public string SituationText => Situation is not { } s ? Loc.T("No mode") : Loc.T(s.Name);
     public string SituationNote => Situation is not { } s ? "" : s.Error is { } e ? Loc.T(e) : Loc.Name(s.Reason);
 
-    public string? UpdateText => Snap?.NewVersion is { } v ? Loc.T("NEXUS {0} is available.").Replace("{0}", v) : null;
+    public string? UpdateText => Snap is not { } s ? null : s.Update switch
+    {
+        { Stage: UpdateStage.Downloading } u => Loc.T("NEXUS {0} is being downloaded: {1}%").Replace("{0}", u.Version).Replace("{1}", u.Percent.ToString(CultureInfo.InvariantCulture)),
+        { Stage: UpdateStage.Checking } => Loc.T("The new version is being checked…"),
+        { Stage: UpdateStage.Installing } => Loc.T("NEXUS closes now and opens again with the new version."),
+        { Error: { } e } => Loc.T(e),
+        _ => s.NewVersion is { } v ? Loc.T("NEXUS {0} is available.").Replace("{0}", v) : null,
+    };
+    public bool Updating => Snap?.Update is { Stage: not UpdateStage.Failed };
+    public int UpdatePercent => Snap?.Update?.Percent ?? 0;
+    public bool CanUpdate => Snap?.NewVersion is not null && !Updating;
+    /// <summary>A portable copy has nobody who could replace its files while it runs.</summary>
+    public bool CanInstall => CanUpdate && !Portable.Active;
+    string? _later;
+    public bool UpdateShown => UpdateText is not null && (Updating || _later != Snap?.NewVersion);
+    [RelayCommand] void UpdateLater() { _later = Snap?.NewVersion; SwitchesChanged(); }
+    /// <summary>Whoever asks for updates wants to see the answer.</summary>
+    public void ShowUpdate() { _later = null; SwitchesChanged(); }
+    [RelayCommand] Task InstallUpdate() => Switch(async () => { if (await PreviewAsync("update", EngineRuns, Loc.T("Installed now: {0}. New: {1}.").Replace("{0}", Version).Replace("{1}", Snap?.NewVersion ?? ""))) await Client.DoAsync("update.install"); });
     /// <summary>A fixed address: nothing that came from the internet decides what is opened.</summary>
     [RelayCommand] void OpenDownloads() { using var _ = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://github.com/mohamedN2018/NEXUS/releases/latest") { UseShellExecute = true }); }
 
@@ -45,7 +63,7 @@ public sealed partial class ShellVm
         catch (NexusException e) { Current.Error = e.Message; }
         SwitchesChanged(); // After a "no" the switch goes back.
     }
-    void SwitchesChanged() { foreach (var p in new[] { nameof(AskOn), nameof(TrackersOn), nameof(DangerousOn), nameof(LockOn), nameof(LockText), nameof(QuestionCount), nameof(Situation), nameof(SituationText), nameof(SituationNote), nameof(UpdateText) }) OnPropertyChanged(p); }
+    void SwitchesChanged() { foreach (var p in new[] { nameof(AskOn), nameof(TrackersOn), nameof(DangerousOn), nameof(LockOn), nameof(LockText), nameof(QuestionCount), nameof(Situation), nameof(SituationText), nameof(SituationNote), nameof(UpdateText), nameof(Updating), nameof(UpdatePercent), nameof(CanUpdate), nameof(CanInstall), nameof(UpdateShown) }) OnPropertyChanged(p); }
 
     [RelayCommand] Task ToggleAsk() => Switch(async () =>
     {

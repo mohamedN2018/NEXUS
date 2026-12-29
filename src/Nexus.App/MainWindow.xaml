@@ -73,6 +73,21 @@
             </StackPanel>
           </DockPanel>
         </Border>
+        <!-- A new version, on every page until it is installed or put off -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" BorderBrush="{DynamicResource NxGood}" Visibility="{Binding UpdateShown, Converter={StaticResource Vis}}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Foreground="{DynamicResource NxGood}" FontSize="16" Margin="0,0,12,0" Text="&#xE896;"/>
+            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="{Binding CanUpdate, Converter={StaticResource Vis}}">
+              <Button Content="{l:T 'Update now'}" Command="{Binding InstallUpdateCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,0" Visibility="{Binding CanInstall, Converter={StaticResource Vis}}"/>
+              <Button Content="{l:T 'Open the download page'}" Command="{Binding OpenDownloadsCommand}" Margin="0,0,8,0"/>
+              <Button Content="{l:T 'Not now'}" Command="{Binding UpdateLaterCommand}"/>
+            </WrapPanel>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock TextWrapping="Wrap" Text="{Binding UpdateText}" AutomationProperties.LiveSetting="Polite"/>
+              <ProgressBar Height="4" Margin="0,6,0,0" Value="{Binding UpdatePercent, Mode=OneWay}" AutomationProperties.Name="{l:T 'Progress of the update'}" Visibility="{Binding Updating, Converter={StaticResource Vis}}"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
         <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" Visibility="{Binding Snap.Capabilities.Reason, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}">
           <TextBlock TextWrapping="Wrap" Text="{Binding Snap.Capabilities.Reason, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
         </Border>

@@ -8,7 +8,7 @@
 | Programs | Applications (`Apps`), Firewall (`Firewall`), Who talks to whom (`Talks`), Live connections (`Connections`), VPN-only (`VpnOnly`) |
 | Privacy | Blocklists (`Blocklists`), Privacy report (`Privacy`), Chrome Requests (`Requests`), DNS Protection (`Dns`), Local VPN (`Vpn`) |
 | Protection | Security status (`Security`), Countries and addresses (`Countries`), Network exposure (`Exposure`), LAN Devices (`Lan`) |
-| Speed | Traffic Management (`Traffic`), Gaming (`Gaming`), Route Lab (`RouteLab`), Network Intelligence (`Advice`) |
+| Speed | Live speed (`Activity`), Traffic Management (`Traffic`), Gaming (`Gaming`), Route Lab (`RouteLab`), Network Intelligence (`Advice`) |
 | Usage | Data Usage (`Usage`), History (`History`) |
 | Tools | Websites (`Sites`), Smart Connectivity (`Smart`) |
 | Settings | Settings (`Settings`), Modes (`Modes`) |

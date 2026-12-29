@@ -41,14 +41,16 @@ public partial class App : System.Windows.Application
         if (Portable.Active && !StartPortable()) { Shutdown(); return; }
         _client = new NexusClient(pipe, allowOwnUser: Arg(e, "--pipe") is not null);
         _client.Notified += n => Dispatcher.BeginInvoke(() => Toast(n));
-        _client.Snapshot += s => Dispatcher.BeginInvoke(() => { _quiet = s.Situation?.Quiet == true; Ask(s.Questions); });
+        _client.Snapshot += s => Dispatcher.BeginInvoke(() => { if (s.Update?.Stage == UpdateStage.Installing) { CloseForUpdate(); return; } _quiet = s.Situation?.Quiet == true; Ask(s.Questions); });
         _client.ConnectionChanged += on => { if (!on) Dispatcher.BeginInvoke(() => Ask([])); };
         _client.Start();
-        int page = Enum.TryParse<PageId>(Arg(e, "--page"), true, out var p) ? (int)p : 0; // A name or, as before version 2, a number.
+        int page = Enum.TryParse<PageId>(Arg(e, "--page"), true, out var p) ? (int)p : 0; // A name or a number.
         if (prefs.Browser) _browser.TryTurnOn();
         BuildTray();
         Open(prefs, page, show: !e.Args.Contains("--tray"));
         if (Portable.Active) Starting();
+        if (e.Args.Contains("--updated")) _shell!.Current.Info = Loc.T("NEXUS was updated. Your settings and rules are still there.");
+        if (e.Args.Contains("--not-updated")) _shell!.Current.Error = Loc.T("NEXUS could not be updated. The version before still works.");
         SystemEvents.UserPreferenceChanged += (_, x) => { if (x.Category is UserPreferenceCategory.General or UserPreferenceCategory.Accessibility or UserPreferenceCategory.Color) Dispatcher.BeginInvoke(FollowWindows); };
         _exit = new EventWaitHandle(false, EventResetMode.AutoReset, "NEXUS.App.Exit." + pipe);
         ThreadPool.RegisterWaitForSingleObject(_exit, (_, _) => Dispatcher.BeginInvoke(() => Shutdown()), null, Timeout.Infinite, true);
@@ -175,12 +177,16 @@ public partial class App : System.Windows.Application
                 foreach (var (text, minutes) in new (string, double?)[] { ("For 5 minutes", 5), ("For 15 minutes", 15), ("For one hour", 60), ("Until I turn it on again", null) }) stop.DropDownItems.Add(Loc.T(text), null, (_, _) => _ = s.LockAsync(minutes));
                 items.Add(stop);
             }
+            if (s.CanInstall) items.Add(Loc.T("Update NEXUS…"), null, (_, _) => { ShowWindow(); _ = s.InstallUpdateCommand.ExecuteAsync(null); });
             if (s.QuestionCount > 0) items.Add(Loc.T("Show the question"), null, (_, _) => s.ShowQuestionsCommand.Execute(null));
             items.Add($"{Loc.T("Modes")}: {s.SituationText}", null, (_, _) => { s.OpenPage(PageId.Modes); ShowWindow(); });
             items.Add(new Forms.ToolStripSeparator());
         }
         items.Add(Loc.T("Exit"), null, (_, _) => Shutdown());
     }
+
+    /// <summary>The files are about to be replaced. Chrome must not start the bridge meanwhile; the next start of NEXUS registers it again.</summary>
+    void CloseForUpdate() { _client!.Dispose(); Nexus.Engine.Browser.BrowserSetup.Unregister(); Shutdown(); }
 
     void Toast(Notification n) { if (!_quiet || n.Kind is NotificationKind.TunnelDown or NotificationKind.DnsLeak or NotificationKind.SecurityAlert or NotificationKind.QuotaReached or NotificationKind.Error) Balloon(n); }
     void Balloon(Notification n) => _tray?.ShowBalloonTip(5000, Loc.T(n.Title), n.Detail.Length > 0 ? Loc.T(n.Detail) : " ", n.Kind is NotificationKind.TunnelDown or NotificationKind.WebsiteDown or NotificationKind.DnsLeak or NotificationKind.SecurityAlert or NotificationKind.Error ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);

@@ -36,6 +36,8 @@ Out of scope: somebody who is administrator already, and physical access to an o
 | | A driver is replaced | Hash check with the file held open |
 | | An allowed program is replaced by another file | Publisher and SHA-256 are remembered. Any other file asks again |
 | | A settings file from somebody else weakens the protection | It is shown before it is used, needs an administrator, and passes the same checks as the window. It cannot contain tunnels |
+| | A false update is installed with all rights | ECDSA signature with a key outside the repository, SHA-256 of the setup program, download folder for administrators only, no older versions |
+| | A filter list contains harmful code | Lists are data. Only selectors and address patterns are taken, and code in them is left out |
 | Repudiation | Nobody knows who changed a rule | History of changes on the PC |
 | Information disclosure | History or keys are read | Folder rights, DPAPI, no secrets in answers or logs |
 | Denial of service | The pipe is filled | Limits for size, connections per user and silent connections |
@@ -46,9 +48,9 @@ Out of scope: somebody who is administrator already, and physical access to an o
 
 ## Risk register
 
-F1 to F6 come from the review of 2026-12-28. F7 and F8 concerned the server parts, which 2.0 no longer contains.
+All were found in test versions before 1.0.0 and are fixed.
 
-| # | Finding in 1.3.0 | Severity | Likelihood | Fix in 1.4 | Verified by |
+| # | Finding | Severity | Likelihood | Fix | Verified by |
 |---|---|---|---|---|---|
 | F1 | Portable copy: a program without rights replaces a file in `app`, and the part with rights runs it | High | Medium | The part with rights runs from a copy in `Data\program` that only administrators can change | Unit, system test "portable" |
 | F2 | Files that somebody planted in the data folder before the first start were trusted | Medium | Low | Links are removed, permissions reset, a foreign journal is put aside. Setup moves a foreign folder away | System test "portable" |
@@ -65,4 +67,6 @@ F1 to F6 come from the review of 2026-12-28. F7 and F8 concerned the server part
 - All blocks, also the kill switch and the internet lock, end if the service crashes, until it runs again.
 - Asking works for each program file. A harmful program can use an allowed one, for example a browser or PowerShell, to get out.
 - The router alert compares hardware addresses. It notices a simple redirection in the network, not every kind.
-- Files are not signed.
+- Files are not code-signed.
+- Whoever gets both the update key and the GitHub account of the publisher could offer a harmful update. The key is only on the PC of the publisher and in its backup.
+- The Chrome extension may read every page. A mistake in it would weigh more than one in a filter for site names.

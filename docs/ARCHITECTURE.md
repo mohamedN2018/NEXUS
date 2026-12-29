@@ -37,9 +37,15 @@ The app holds no privileges and no secrets. Everything that needs rights happens
 | `Nexus.Engine.Security` | Windows state, signatures, [blocklists](SECURITY_CENTER.md). Reads only |
 | `IntelligenceModule` in `Nexus.Service` | [Recommendations and automation](NANI_DESIGN.md). Rules in `Nexus.Domain` |
 | `Nexus.BrowserBridge` | Passes messages from Chrome to the app and stores nothing |
-| `browser-extension` | Chrome extension: observes requests, changes nothing |
+| `browser-extension` | [Chrome extension](BROWSER_EXTENSION.md): blocks ads and lists requests |
 | `Nexus.Service` | Host, coordinator (`NexusCore`), feature modules (`IServiceModule`), pipe server, service registration |
 | `Nexus.App` | WPF user interface. [Design system](DESIGN_SYSTEM.md) |
+
+## Updates
+
+`UpdateModule` asks GitHub for the newest release. After **Update now** (or by itself, if allowed, at a quiet moment) the service downloads `NEXUS-update.json`, checks its signature against the key in `Release.cs`, downloads the setup program into the protected data folder, and compares size and SHA-256. Then the windows close, the setup program runs silently as SYSTEM, and the new service opens the windows again. If the setup fails, the old service starts again and says so. An older version is never installed.
+
+The portable copy only shows the notice.
 
 ## Never leave the network broken
 

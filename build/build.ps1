@@ -1,8 +1,9 @@
 # Tests, publishes and packages NEXUS into dist\NEXUS-Setup.exe and dist\NEXUS-Portable.zip (runs without installation).
 # Packages that differ from the lock files stop the build. The list of parts goes to dist\NEXUS-sbom.json and into both packages.
 # With a certificate (see build\sign.ps1) all programs of NEXUS are signed. Without one the build says NOT SIGNED.
+# dist\NEXUS-update.json lets installed copies update themselves (see build\sign-update.ps1). Upload it with every release.
 # Needs the .NET 10 SDK and Inno Setup 6, from .tools (see docs/BUILDING.md) or installed on the PC.
-param([string]$Version = '2.0.0', [switch]$SkipTests)
+param([string]$Version = '1.0.0', [switch]$SkipTests)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (Test-Path "$root\.tools\dotnet\dotnet.exe") { $env:DOTNET_ROOT = "$root\.tools\dotnet"; $env:PATH = "$env:DOTNET_ROOT;$env:PATH"; $env:NUGET_PACKAGES = "$root\.tools\nuget" }
@@ -37,4 +38,5 @@ $sign = if ($env:NEXUS_SIGN_THUMBPRINT) { '/DSign', "/Snexus=powershell.exe -NoP
 Invoke-Checked { & $iscc /Qp @sign "/DVersion=$Version" "/DFileVersion=$(($Version -split '-')[0])" "/DSource=$publish" "$root\installer\nexus.iss" }
 $out = Get-Item "$root\dist\NEXUS-Setup.exe"
 "{0}  {1:N1} MB  SHA-256 {2}" -f $out.FullName, ($out.Length / 1MB), (Get-FileHash $out).Hash
+& "$root\build\sign-update.ps1" -Version $Version
 & "$root\build\portable.ps1" -Publish $publish

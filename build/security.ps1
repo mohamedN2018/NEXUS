@@ -1,7 +1,7 @@
 # Checks what NEXUS is made of, and writes the list of parts to dist\NEXUS-sbom.json (CycloneDX 1.6).
 # 1 known weaknesses in packages, 2 secrets and personal data in the files and the history of Git, 3 licences, 4 drivers.
 # Changes nothing. Asks only nuget.org, for the list of known weaknesses.
-param([string]$Version = '2.0.0')
+param([string]$Version = '1.0.0')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $bad = @()
 if (Test-Path "$root\.tools\dotnet\dotnet.exe") { $env:DOTNET_ROOT = "$root\.tools\dotnet"; $env:PATH = "$env:DOTNET_ROOT;$env:PATH"; $env:NUGET_PACKAGES = "$root\.tools\nuget" }

@@ -81,6 +81,7 @@
           <StackPanel Visibility="{Binding Records, Converter={StaticResource Vis}}" Margin="0,0,0,8">
             <CheckBox Content="{l:T 'Keep connection history'}" IsChecked="{Binding History}" Margin="0,2"/>
             <CheckBox Content="{l:T 'Record DNS queries'}" IsChecked="{Binding Queries}" Margin="0,2"/>
+            <CheckBox Content="{l:T 'Tell me about new versions (asks GitHub once a day)'}" IsChecked="{Binding Updates}" Margin="0,2"/>
           </StackPanel>
           <ItemsControl Focusable="False" ItemsSource="{Binding Points}"><ItemsControl.ItemTemplate><DataTemplate>
             <DockPanel Margin="0,3"><TextBlock Text="•" Width="18" Foreground="{DynamicResource NxMark}" FontWeight="Bold"/><TextBlock TextWrapping="Wrap" LineHeight="19" Text="{Binding Mode=OneWay}"/></DockPanel>

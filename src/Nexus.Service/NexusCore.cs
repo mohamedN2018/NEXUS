@@ -78,7 +78,7 @@ public sealed class NexusCore(
             log.LogWarning("Recovered from an unclean stop: {Undone} restored, {Failed} failed", undone, failed);
             notifier.Publish(NotificationKind.NetworkRestored, "Network settings restored", "NEXUS stopped unexpectedly last time. Your original settings were restored.");
         }
-        foreach (var id in (string[])["control-device", "control-admin"]) repo.DeleteSecret(id); // The gateway of versions before 2.0 is gone, so its keys go too. Its profile stays as an ordinary one.
+        foreach (var id in (string[])["control-device", "control-admin"]) repo.DeleteSecret(id); // The gateway of old test versions is gone, so its keys go too. Its profile stays as an ordinary one.
         repo.Delete("control", "current");
         _settings = repo.LoadSettings();
         _rules = [.. repo.LoadAll<FirewallRule>("rule")];
@@ -161,6 +161,9 @@ public sealed class NexusCore(
     public Func<PrivacyLevel>? Privacy { get; set; }
     public Func<bool>? DangerousBlocked { get; set; }
     public Func<string?>? NewVersion { get; set; }
+    public Func<UpdateProgress?>? Update { get; set; }
+    /// <summary>A tunnel or a speed limit is on, so connections would be cut when this service ends.</summary>
+    public bool CarriesTraffic => tunnel.IsActive;
     /// <summary>The user wants everything back that NEXUS changed.</summary>
     public event Action? Restoring;
     public void PushSnapshot() { if (_watchers > 0) SnapshotReady?.Invoke(Snapshot()); }
@@ -248,7 +251,7 @@ public sealed class NexusCore(
             ActiveConnections = connections, ActiveApplications = applications, RetransmitPercent = monitor.RetransmitPercent, SitesUp = up, SitesTotal = known.Count,
             HealthScore = HealthScore.ForNetwork(_internet, d.AverageLatencyMs, monitor.RetransmitPercent, known.Count == 0 ? null : up * 100.0 / known.Count),
             Capabilities = new Capabilities(monitor.HasEtw, _firewallOk, _firewallOk, identity.Elevated, monitor.EtwError), Features = Features(), Condition = Condition?.Invoke() ?? NetworkCondition.Unknown,
-            Questions = Questions?.Invoke() ?? [], Lock = Lock?.Invoke(), Situation = Situation?.Invoke(), Privacy = Privacy?.Invoke() ?? PrivacyLevel.Off, DangerousBlocked = DangerousBlocked?.Invoke() == true, Policy = _settings.FirewallPolicy, NewVersion = NewVersion?.Invoke(),
+            Questions = Questions?.Invoke() ?? [], Lock = Lock?.Invoke(), Situation = Situation?.Invoke(), Privacy = Privacy?.Invoke() ?? PrivacyLevel.Off, DangerousBlocked = DangerousBlocked?.Invoke() == true, Policy = _settings.FirewallPolicy, NewVersion = NewVersion?.Invoke(), Update = Update?.Invoke(),
         };
     }
 

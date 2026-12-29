@@ -10,7 +10,7 @@ Run `NEXUS-Setup.exe` and approve the administrator prompt. Setup installs the a
 | Start NEXUS with Windows | Opens the app in the tray when you sign in. The service always starts with Windows. |
 | Allow network drivers | Only needed for tunnels, routing rules and speed limits. You can also decide later. |
 
-To update, run the newer `NEXUS-Setup.exe`. Settings are kept. To remove NEXUS, use **Settings → Apps** in Windows. This restores your network settings, and asks whether to delete your data too.
+To update, choose **Update now** when NEXUS shows a new version, or run the newer `NEXUS-Setup.exe`. Settings are kept. To remove NEXUS, use **Settings → Apps** in Windows. This restores your network settings, and asks whether to delete your data too.
 
 Closing the window keeps NEXUS in the tray, so that alerts and questions still arrive. Choose **Exit** in the tray menu to close the app. Monitoring and rules continue in the service.
 
@@ -116,8 +116,13 @@ Everything here is under **Programs**.
 
 ## Limit speed
 
-1. Open **Speed → Traffic Management** and choose **Turn on**. Open downloads and calls are cut once.
-2. Under **New rule**, choose the program, enter the speed in Mbit/s and choose **Save rule**.
+1. Open **Speed → Live speed**. Every program shows its speed now. The plus sign opens its connections.
+2. Type a number under **Download limit** or **Upload limit** and press Enter. In the row of a connection it counts for that site only.
+3. Choose **Turn the limiter on**. Open downloads and calls are cut once. Later changes cut nothing.
+
+To pause a limit, remove its tick. The number stays.
+
+**Speed → Traffic Management** has the full form: folders, the whole PC, certain sites, addresses and ports, a limit for each connection, full speed, hours and days.
 
 8 Mbit/s is 1 MB per second. Choose a folder for programs such as Discord, whose file moves with every update. **Full speed for 15 min** lifts the limit for a while.
 
@@ -167,6 +172,7 @@ Choose a level under **Privacy → Blocklists**. The lists need Private DNS.
 | Basic | Phishing and malware sites |
 | Balanced | The same, ads and trackers, and usage data that Windows and Office send |
 | Strict | Longer lists. Some sites or apps may stop working |
+| Aggressive | The longest lists, and windows with ads. More sites may stop working |
 
 If a site does not work, choose **Pause 10 min** and load it again. If it works then, add it under **Always reachable**. If your browser uses its own encrypted DNS ("Secure DNS" in Chrome), turn that off, or the lists do not work there. The lists count for the whole PC, not for single programs.
 
@@ -201,7 +207,11 @@ Choose **Use this mode now**, or turn on **Start modes by themselves**. What you
 
 ## New versions
 
-NEXUS looks for new versions only if you turn on **Look for new versions** in the settings. It then asks GitHub once a day and shows a message on Home. It never downloads or installs anything by itself.
+Turn on **Look for new versions** in the settings. NEXUS then asks GitHub once a day and shows a new version at the top of the window.
+
+- **Update now** downloads it, checks the signature of the publisher, installs it and opens NEXUS again. The window is closed for about a minute, and your settings stay.
+- **Install new versions by itself** does this at a quiet moment, never during a game. If a tunnel or the speed limiter is on, it waits for the hours between 3 and 6 at night.
+- The copy without installation only shows the notice. [Update it by hand](#without-installation).
 
 ## Network Intelligence
 
@@ -215,9 +225,9 @@ Choose how much NEXUS may do:
 
 **What NEXUS did** lists every action with the figures before and after, and **Undo** takes it back. For more exact figures, turn on the ping to 1.1.1.1.
 
-## See what Chrome requests
+## Ad blocker and requests of Chrome
 
-**Privacy → Chrome Requests** lists every request of your Chrome: its address, the kind of site, the country, the server address and who runs that network. Choose a site on the left to see only what that site loads, and filter by country or kind.
+The extension of NEXUS blocks ads in Chrome. **Privacy → Chrome Requests** also lists every request of your Chrome: its address, the kind of site, the country, the server address and who runs that network. Choose a site on the left to see only what that site loads, and filter by country or kind.
 
 Turn it on once:
 
@@ -226,10 +236,12 @@ Turn it on once:
 3. Choose **Load unpacked** and select the folder that NEXUS shows.
 4. Open or reload a page.
 
+Its icon in Chrome shows how much was blocked, and turns the blocker off for one site or everywhere. Ads that look like normal posts often stay, and YouTube can bring its ads back at any time. [More](BROWSER_EXTENSION.md#what-it-cannot-do)
+
 What to know:
 
 - **Only you see the list.** It stays in the memory of the NEXUS window. Other accounts on the PC cannot read it, and closing NEXUS forgets it.
-- **HTTPS is not decrypted.** The extension reports addresses only. It drops everything after "?", and it never reads passwords, cookies or page content. It does not run in incognito windows.
+- **HTTPS is not decrypted.** The extension reports addresses only, without everything after "?". To hide ads it reads the names of page elements inside Chrome. It never reads passwords, cookies or text. It does not run in incognito windows.
 - **The country is an estimate.** It says where the answering server probably is. Large networks such as Cloudflare answer from the nearest of many places.
 - **The kind of site** comes from a short list inside NEXUS. Other sites show "Unclassified".
 - Chrome does not report its own requests or those of other extensions. Their connections are under **Programs → Live connections**, which also shows country and network owner for every program.
@@ -248,8 +260,10 @@ NEXUS contacts these servers:
 | Every few minutes, and when you choose Fix Connection | The websites that you added |
 | You allow it in Settings, or choose Check now | 1.1.1.1 (Cloudflare), to read your public address |
 | You turned a blocklist on | raw.githubusercontent.com, once a day |
+| The ad blocker in Chrome is on | easylist.to, easylist-downloads.adblockplus.org and raw.githubusercontent.com, once a day |
 | **Block dangerous networks** is on | www.spamhaus.org, once a day |
 | **Look for new versions** is on, or you choose Check now there | api.github.com, once a day |
+| You choose **Update now**, or allow NEXUS to do it by itself | github.com and its download server |
 | Packet size test | 1.1.1.1 (pings) |
 | "Ask for my public address" on the browser test page | stun.cloudflare.com |
 | Fix Connection | 1.1.1.1, 8.8.8.8 and 9.9.9.9, to test whether the internet works |

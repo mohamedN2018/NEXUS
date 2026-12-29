@@ -78,7 +78,7 @@ public sealed record LanDevice
     public long? BytesReceivedByThisPc { get; init; }
 }
 
-/// <summary>Gateway is only in the history of versions before 2.0.</summary>
+/// <summary>Gateway is only in the history of old test versions.</summary>
 public enum NotificationKind { NewApplication, WebsiteDown, WebsiteRecovered, TunnelDown, TunnelUp, DnsFallback, DnsLeak, NetworkRestored, Error, QuotaWarning, QuotaReached, SecurityAlert, Automation, Gateway }
 
 public sealed record Notification(DateTimeOffset At, NotificationKind Kind, string Title, string Detail, string? Subject = null);

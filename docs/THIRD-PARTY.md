@@ -18,7 +18,9 @@ Downloaded by NEXUS after the user turns them on. They are not part of the packa
 
 | Data | Used for | Terms |
 |---|---|---|
-| [HaGeZi DNS Blocklists](https://github.com/hagezi/dns-blocklists) | Blocked sites | GPL-3.0 |
+| [HaGeZi DNS Blocklists](https://github.com/hagezi/dns-blocklists) | Blocked sites, ad blocker in Chrome | GPL-3.0 |
+| [EasyList and EasyPrivacy](https://easylist.to/) | Ad blocker in Chrome | GPL-3.0 or CC BY-SA 3.0 |
+| [Liste AR](https://easylist.to/pages/other-supplementary-filter-lists-and-easylist-variants.html) | Ad blocker in Chrome, Arabic sites | See the head of the file |
 | [DROP lists](https://www.spamhaus.org/drop/) | Blocked networks. © The Spamhaus Project. The notice and date in the file are kept | [Terms](https://www.spamhaus.org/drop/terms/) |
 
 Both driver libraries are the unmodified, signed files from their authors. NEXUS checks their SHA-256 before loading them.

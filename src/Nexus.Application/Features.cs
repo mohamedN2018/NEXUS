@@ -231,6 +231,9 @@ public sealed record AddressStatus
 }
 
 public sealed record UpdateStatus(string Current, string? New);
+public enum UpdateStage { Downloading, Checking, Installing, Failed }
+/// <summary>An update on its way. At "Installing" the windows close themselves, and the service opens them again afterwards.</summary>
+public sealed record UpdateProgress(UpdateStage Stage, string Version, int Percent, string? Error = null);
 
 // ---- Modes for situations ------------------------------------------------------------------------------------------------
 

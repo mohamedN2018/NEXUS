@@ -110,6 +110,8 @@ public sealed record NexusSettings
     public bool NotifyNewDevices { get; init; }
     /// <summary>Asks GitHub once a day. Off until the user wants it.</summary>
     public bool CheckUpdates { get; init; }
+    /// <summary>Installs what was found, at a quiet moment. Without it the user is only told.</summary>
+    public bool InstallUpdates { get; init; }
     /// <summary>Off by default because it asks an external server (1.1.1.1) for the public address.</summary>
     public bool ShowPublicIp { get; init; }
     public int SlowSiteMs { get; init; } = 2500;
@@ -300,6 +302,7 @@ public sealed record DashboardSnapshot
     public FirewallPolicy Policy { get; init; }
     /// <summary>A newer NEXUS that can be downloaded. Null: none, or not asked.</summary>
     public string? NewVersion { get; init; }
+    public UpdateProgress? Update { get; init; }
 }
 
 /// <summary>Ready: works when used. Active: doing something now. NeedsSetup: waits for the user. Attention: works, but the user should look.</summary>

@@ -65,6 +65,7 @@ var s = builder.Services;
 s.AddSingleton(paths);
 s.AddSingleton(new ServiceIdentity(exe, elevated));
 s.AddSingleton(new IpcOptions(Option("--pipe") ?? IpcProtocol.PipeName));
+s.AddSingleton(UpdateFeed.From(Option("--update-feed")));
 s.AddSingleton(TimeProvider.System);
 s.AddSingleton<INotifier, Notifier>();
 s.AddSingleton<IRepository>(_ => new SqliteRepository(paths.Database));

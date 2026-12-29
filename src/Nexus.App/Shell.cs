@@ -15,7 +15,7 @@ public sealed record UiPrefs(bool Arabic, bool Light, bool Browser = false, Them
     /// <summary>Tests use another folder, so that they never change how the program of this user looks.</summary>
     public static string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NEXUS");
     static string File => Path.Combine(Folder, "ui.json");
-    /// <summary>Before version 1.4 there were only the two fixed themes.</summary>
+    /// <summary>Test versions knew only the two fixed themes.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public ThemeChoice Look => Theme ?? (Light ? ThemeChoice.Light : ThemeChoice.Dark);
     [System.Text.Json.Serialization.JsonIgnore] public bool IsLight => Look == ThemeChoice.System ? Nexus.App.Theme.SystemLight : Look == ThemeChoice.Light;
     public static UiPrefs Load()

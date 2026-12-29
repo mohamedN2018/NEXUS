@@ -6,7 +6,7 @@ You need Windows 11 x64, the .NET 10 SDK and Inno Setup 6. Install both normally
 powershell -ExecutionPolicy Bypass -File build\build.ps1
 ```
 
-This checks the parts (`build\security.ps1`), runs the unit tests, publishes the app and the service, and writes the setup program `dist\NEXUS-Setup.exe` and the portable copy `dist\NEXUS-Portable.zip`. Use `-Version 1.2.3` to set the version and `-SkipTests` to package only.
+This checks the parts (`build\security.ps1`), runs the unit tests, publishes the app and the service, and writes the setup program `dist\NEXUS-Setup.exe` the portable copy `dist\NEXUS-Portable.zip` and, with the update key, `dist\NEXUS-update.json`. Use `-Version 1.2.3` to set the version and `-SkipTests` to package only.
 
 ## Tests
 
@@ -47,6 +47,12 @@ The installer test installs `dist\NEXUS-Setup.exe`, upgrades it (from an older v
 
 `build\sign.ps1` signs all programs of NEXUS and the setup program. It needs a code signing certificate in the store of Windows and its thumbprint in `NEXUS_SIGN_THUMBPRINT`. Without one, the build works and says NOT SIGNED.
 
+## Update file
+
+Installed copies install only a setup program that `NEXUS-update.json` describes and the update key has signed. `build\sign-update.ps1` explains at its top how to make, back up and restore the key. **Without the key, installed copies can never update themselves again**, so keep a backup outside this PC.
+
+A release needs the tag `v1.2.3` and these files: `NEXUS-Setup.exe`, `NEXUS-update.json`, `NEXUS-Portable.zip`, `NEXUS-sbom.json`. Upload all of them before the release becomes public.
+
 ## Running without installing
 
 ```powershell
@@ -61,6 +67,7 @@ Without administrator rights the service still lists connections, checks website
 |---|---|
 | `--data <folder>` | Uses another data folder |
 | `--pipe <name>` | Uses another pipe name |
+| `--update-feed http://127.0.0.1:<port>/` | Takes updates from this PC, for tests. Other addresses are ignored, and the signature is checked as always |
 | `--verbose` | Logs every connection that passes the packet engine |
 | `--restore` | Undoes all recorded network changes and exits |
 | `--portable`, `--portable-worker` | Used by the portable copy |

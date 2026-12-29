@@ -26,7 +26,9 @@ Everything stays on this PC. There is no telemetry and no account.
 | `stun.cloudflare.com` | Button on the browser test page |
 | `raw.githubusercontent.com` | A blocklist is on: first download, then once a day |
 | `www.spamhaus.org` | **Block dangerous networks** is on: first download, then once a day |
+| `easylist.to`, `easylist-downloads.adblockplus.org`, `raw.githubusercontent.com` | The ad blocker in Chrome is on: once a day, by Chrome |
 | `api.github.com` | **Look for new versions** is on: once a day. Or on **Check now** there |
+| `github.com` and its download server | **Update now**, or a new version when **Install new versions by itself** is on |
 | `speed.cloudflare.com` | Route Lab, after confirming the amount of data |
 | Ping to 1.1.1.1 | Packet size test, the ping option of Network Intelligence, or its automatic level |
 | Ping to the test address or 1.1.1.1 | Route Lab |

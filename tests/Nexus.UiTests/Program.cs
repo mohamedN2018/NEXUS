@@ -112,6 +112,13 @@ static class Program
                     Dialog("lock-time", shell.AskAsync(locking));
                     foreach (var id in Guide.Ids("impacts")) Dialog("preview-" + id, shell.PreviewAsync(id, true), 60);
                     for (int i = 0; i < WelcomeVm.Steps; i++) Dialog("welcome-" + i, shell.WelcomeAsync(i), 500);
+                    if (sample)
+                    {
+                        // What the window says about a new version, from the notice to a failure.
+                        var usual = shell.Snap!;
+                        foreach (var (name, u) in new (string, UpdateProgress?)[] { ("update-found", null), ("update-loading", new(UpdateStage.Downloading, "9.9.9", 42)), ("update-failed", new(UpdateStage.Failed, "9.9.9", 0, "The new version could not be downloaded. Try again later.")) }) { shell.Snap = usual with { NewVersion = "9.9.9", Update = u }; Pump(120); Check(name); }
+                        shell.Snap = usual;
+                    }
                     var search = new SearchVm(shell.Index());
                     Dialog("search", shell.AskAsync(search));
                     search = new SearchVm(shell.Index()) { Text = "zzzz" };

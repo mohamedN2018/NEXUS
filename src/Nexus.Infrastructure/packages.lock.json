@@ -71,7 +71,7 @@
       "nexus.application": {
         "type": "Project",
         "dependencies": {
-          "Nexus.Domain": "[1.4.0, )"
+          "Nexus.Domain": "[1.0.0, )"
         }
       },
       "nexus.domain": {

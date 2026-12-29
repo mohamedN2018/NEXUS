@@ -47,7 +47,7 @@
               <StackPanel VerticalAlignment="Center">
                 <TextBlock Style="{StaticResource Head}" Margin="0,0,0,4" Text="{Binding About}"/>
                 <TextBlock Style="{StaticResource Note}" Text="{Binding DataNote}"/>
-                <TextBlock Style="{StaticResource Note}" Text="{l:T 'NEXUS does not look for updates by itself. A new version replaces the program files and keeps your data.'}"/>
+                <TextBlock Style="{StaticResource Note}" Text="{l:T 'NEXUS looks for updates only if you turn that on. A new version replaces the program files and keeps your data.'}"/>
               </StackPanel>
             </DockPanel>
           </Border>

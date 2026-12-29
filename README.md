@@ -24,19 +24,22 @@ The pictures show invented sample data.
 - **Data usage** by day, week and month, with allowances that warn, slow down or block.
 
 **Protect**
-- **Private DNS** for the whole PC, and lists against ads, trackers, dangerous sites and usage data of Windows, in three levels.
+- **Private DNS** for the whole PC, and lists against ads, trackers, dangerous sites and usage data of Windows, in four levels.
+- **Ad blocker for Chrome:** an extension that blocks requests, hides empty places and closes windows with ads. [What it does and cannot do](docs/BROWSER_EXTENSION.md)
 - **Dangerous addresses:** networks on a public list of criminal networks are blocked.
 - **Alerts with a reason:** a new device in your network, a changed router address or DNS server, a replaced program, a newly opened port.
 - **Tunnels:** your own WireGuard server, SOCKS5 or HTTPS proxy, with a kill switch and rules for each program or site.
 
 **Control speed**
-- Limits and priorities for programs, and a gaming mode that holds other programs back while you play.
+- **Live speed:** every program and connection with its speed now, and its limits beside it.
+- Limits and priorities also for single sites, addresses, ports, hours and days, and a gaming mode that holds other programs back while you play.
 - **Website repair** finds out why a site does not open and tries to fix it.
 
 **Easy to live with**
 - **Modes** for home, public places, games and work, started by hand or by themselves.
 - Before a change that can cut connections, NEXUS shows its effects and the way back.
 - English and Arabic (right to left), dark and light. F1 explains every page.
+- **Update now** installs a new version after checking the signature of the publisher, or NEXUS does it by itself if you allow that.
 
 | A program asks | Who talks to whom |
 |---|---|
@@ -59,6 +62,7 @@ After the installation nothing is blocked. The four switches on **Home** are the
 
 - It is no VPN service. Tunnels need a server that you run or subscribe to. Private DNS does not hide your address.
 - It does not make you anonymous, and it does not replace an antivirus program.
+- It does not catch every ad. No blocker does.
 - It does not decrypt HTTPS and installs no certificate.
 - The first attempt of an unknown program fails while NEXUS asks. It connects when it tries again.
 - If the NEXUS service stops, its blocks end until Windows has started it again, normally after a second.

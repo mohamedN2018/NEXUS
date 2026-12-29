@@ -21,6 +21,8 @@
 | Export as CSV or JSON | Yes | – | Checked by hand |
 | **Traffic** | | | |
 | Download and upload limit per program, temporary boost | Yes | Unit, system | This PC only. Limited programs use IPv4 |
+| Live speed page with limits in the row | Yes | Unit, interface | Speed of a single connection only with the engine on |
+| Limits for sites, addresses, ports, protocol, each connection | Unverified | Unit | Same engine as the limit per program |
 | Limit for a folder or the whole PC, daily times | Unverified | Unit | Same engine as the limit per program |
 | Priorities | Unverified | Unit | Need the speed of the line. Only traffic of this PC is ordered |
 | Limits for other devices at home | No | – | Impossible from one PC |
@@ -55,7 +57,8 @@
 | Checks of Windows, network and NEXUS | Yes | Unit, system | Reads only |
 | Alerts for unusual programs | Yes | Unit, system | Hints with a reason, no virus detection |
 | Open ports with their programs | Yes | System | Not tested from outside |
-| Blocklists in three levels, pause for 10 minutes | Yes | Unit, system | Need Private DNS. For the whole PC, not for one program |
+| Blocklists in four levels, pause for 10 minutes | Yes | Unit, system | Need Private DNS. For the whole PC, not for one program |
+| Ad blocker in Chrome | Yes | Unit, real Chrome | [What it cannot do](BROWSER_EXTENSION.md#what-it-cannot-do) |
 | Dangerous networks from a public list | Yes | Unit, system | |
 | New device, changed router address or DNS server, newly opened port | Unverified | Unit | Hints with a reason |
 | Packet size (MTU) | Yes | System | Direct line tested, through a tunnel not yet |
@@ -65,6 +68,7 @@
 | Holding back the program that fills the line, measured and undone | Unverified | Unit | Automatic only if you choose that level. Needs Traffic Management |
 | Changing the order of DNS providers, with undo | Unverified | Unit | Never automatic |
 | **Tools** | | | |
-| Notice of a new version | Unverified | Unit | Off by default. There is no newer public version to test it with |
+| Notice of a new version, **Update now** | @@UPD@@ |
+| Update by itself at a quiet moment | Unverified | Unit | Off by default. Same installation as **Update now** |
 | Website diagnosis and repair | Yes | Unit | |
 | LAN devices | Yes | Unit | |

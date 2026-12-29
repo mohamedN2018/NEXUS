@@ -59,10 +59,12 @@ Signatures are checked with `WinVerifyTrust` without revocation lookups, so noth
 | List | Source | Level |
 |---|---|---|
 | Phishing and malware sites | HaGeZi Threat Intelligence Feeds, mini | Basic, Balanced |
-| The same, long list | HaGeZi Threat Intelligence Feeds, medium | Strict |
+| The same, long list | HaGeZi Threat Intelligence Feeds, medium | Strict, Aggressive |
 | Ads and tracking | HaGeZi Multi Light | Balanced |
 | The same, long list | HaGeZi Multi Pro | Strict |
-| Usage data of Windows and Office | HaGeZi Windows/Office Tracker | Balanced, Strict |
+| The same, the most complete list | HaGeZi Multi Ultimate | Aggressive |
+| Windows with ads | HaGeZi Pop-Up Ads | Aggressive |
+| Usage data of Windows and Office | HaGeZi Windows/Office Tracker | Balanced, Strict, Aggressive |
 
 - The lists are not part of NEXUS. They are downloaded from GitHub after the user turns them on, then once a day, on the route of the current mode.
 - A download replaces the old list only if it is complete and has at least 1,000 domains (100 for the short list of Windows).
@@ -70,6 +72,7 @@ Signatures are checked with `WinVerifyTrust` without revocation lookups, so noth
 - Basic domains such as `microsoft.com` and `google.com` are never blocked, even if a list contains them.
 - **Pause** lets everything through for 10 minutes, to find out whether a list breaks a site.
 - The lists work through Private DNS, for the whole PC. A browser with its own encrypted DNS goes past them.
+- They know names of sites only. Ads from the same server as the content need the [Chrome extension](BROWSER_EXTENSION.md).
 
 ## Dangerous networks
 

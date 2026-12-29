@@ -125,6 +125,7 @@ public sealed partial class SettingsVm : PageVm
             Link("policy", security, advanced, PageId.Firewall),
             Link("alerts", security, basic, PageId.Security),
             Flag("updates", help, basic, x => x.CheckUpdates, (x, v) => x with { CheckUpdates = v }),
+            Flag("autoupdate", help, basic, x => x.InstallUpdates, (x, v) => x with { InstallUpdates = v, CheckUpdates = v || x.CheckUpdates }),
             new LinkSetting("update", help, basic, "Check now", () => _ = Do(CheckUpdateAsync, null)),
             new LinkSetting("welcome", help, basic, "Show", () => _ = Do(() => Shell.WelcomeAsync(), null)),
             new LinkSetting("report", help, basic, "Save…", Shell.SaveReport),
@@ -176,7 +177,7 @@ public sealed partial class SettingsVm : PageVm
         if (changes != _changes) return; // Changed meanwhile. That change reads again when it is done.
         void Flag(string id, bool v) { if (_rows.TryGetValue(id, out var r)) ((ToggleSetting)r).Show(v); }
         void Now(string id, string v) => ((LinkSetting)_rows[id]).Now = v;
-        Flag("publicip", x.ShowPublicIp); Flag("newapps", x.NotifyNewApps); Flag("notifysites", x.NotifySites); Flag("notifydevices", x.NotifyNewDevices); Flag("updates", x.CheckUpdates); Flag("autofix", x.AutoFixSites); Flag("autorestore", x.AutoRestoreRoutes);
+        Flag("publicip", x.ShowPublicIp); Flag("newapps", x.NotifyNewApps); Flag("notifysites", x.NotifySites); Flag("notifydevices", x.NotifyNewDevices); Flag("updates", x.CheckUpdates); Flag("autoupdate", x.InstallUpdates && x.CheckUpdates); Flag("autofix", x.AutoFixSites); Flag("autorestore", x.AutoRestoreRoutes);
         Flag("history", x.KeepConnectionHistory); Flag("queries", x.LogDnsQueries); Flag("plaindns", x.AllowPlainDnsFallback); Flag("killswitch", x.KillSwitch); Flag("killswitchlan", x.KillSwitchAllowLan); Flag("lock", x.RequireElevationForChanges);
         ((ChoiceSetting)_rows["interval"]).ShowValue(x.MonitorIntervalMs);
         ((NumberSetting)_rows["slowsite"]).Show(x.SlowSiteMs.ToString(CultureInfo.InvariantCulture));
@@ -234,8 +235,8 @@ public sealed partial class SettingsVm : PageVm
 
     async Task CheckUpdateAsync()
     {
-        if ((await Api.GetAsync<UpdateStatus>("update.check", null, 40)).New is null) _done = "You have the newest version.";
-        else Shell.OpenDownloadsCommand.Execute(null);
+        // A new one appears at the top of the window, with its buttons.
+        if ((await Api.GetAsync<UpdateStatus>("update.check", null, 40)).New is null) _done = "You have the newest version."; else Shell.ShowUpdate();
     }
 
     async Task ExportAsync()

@@ -4,10 +4,10 @@
 . "$(dirname "$0")/env.sh"; cd "$ROOT"; set -e
 EXE=tests/Nexus.UiTests/bin/x64/Debug/net10.0-windows10.0.22000.0/Nexus.UiTests.exe
 RAW=.artifacts/showcase; OUT=dist/NEXUS-showcase; rm -rf "$RAW" "$OUT" "$OUT.zip"; mkdir -p "$RAW" "$OUT/images/en" "$OUT/images/ar"
-declare -A NAME=([00]=home [23]=talks [20]=blocklists [17]=privacy [18]=security [12]=speed [11]=usage [24]=modes)
+declare -A NAME=([00]=home [23]=talks [20]=blocklists [17]=privacy [18]=security [25]=speed [11]=usage [24]=modes)
 # 1280 x 800 units inside the frame of the window, at 125 percent: 1600 x 1000 pixels.
 shoot() { "$EXE" --sample --lang "$1" --theme "$2" --sizes 1296x839 --scale 1.25 --pages "$3" --shots "$RAW/$1-$2" "${@:4}" > "$RAW/$1-$2.txt" 2>&1 || { cat "$RAW/$1-$2.txt"; exit 1; }; }
-P=0,11,12,17,18,20,23,24
+P=0,11,17,18,20,23,24,25
 shoot en light $P --dialogs & a=$!; shoot ar light $P --dialogs & b=$!; shoot en dark 0,23 & c=$!; shoot ar dark 0,23 & d=$!; wait $a; wait $b; wait $c; wait $d
 webp() { ffmpeg -v error -y -i "$1" -vf "$3" -frames:v 1 -c:v libwebp -quality 88 -compression_level 6 "$2" < /dev/null; }
 # Chrome or Edge, with a profile of its own that is thrown away.

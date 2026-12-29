@@ -358,7 +358,7 @@
       "nexus.application": {
         "type": "Project",
         "dependencies": {
-          "Nexus.Domain": "[1.4.0, )"
+          "Nexus.Domain": "[1.0.0, )"
         }
       },
       "nexus.domain": {
@@ -367,54 +367,54 @@
       "nexus.engine.browser": {
         "type": "Project",
         "dependencies": {
-          "Nexus.Application": "[1.4.0, )"
+          "Nexus.Application": "[1.0.0, )"
         }
       },
       "nexus.engine.connectivity": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.*, )",
-          "Nexus.Application": "[1.4.0, )"
+          "Nexus.Application": "[1.0.0, )"
         }
       },
       "nexus.engine.dns": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.*, )",
-          "Nexus.Application": "[1.4.0, )"
+          "Nexus.Application": "[1.0.0, )"
         }
       },
       "nexus.engine.firewall": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.*, )",
-          "Nexus.Application": "[1.4.0, )"
+          "Nexus.Application": "[1.0.0, )"
         }
       },
       "nexus.engine.gaming": {
         "type": "Project",
         "dependencies": {
-          "Nexus.Application": "[1.4.0, )"
+          "Nexus.Application": "[1.0.0, )"
         }
       },
       "nexus.engine.monitoring": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.*, )",
-          "Nexus.Application": "[1.4.0, )"
+          "Nexus.Application": "[1.0.0, )"
         }
       },
       "nexus.engine.security": {
         "type": "Project",
         "dependencies": {
-          "Nexus.Application": "[1.4.0, )"
+          "Nexus.Application": "[1.0.0, )"
         }
       },
       "nexus.engine.vpn": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.*, )",
-          "Nexus.Application": "[1.4.0, )"
+          "Nexus.Application": "[1.0.0, )"
         }
       },
       "nexus.infrastructure": {
@@ -422,7 +422,7 @@
         "dependencies": {
           "Microsoft.Data.Sqlite": "[10.0.*, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.*, )",
-          "Nexus.Application": "[1.4.0, )",
+          "Nexus.Application": "[1.0.0, )",
           "System.Security.Cryptography.ProtectedData": "[10.0.*, )"
         }
       }

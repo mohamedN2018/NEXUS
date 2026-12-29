@@ -10,11 +10,15 @@ Without the switch the engine does not run for speed limits, and costs nothing. 
 
 ## Rules
 
-A rule has a target (program, folder, this PC), limits for download and upload, a priority, an optional daily time and an optional end. A boost is a rule with an end.
+A rule has a target (program, folder, this PC), limits for download and upload, a priority, optional hours and days, and an optional end. A boost is a rule with an end.
+
+It can be narrowed to sites, addresses, ports, and TCP or UDP. It can give the limit to each connection on its own instead of to all together. **Full speed** takes its connections out of every wider limit.
+
+**Speed → Live speed** makes the same rules: a number in the row of a program limits the program, and one in the row of a connection limits that site for that program.
 
 `PolicyArbiter` decides for each program:
 
-1. The user's most exact rule counts: program before folder.
+1. The user's most exact rule counts: a rule for certain sites, addresses or ports before one without, then program before folder.
 2. Without one, the gaming mode counts, then [Network Intelligence](NANI_DESIGN.md).
 3. The limits for this PC and of used-up allowances apply in addition.
 
@@ -35,6 +39,8 @@ On a line faster than about 500 Mbit/s the engine can become the limit.
 
 ## Limits
 
-- Only this PC. IPv4 only, so IPv6 is blocked for limited programs.
+- Only this PC, and only traffic to the internet. The local network is not limited.
+- IPv4 only, so IPv6 is blocked for limited programs.
+- The site of a connection comes from the start of the connection or from DNS. A connection that hides it (Encrypted Client Hello) can miss a rule for a site.
 - Other programs that limit speed see engine traffic twice, for example NetLimiter.
 - More under [Known limitations](ARCHITECTURE.md#known-limitations).

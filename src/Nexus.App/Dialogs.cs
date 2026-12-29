@@ -70,7 +70,7 @@ public sealed partial class WelcomeVm : DialogVm
     [ObservableProperty] string _heading = "", _body = "", _progress = "";
     [ObservableProperty] IReadOnlyList<string> _points = [];
     [ObservableProperty] IReadOnlyList<WelcomeFact>? _facts;
-    [ObservableProperty] bool _history, _queries;
+    [ObservableProperty] bool _history, _queries, _updates;
     NexusSettings? _settings;
 
     public WelcomeVm(ShellVm shell, int step) { _shell = shell; _step = step; Show(); }
@@ -123,7 +123,7 @@ public sealed partial class WelcomeVm : DialogVm
             {
                 _settings = await _shell.Client.GetAsync<NexusSettings>("settings");
                 _reading = true;
-                (History, Queries) = (_settings.KeepConnectionHistory, _settings.LogDnsQueries);
+                (History, Queries, Updates) = (_settings.KeepConnectionHistory, _settings.LogDnsQueries, _settings.CheckUpdates);
                 _reading = false;
                 OnPropertyChanged(nameof(Records));
             }
@@ -132,11 +132,12 @@ public sealed partial class WelcomeVm : DialogVm
     }
     partial void OnHistoryChanged(bool value) => _ = SaveAsync();
     partial void OnQueriesChanged(bool value) => _ = SaveAsync();
+    partial void OnUpdatesChanged(bool value) => _ = SaveAsync();
     bool _reading;
     async Task SaveAsync()
     {
         if (_reading) return;
-        try { await _shell.Client.DoAsync("settings.save", await _shell.Client.GetAsync<NexusSettings>("settings") with { KeepConnectionHistory = History, LogDnsQueries = Queries }, 90); }
+        try { await _shell.Client.DoAsync("settings.save", await _shell.Client.GetAsync<NexusSettings>("settings") with { KeepConnectionHistory = History, LogDnsQueries = Queries, CheckUpdates = Updates }, 90); }
         catch (NexusException e) { Facts = [new(Loc.T("Not saved"), e.Message, false)]; }
     }
 }

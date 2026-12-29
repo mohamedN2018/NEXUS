@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "NEXUS for Chrome",
-  "version": "2.0.0",
+  "version": "1.0.0",
   "description": "Blocks ads and trackers, and lists this browser's requests in the NEXUS window on this PC. Your browsing is sent to nobody.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAorhYmwPkr/DPm2ACdy3nufuXHrrsBLpwbZNkdqMqy6xrvBBnuFx8tfrx5HggUREtXZmjwFbB3oENqJDihL4tGZfRoavsLJsaeUiQ6QFAYVn0Z/CThaPj5cBFv7dAUXT9nmdOog2vT0ldQe6bBMZ+Q8C5QBrMpt3YATWj4xy2t+LE/NawJ710Ww9DChP3y2EIDeB+DRzyLsMkybQOvDynfd3KHcz0XE1UzZXvUcb13lg2uLMTIKu0VYI8m+KfAx4D1udsq8Da6cLZ7CA7LHCX2MjlzXi8+YP5+kHwztbOkG1C3GRI94JgfDpTzNyssv0PNKPVw2JV2IFGzRVMn0EczQIDAQAB",
   "minimum_chrome_version": "121",

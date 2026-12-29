@@ -517,6 +517,32 @@ await Test("speed limits", async s =>
     Check(NetState.Read() == before && CurlOk(Ip1), "switching off returns to the normal connection");
 });
 
+await Test("speed of sites and ports", async s =>
+{
+    await Consent(s);
+    const string Down = "https://speed.cloudflare.com/__down?bytes=";
+    static double Mbit(string curlOut) => double.Parse(curlOut.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture) * 8 / 1e6;
+    async Task<double> Fastest(int bytes) { double best = 0; for (int i = 0; i < 3 && best < 1.3; i++) { var r = Curl(Down + bytes, "-m", "40"); Say($"      {r}"); if (r.Code == 0) best = Math.Max(best, Mbit(r.Out)); await Task.Delay(100); } return best; }
+    await s.Do("traffic.enable", new EnableRequest(true), 60);
+    Check(await Fastest(2_000_000) > 1.6, "the line is fast enough for this test");
+    var rule = new TrafficPolicy { Name = "part", Target = TrafficTarget.Device, DownBps = 1_000_000, Hosts = ["cloudflare.com"] };
+    await s.Do("traffic.save", rule);
+    Check(await Fastest(500_000) is > 0.4 and < 1.1, "a site stays under its limit");
+    await s.Do("traffic.save", rule with { Hosts = ["example.org"] });
+    Check(await Fastest(2_000_000) > 1.3, "other sites do not");
+    await s.Do("traffic.save", rule with { Hosts = [], Ports = "443" });
+    Check(await Fastest(500_000) is > 0.4 and < 1.1, "a port stays under its limit");
+    await s.Do("traffic.save", rule with { Hosts = [], Ports = "8000-9000" });
+    Check(await Fastest(2_000_000) > 1.3, "other ports do not");
+    await s.Do("traffic.save", rule with { Hosts = [] });
+    await s.Do("traffic.save", new TrafficPolicy { Name = "full", Path = curl, Exempt = true });
+    Check(await Fastest(2_000_000) > 1.3, "full speed passes the limit of the whole PC");
+    var slow = Task.Run(() => Svc.Run(curl, "--ssl-revoke-best-effort", "-sS", "-m", "15", "--limit-rate", "100k", "-o", "NUL", Down + "1500000"));
+    await Eventually(async () => (await s.Get<List<ConnectionInfo>>("connections")).Any(c => c.ExecutablePath?.Equals(curl, StringComparison.OrdinalIgnoreCase) == true && c.DownloadBps > 0), "a single connection shows its speed", 12);
+    await slow;
+    await s.Do("traffic.enable", new EnableRequest(false), 60);
+});
+
 await Test("allowance and vpn-only", async s =>
 {
     var q = new QuotaPolicy { Name = "curl", Target = TrafficTarget.Application, Path = curl, Period = QuotaPeriod.Day, LimitBytes = 1_000_000, Action = QuotaAction.Block };

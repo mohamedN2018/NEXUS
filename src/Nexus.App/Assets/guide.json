@@ -491,6 +491,17 @@
    ["Set the tick again, or turn Private DNS off.", "ضع العلامة من جديد، أو أوقف DNS الخاص."],
    ["Never use it", "عدم استخدامه"]
   ],
+  "update": [
+   ["Update NEXUS now?", "تحديث NEXUS الآن؟"],
+   ["NEXUS downloads the new version from GitHub, checks the signature of the publisher, installs it and opens again.", "ينزّل NEXUS الإصدار الجديد من GitHub، ويتحقق من توقيع الناشر، ثم يثبّته ويفتح من جديد."],
+   ["New versions repair faults and security problems.", "الإصدارات الجديدة تصلح الأخطاء والمشكلات الأمنية."],
+   ["Everybody on this PC: the window closes for about a minute.", "كل من يستخدم هذا الجهاز: تُغلق النافذة نحو دقيقة."],
+   ["Only a tunnel or the speed limiter cuts them, once. Without these they stay open.", "لا يقطعها إلا النفق أو محدد السرعة، ومرة واحدة. وبدونهما تبقى مفتوحة."],
+   ["Limits and priorities pause while the files are replaced.", "تتوقف الحدود والأولويات مؤقتًا أثناء استبدال الملفات."],
+   ["GitHub sees your address, as with every download. Blocks, private DNS and the kill switch pause for a few seconds. Without a valid signature nothing is installed.", "يرى GitHub عنوانك كما في أي تنزيل. ويتوقف الحظر وDNS الخاص ومفتاح الأمان بضع ثوانٍ. ولا يُثبَّت شيء بدون توقيع صحيح."],
+   ["Your settings, rules and history stay. An older version can be installed over it from the download page.", "تبقى إعداداتك وقواعدك وسجلك. ويمكن تثبيت إصدار أقدم فوقه من صفحة التنزيل."],
+   ["Update now", "تحديث الآن"]
+  ],
   "traffic.on": [
    ["Turn on Traffic Management?", "تشغيل إدارة السرعة؟"],
    ["The traffic of this PC passes through the packet engine of NEXUS, so that your limits and priorities work.", "تمر بيانات هذا الجهاز عبر محرك الحزم في NEXUS، فتعمل حدودك وأولوياتك."],
@@ -864,11 +875,16 @@
   "updates": [
    ["Look for new versions", "البحث عن إصدارات جديدة"],
    ["Asks GitHub once a day whether there is a newer NEXUS, and tells you.", "يسأل GitHub مرة كل يوم عن إصدار أحدث من NEXUS، ثم يخبرك."],
-   ["GitHub sees your address, as with every visit. Nothing is downloaded or installed by itself.", "يرى GitHub عنوانك كما في أي زيارة. ولا يُنزَّل شيء أو يُثبَّت وحده."]
+   ["GitHub sees your address, as with every visit. Nothing is installed without the next switch or your click.", "يرى GitHub عنوانك كما في أي زيارة. ولا يُثبَّت شيء بدون المفتاح التالي أو ضغطة منك."]
+  ],
+  "autoupdate": [
+   ["Install new versions by itself", "تثبيت الإصدارات الجديدة تلقائيًا"],
+   ["Downloads and installs a new version at a quiet moment, and only with the signature of the publisher. Never during a game.", "ينزّل الإصدار الجديد ويثبّته في وقت هادئ، وفقط إذا كان موقّعًا من الناشر. ولا يحدث ذلك أثناء لعبة أبدًا."],
+   ["The window closes for about a minute. With a tunnel or the speed limiter on, it waits for the hours between 3 and 6 at night.", "تُغلق النافذة نحو دقيقة. وإذا كان النفق أو محدد السرعة يعمل فإنه ينتظر الساعات بين 3 و6 فجرًا."]
   ],
   "update": [
    ["Version", "الإصدار"],
-   ["The version that is running. {Check now} opens the download page if there is a newer one.", "الإصدار الذي يعمل. و{Check now} يفتح صفحة التنزيل إذا وُجد أحدث منه."],
+   ["The version that is running. {Check now} asks GitHub, and a newer one appears at the top of the window.", "الإصدار الذي يعمل. و{Check now} يسأل GitHub، ويظهر الأحدث أعلى النافذة."],
    ["", ""]
   ],
   "welcome": [

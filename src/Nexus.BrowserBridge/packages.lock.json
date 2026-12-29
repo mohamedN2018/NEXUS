@@ -5,7 +5,7 @@
       "nexus.application": {
         "type": "Project",
         "dependencies": {
-          "Nexus.Domain": "[1.4.0, )"
+          "Nexus.Domain": "[1.0.0, )"
         }
       },
       "nexus.domain": {
@@ -14,7 +14,7 @@
       "nexus.engine.browser": {
         "type": "Project",
         "dependencies": {
-          "Nexus.Application": "[1.4.0, )"
+          "Nexus.Application": "[1.0.0, )"
         }
       }
     },
