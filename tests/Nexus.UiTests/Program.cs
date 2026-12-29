@@ -342,6 +342,8 @@ static class Layout
         var root = (FrameworkElement)w.Content;
         foreach (var e in Visible(root).OfType<FrameworkElement>())
         {
+            // Choices of one list begin on one line, in the mirrored window too.
+            if (e is RadioButton && ItemsControl.ItemsControlFromItemContainer(VisualTreeHelper.GetParent(e)) is { } list && e.TranslatePoint(default, list).X > 12) yield return $"a choice does not begin where its list begins: {Near(e)}";
             bool text = e is TextBlock { Text.Length: > 0 }, control = e is ButtonBase or TextBox or ComboBox or PasswordBox;
             if (control && e is not RepeatButton and not DataGridColumnHeader && !Inside<ComboBox>(e) && !Inside<ScrollBar>(e) && !Inside<DataGridColumnHeader>(e) && System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(e) is { } peer && string.IsNullOrWhiteSpace(peer.GetName())) yield return $"no name for a screen reader: {e.GetType().Name} {Near(e)}";
             if (!text && !control || e.ActualWidth < 1 || Inside<ScrollBar>(e) || Inside<DataGridColumnHeader>(e) || e is DataGridColumnHeader) continue;
@@ -397,11 +399,13 @@ static class Layout
         // Rendering starts at the element's own origin, which already takes margins and the mirrored layout into account.
         var root = (FrameworkElement)w.Content;
         var frame = (FrameworkElement)VisualTreeHelper.GetChild(w, 0);
-        var b = new RenderTargetBitmap((int)(frame.ActualWidth * Scale), (int)(frame.ActualHeight * Scale), 96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
+        // The question window has no free corner, so the mark gets a line below it.
+        double height = frame.ActualHeight + (Mark is not null && frame.ActualWidth < 600 ? 24 : 0);
+        var b = new RenderTargetBitmap((int)(frame.ActualWidth * Scale), (int)(height * Scale), 96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
         var back = new DrawingVisual();
         using (var dc = back.RenderOpen())
         {
-            dc.DrawRectangle(w.Background, null, new Rect(0, 0, frame.ActualWidth, frame.ActualHeight));
+            dc.DrawRectangle(w.Background, null, new Rect(0, 0, frame.ActualWidth, height));
             var brush = new VisualBrush(root) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, root.ActualWidth, root.ActualHeight), Stretch = Stretch.Fill };
             if (w.FlowDirection == FlowDirection.RightToLeft) dc.PushTransform(new ScaleTransform(-1, 1, frame.ActualWidth / 2, 0));
             dc.DrawRectangle(brush, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
@@ -409,7 +413,7 @@ static class Layout
             {
                 if (w.FlowDirection == FlowDirection.RightToLeft) dc.Pop();
                 var t = new FormattedText(Mark, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, Brushes.White, Scale);
-                var at = w.FlowDirection == FlowDirection.RightToLeft ? new Point(8, frame.ActualHeight - t.Height - 8) : new Point(frame.ActualWidth - t.Width - 24, frame.ActualHeight - t.Height - 8);
+                var at = w.FlowDirection == FlowDirection.RightToLeft ? new Point(8, height - t.Height - 8) : new Point(frame.ActualWidth - t.Width - 24, height - t.Height - 8);
                 dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(200, 60, 60, 70)), null, new Rect(at, new Size(t.Width + 16, t.Height + 4)), 4, 4);
                 dc.DrawText(t, new Point(at.X + 8, at.Y + 2));
             }

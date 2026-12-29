@@ -174,7 +174,7 @@
             <ItemsControl ItemsSource="{Binding Levels}" Focusable="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <RadioButton GroupName="level" IsChecked="{Binding On, Mode=OneWay}" Command="{Binding DataContext.SetLevelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding About}" Margin="0,2">
+                  <RadioButton GroupName="level" HorizontalAlignment="Stretch" IsChecked="{Binding On, Mode=OneWay}" Command="{Binding DataContext.SetLevelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding About}" Margin="0,2">
                     <StackPanel Margin="4,0,0,0"><TextBlock Text="{Binding Name}"/><TextBlock Style="{StaticResource Note}" Margin="0" Text="{Binding About}"/></StackPanel>
                   </RadioButton>
                 </DataTemplate>

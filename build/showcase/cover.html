@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- Page that build/showcase.sh takes a picture of. In the address: ?lang=ar|en&kind=cover|share -->
+<html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{background:#f3f3f6}
+#all{position:fixed;inset:0;overflow:hidden;color:#1b1b1f;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;display:grid;grid-template-columns:38fr 62fr;align-items:center}
+.text{padding-inline-start:6vw;padding-inline-end:1.5vw}
+.logo{width:8.5vw;display:block;margin-bottom:2vw}
+h1{font-size:4.6vw;line-height:1;letter-spacing:.02em;font-weight:700}h1 b{color:#c50f1f}
+p{font-size:1.9vw;line-height:1.45;margin-top:1.6vw}
+ul{list-style:none;padding:0;margin-top:1.8vw;font-size:1.3vw;line-height:1.9;color:#4a4a55}
+.shot{height:100vh;position:relative}
+.shot img{position:absolute;top:11vh;inset-inline-start:0;height:86vh;max-width:none;border-radius:1vw;box-shadow:0 1.2vw 4vw #0003,0 0 0 1px #0001}
+.ask{position:absolute!important;top:auto!important;bottom:7vh;inset-inline-start:-3vw!important;height:40vh!important}
+.share .shot img{top:13vh;height:92vh}.share .ask{height:44vh!important;bottom:6vh}
+</style></head><body><div id="all"><div class="text"><img class="logo" id="logo"><h1>NE<b>X</b>US</h1><p id="p"></p><ul id="u"></ul></div><div class="shot"><img id="s"><img class="ask" id="a"></div></div>
+<script>
+const q=new URLSearchParams(location.search),ar=q.get('lang')==='ar',d=document,$=i=>d.getElementById(i);
+if(ar){$('all').dir='rtl';d.documentElement.lang='ar'}
+$('all').className=q.get('kind');
+$('logo').src='../../src/Nexus.App/Assets/shield.png';
+$('p').textContent=ar?'اعرف ما تفعله برامجك على الإنترنت، وقرّر بنفسك.':'See what your programs do on the internet, and decide about it.';
+for(const t of ar?['لويندوز 11، مجاني ومفتوح المصدر','بدون حساب ولا سحابة ولا تتبّع']:['For Windows 11, free and open source','No account, no cloud, no telemetry']){const l=d.createElement('li');l.textContent=t;$('u').append(l)}
+$('s').src=`${q.get('shots')}/00-${ar?'ar':'en'}.png`;$('a').src=`${q.get('shots')}/ask-${ar?'ar':'en'}.png`;
+</script></body></html>

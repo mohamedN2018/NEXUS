@@ -11,7 +11,7 @@
             <ItemsControl ItemsSource="{Binding Policies}" Focusable="False" Margin="0,0,0,4">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <RadioButton GroupName="policy" IsChecked="{Binding On, Mode=OneWay}" Command="{Binding DataContext.SetPolicyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding About}" Margin="0,2">
+                  <RadioButton GroupName="policy" HorizontalAlignment="Stretch" IsChecked="{Binding On, Mode=OneWay}" Command="{Binding DataContext.SetPolicyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding About}" Margin="0,2">
                     <StackPanel Margin="4,0,0,0"><TextBlock Text="{Binding Name}"/><TextBlock Style="{StaticResource Note}" Margin="0" Text="{Binding About}"/></StackPanel>
                   </RadioButton>
                 </DataTemplate>
