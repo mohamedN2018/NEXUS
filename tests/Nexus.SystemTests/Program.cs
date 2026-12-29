@@ -22,7 +22,7 @@ if (args is ["--probe", var kind, var host, var portText, var seconds])
 }
 if (!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)) { Console.Error.WriteLine("Run as administrator."); return 2; }
 string outDir = Path.GetFullPath(args[0]);
-string filter = args.Length > 1 ? args[1] : "";
+string filter = args.Length > 1 && args[1] != "*" ? args[1] : ""; // Windows PowerShell drops an empty argument, so all is a star.
 Directory.CreateDirectory(outDir);
 using var report = new StreamWriter(Path.Combine(outDir, "report.txt")) { AutoFlush = true };
 void Say(string s) { report.WriteLine(s); Console.WriteLine(s); }
@@ -30,11 +30,12 @@ void Say(string s) { report.WriteLine(s); Console.WriteLine(s); }
 string self = Environment.ProcessPath!, service = args.Length > 2 ? Path.GetFullPath(args[2]) : Path.Combine(AppContext.BaseDirectory, "Nexus.Service.exe"), curl = Path.Combine(Environment.SystemDirectory, "curl.exe");
 var before = NetState.Read();
 Say($"Service: {service}\nOriginal DNS: {before.Dns}");
-int failed = 0, skipped = 0;
+int failed = 0, skipped = 0, ran = 0;
 
 async Task Test(string name, Func<Svc, Task> body, int seconds = 150, params string[] more)
 {
     if (filter.Length > 0 && !filter.Split(',').Any(f => name.Contains(f, StringComparison.OrdinalIgnoreCase))) return;
+    ran++;
     var t = Stopwatch.StartNew();
     string data = Path.Combine(outDir, name.Replace(' ', '-'));
     if (Directory.Exists(data)) Directory.Delete(data, true);
@@ -845,6 +846,7 @@ await Test("wireguard tunnel", async s =>
     Check(CurlOk(Ip1), "normal connection is back after disconnecting");
 });
 
+if (ran == 0) { Say($"NO TEST RAN: nothing matches \"{filter}\""); return 3; }
 Say(failed == 0 ? skipped == 0 ? "ALL PASSED" : $"NO FAILURE, {skipped} SKIPPED" : $"{failed} FAILED");
 return failed == 0 ? 0 : 1;
 

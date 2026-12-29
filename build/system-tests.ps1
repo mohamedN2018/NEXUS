@@ -11,7 +11,7 @@ if ($newer) { "Build the solution first: $($newer.Name -join ', ') changed after
 $out = "$root\.artifacts\system"
 New-Item -ItemType Directory -Force $out | Out-Null
 Remove-Item "$out\report.txt", "$out\console.txt" -ErrorAction SilentlyContinue # Never show the results of an earlier run.
-$cmd = "`$env:DOTNET_ROOT='$root\.tools\dotnet'; & '$bin\Nexus.SystemTests.exe' '$out' '$Filter' $(if ($Service) { "'$((Resolve-Path $Service).Path)'" }) *> '$out\console.txt'; exit `$LASTEXITCODE"
+$cmd = "`$env:DOTNET_ROOT='$root\.tools\dotnet'; & '$bin\Nexus.SystemTests.exe' '$out' '$(if ($Filter) { $Filter } else { '*' })' $(if ($Service) { "'$((Resolve-Path $Service).Path)'" }) *> '$out\console.txt'; exit `$LASTEXITCODE"
 try { $p = Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))) -ErrorAction Stop }
 catch { "NOT RUN: $($_.Exception.Message)"; exit 1 }
 $p.WaitForExit()
