@@ -1002,5 +1002,14 @@
   "The time of the internet lock is over.": "انتهت مدة قفل الإنترنت.",
   "The name of a mode must be 1-60 characters.": "يجب أن يكون اسم الوضع من 1 إلى 60 حرفًا.",
   "Too many entries in this mode.": "عدد العناصر في هذا الوضع كبير جدًا.",
-  "At home": "البيت"
+  "At home": "البيت",
+  "NEXUS {0} is available.": "يتوفر الإصدار {0} من NEXUS.",
+  "Open the download page": "فتح صفحة التنزيل",
+  "You have the newest version.": "لديك أحدث إصدار.",
+  "A new version of NEXUS is available": "يتوفر إصدار جديد من NEXUS",
+  "GitHub could not be asked for a new version. Try again later.": "تعذّر سؤال GitHub عن إصدار جديد. حاول لاحقًا.",
+  "No published version was found.": "لم يُعثر على إصدار منشور.",
+  "Saved. The file holds no keys and no passwords, but it names your programs.": "تم الحفظ. لا يحتوي الملف على مفاتيح أو كلمات مرور، لكنه يذكر أسماء برامجك.",
+  "The settings of the file are in force.": "إعدادات الملف سارية الآن.",
+  "Games": "الألعاب"
 }

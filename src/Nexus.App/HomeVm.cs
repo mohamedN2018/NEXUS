@@ -31,6 +31,10 @@ public sealed partial class ShellVm
     public string SituationText => Situation is not { } s ? Loc.T("No mode") : Loc.T(s.Name);
     public string SituationNote => Situation is not { } s ? "" : s.Error is { } e ? Loc.T(e) : Loc.Name(s.Reason);
 
+    public string? UpdateText => Snap?.NewVersion is { } v ? Loc.T("NEXUS {0} is available.").Replace("{0}", v) : null;
+    /// <summary>A fixed address: nothing that came from the internet decides what is opened.</summary>
+    [RelayCommand] void OpenDownloads() { using var _ = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://github.com/mohamedN2018/NEXUS/releases/latest") { UseShellExecute = true }); }
+
     /// <summary>Shows the small window with the questions again.</summary>
     public event Action? QuestionsWanted;
     [RelayCommand] void ShowQuestions() => QuestionsWanted?.Invoke();
@@ -41,7 +45,7 @@ public sealed partial class ShellVm
         catch (NexusException e) { Current.Error = e.Message; }
         SwitchesChanged(); // After a "no" the switch goes back.
     }
-    void SwitchesChanged() { foreach (var p in new[] { nameof(AskOn), nameof(TrackersOn), nameof(DangerousOn), nameof(LockOn), nameof(LockText), nameof(QuestionCount), nameof(Situation), nameof(SituationText), nameof(SituationNote) }) OnPropertyChanged(p); }
+    void SwitchesChanged() { foreach (var p in new[] { nameof(AskOn), nameof(TrackersOn), nameof(DangerousOn), nameof(LockOn), nameof(LockText), nameof(QuestionCount), nameof(Situation), nameof(SituationText), nameof(SituationNote), nameof(UpdateText) }) OnPropertyChanged(p); }
 
     [RelayCommand] Task ToggleAsk() => Switch(async () =>
     {

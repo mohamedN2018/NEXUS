@@ -16,6 +16,7 @@ if ($at -lt 0 -or $text.IndexOf("Nexus.dll`0`0`0`0", $at + 1, [StringComparison]
 $new = [Text.Encoding]::ASCII.GetBytes('app\Nexus.dll'); [Array]::Copy($new, 0, $bytes, $at, $new.Length)
 [IO.File]::WriteAllBytes("$out\NEXUS.exe", $bytes)
 Remove-Item "$out\app\Nexus.exe"
+& "$root\build\sign.ps1" "$out\NEXUS.exe" # Again, because its content is another one now.
 
 [IO.File]::WriteAllText("$out\app\portable.txt", "This file makes NEXUS run without installation. Do not delete it.`r`n")
 Copy-Item "$root\docs\PORTABLE.txt" "$out\READ ME.txt"

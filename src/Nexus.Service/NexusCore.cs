@@ -160,6 +160,7 @@ public sealed class NexusCore(
     public Func<SituationNow?>? Situation { get; set; }
     public Func<PrivacyLevel>? Privacy { get; set; }
     public Func<bool>? DangerousBlocked { get; set; }
+    public Func<string?>? NewVersion { get; set; }
     /// <summary>The user wants everything back that NEXUS changed.</summary>
     public event Action? Restoring;
     public void PushSnapshot() { if (_watchers > 0) SnapshotReady?.Invoke(Snapshot()); }
@@ -247,7 +248,7 @@ public sealed class NexusCore(
             ActiveConnections = connections, ActiveApplications = applications, RetransmitPercent = monitor.RetransmitPercent, SitesUp = up, SitesTotal = known.Count,
             HealthScore = HealthScore.ForNetwork(_internet, d.AverageLatencyMs, monitor.RetransmitPercent, known.Count == 0 ? null : up * 100.0 / known.Count),
             Capabilities = new Capabilities(monitor.HasEtw, _firewallOk, _firewallOk, identity.Elevated, monitor.EtwError), Features = Features(), Condition = Condition?.Invoke() ?? NetworkCondition.Unknown,
-            Questions = Questions?.Invoke() ?? [], Lock = Lock?.Invoke(), Situation = Situation?.Invoke(), Privacy = Privacy?.Invoke() ?? PrivacyLevel.Off, DangerousBlocked = DangerousBlocked?.Invoke() == true, Policy = _settings.FirewallPolicy,
+            Questions = Questions?.Invoke() ?? [], Lock = Lock?.Invoke(), Situation = Situation?.Invoke(), Privacy = Privacy?.Invoke() ?? PrivacyLevel.Off, DangerousBlocked = DangerousBlocked?.Invoke() == true, Policy = _settings.FirewallPolicy, NewVersion = NewVersion?.Invoke(),
         };
     }
 

@@ -124,6 +124,8 @@ public sealed partial class SettingsVm : PageVm
             Link("automation", traffic, advanced, PageId.Advice),
             Link("policy", security, advanced, PageId.Firewall),
             Link("alerts", security, basic, PageId.Security),
+            Flag("updates", help, basic, x => x.CheckUpdates, (x, v) => x with { CheckUpdates = v }),
+            new LinkSetting("update", help, basic, "Check now", () => _ = Do(CheckUpdateAsync, null)),
             new LinkSetting("welcome", help, basic, "Show", () => _ = Do(() => Shell.WelcomeAsync(), null)),
             new LinkSetting("report", help, basic, "Save…", Shell.SaveReport),
             new LinkSetting("export", help, basic, "Save…", () => _ = Do(ExportAsync, null)),
@@ -174,7 +176,7 @@ public sealed partial class SettingsVm : PageVm
         if (changes != _changes) return; // Changed meanwhile. That change reads again when it is done.
         void Flag(string id, bool v) { if (_rows.TryGetValue(id, out var r)) ((ToggleSetting)r).Show(v); }
         void Now(string id, string v) => ((LinkSetting)_rows[id]).Now = v;
-        Flag("publicip", x.ShowPublicIp); Flag("newapps", x.NotifyNewApps); Flag("notifysites", x.NotifySites); Flag("notifydevices", x.NotifyNewDevices); Flag("autofix", x.AutoFixSites); Flag("autorestore", x.AutoRestoreRoutes);
+        Flag("publicip", x.ShowPublicIp); Flag("newapps", x.NotifyNewApps); Flag("notifysites", x.NotifySites); Flag("notifydevices", x.NotifyNewDevices); Flag("updates", x.CheckUpdates); Flag("autofix", x.AutoFixSites); Flag("autorestore", x.AutoRestoreRoutes);
         Flag("history", x.KeepConnectionHistory); Flag("queries", x.LogDnsQueries); Flag("plaindns", x.AllowPlainDnsFallback); Flag("killswitch", x.KillSwitch); Flag("killswitchlan", x.KillSwitchAllowLan); Flag("lock", x.RequireElevationForChanges);
         ((ChoiceSetting)_rows["interval"]).ShowValue(x.MonitorIntervalMs);
         ((NumberSetting)_rows["slowsite"]).Show(x.SlowSiteMs.ToString(CultureInfo.InvariantCulture));
@@ -183,6 +185,7 @@ public sealed partial class SettingsVm : PageVm
         Now("resolver", Shell.Snap?.Dns.CurrentResolver ?? "");
         Now("policy", Loc.Name(x.FirewallPolicy));
         Now("modes", Shell.SituationText);
+        Now("update", typeof(SettingsVm).Assembly.GetName().Version!.ToString(3));
         Now("engine", Loc.T(x.TrafficControl ? "On" : "Off"));
         Now("line", x.LinkDownBps is { } d ? $"{Ui.Mbit(d)} ↓" : Loc.T("Not set"));
         var profiles = await Api.GetAsync<List<TunnelProfile>>("profiles");
@@ -227,6 +230,12 @@ public sealed partial class SettingsVm : PageVm
         if (_open > 0) return;
         (Busy, Error, Info) = (false, _failed, _failed is null && _done is not null ? Loc.T(_done) : null);
         (_failed, _done) = (null, null);
+    }
+
+    async Task CheckUpdateAsync()
+    {
+        if ((await Api.GetAsync<UpdateStatus>("update.check", null, 40)).New is null) _done = "You have the newest version.";
+        else Shell.OpenDownloadsCommand.Execute(null);
     }
 
     async Task ExportAsync()

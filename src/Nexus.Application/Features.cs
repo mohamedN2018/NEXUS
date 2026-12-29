@@ -230,6 +230,8 @@ public sealed record AddressStatus
     public long Blocked { get; init; }
 }
 
+public sealed record UpdateStatus(string Current, string? New);
+
 // ---- Modes for situations ------------------------------------------------------------------------------------------------
 
 public sealed record SituationSettings

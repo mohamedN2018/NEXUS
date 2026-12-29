@@ -7,6 +7,17 @@ namespace Nexus.Tests;
 
 public class SituationTests
 {
+    [Theory]
+    [InlineData("v2.0.1", "2.0.0", "2.0.1")]
+    [InlineData("v2.10.0", "2.9.3", "2.10.0")]
+    [InlineData("v2.0.0", "2.0.0", null)]
+    [InlineData("v1.4.0", "2.0.0", null)]
+    [InlineData("v3", "2.0.0", null)]
+    [InlineData("v2.1.0-beta", "2.0.0", null)]
+    [InlineData("https://example.com", "2.0.0", null)]
+    [InlineData(null, "2.0.0", null)]
+    public void Only_a_newer_finished_version_is_told(string? tag, string current, string? expected) => Assert.Equal(expected, Release.Newer(tag, current));
+
     static readonly DateTime Noon = new(2026, 3, 4, 12, 0, 0);
     static readonly IReadOnlyList<(string, NetworkKind)> Home = [("Home WiFi", NetworkKind.Private)], Cafe = [("Cafe", NetworkKind.Public)];
     static readonly Situation Work = new() { Name = "Work", Schedule = new RuleSchedule(127, new(9, 0), new(17, 0)) }, Game = new() { Name = "Game", WithGame = true },

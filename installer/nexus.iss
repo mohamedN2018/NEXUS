@@ -1,4 +1,4 @@
-; Builds dist\NEXUS.exe. Called by build\build.ps1, which passes Version and Source.
+; Builds dist\NEXUS-Setup.exe. Called by build\build.ps1, which passes Version and Source.
 #ifndef Version
   #define Version "1.0.0"
 #endif
@@ -24,7 +24,11 @@ ArchitecturesInstallIn64BitMode=x64os
 MinVersion=10.0.22000
 PrivilegesRequired=admin
 OutputDir=..\dist
-OutputBaseFilename=NEXUS
+OutputBaseFilename=NEXUS-Setup
+#ifdef Sign
+SignTool=nexus
+SignedUninstaller=yes
+#endif
 SetupIconFile=..\src\Nexus.App\Assets\nexus.ico
 UninstallDisplayIcon={app}\Nexus.exe
 Compression=lzma2/max

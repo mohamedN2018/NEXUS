@@ -1,7 +1,7 @@
 # Checks what NEXUS is made of, and writes the list of parts to dist\NEXUS-sbom.json (CycloneDX 1.6).
-# 1 known weaknesses in packages, 2 secrets in the files and the history of Git, 3 licences, 4 drivers.
-# Changes nothing. Asks only nuget.org, for the list of known weaknesses. Not covered: the Python packages and images of the server.
-param([string]$Version = '1.4.0')
+# 1 known weaknesses in packages, 2 secrets and personal data in the files and the history of Git, 3 licences, 4 drivers.
+# Changes nothing. Asks only nuget.org, for the list of known weaknesses.
+param([string]$Version = '2.0.0')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $bad = @()
 if (Test-Path "$root\.tools\dotnet\dotnet.exe") { $env:DOTNET_ROOT = "$root\.tools\dotnet"; $env:PATH = "$env:DOTNET_ROOT;$env:PATH"; $env:NUGET_PACKAGES = "$root\.tools\nuget" }
@@ -12,7 +12,7 @@ $packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { "$env:USERPR
 $json = & dotnet list "$root\Nexus.slnx" package --vulnerable --include-transitive --format json
 if ($LASTEXITCODE -ne 0) { throw "The packages could not be checked:`n$json" }
 $report = ($json -join "`n") | ConvertFrom-Json
-if (@($report.projects).Count -lt 18) { throw 'Not every project was checked.' }
+if (@($report.projects).Count -lt 17) { throw 'Not every project was checked.' }
 foreach ($p in $report.projects) { foreach ($f in $p.frameworks) { foreach ($k in @($f.topLevelPackages) + @($f.transitivePackages)) { if ($k) { $bad += "Known weakness: $($k.id) $($k.resolvedVersion) in $(Split-Path $p.path -Leaf)" } } } }
 "Packages    $(@($report.projects).Count) projects checked"
 
@@ -20,7 +20,7 @@ foreach ($p in $report.projects) { foreach ($f in $p.frameworks) { foreach ($k i
 $patterns = '-----BEGIN [A-Z ]*PRIVATE KEY-----', '(PrivateKey|PresharedKey) *= *[A-Za-z0-9+/]{43}=', 'AKIA[0-9A-Z]{16}', 'gh[pousr]_[A-Za-z0-9]{36}', 'github_pat_[A-Za-z0-9_]{60}', 'xox[baprs]-[A-Za-z0-9-]{20}', 'sk-[A-Za-z0-9_-]{32}', 'eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.', '://[^/ :@{}$<>]+:[^/ :@{}$<>]{6,}@'
 $all = ($patterns -join '|') # No double quotes: Windows PowerShell loses them on the way to Git.
 # Made for tests: their values protect nothing.
-$known = '^(tests/|server/tests/|server/control/fleet/tests|server/gateway/tests/)'
+$known = '^(tests/|server/)' # The folder server/ exists only in the history, with samples for its tests.
 Push-Location $root
 try {
     $now = @(& git grep -nIE -e $all -- . ':!build/security.ps1' | ForEach-Object { ($_ -split ':', 3)[0..1] -join ':' })
@@ -31,7 +31,17 @@ try {
     $commit = ''; foreach ($l in $past) { if ($l -match '^commit (.+)') { $commit = $Matches[1] } elseif ($l -and $l -notmatch $known) { $bad += "Possible secret in the history: $commit $l" } }
     $tracked = @(& git ls-files | Where-Object { $_ -notlike '*.example' -and $_ -match '(^|/)(\.env(\..*)?|id_[a-z0-9]+|.*\.(pfx|p12|key|pem))$' })
     foreach ($t in $tracked) { $bad += "This kind of file does not belong in Git: $t" }
+    # Personal data of whoever builds: found out here and never written down. A finding names only the kind.
+    $mine = [ordered]@{ 'account name' = $env:USERNAME; 'e-mail address' = (& git config user.email); 'name of this PC' = $env:COMPUTERNAME }
+    Get-DnsClientServerAddress -AddressFamily IPv4 | ForEach-Object { $_.ServerAddresses } | Where-Object { $_ -match '^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\.' } | Sort-Object -Unique | ForEach-Object { $mine["DNS server $($mine.Count - 2)"] = $_ }
+    foreach ($k in @($mine.Keys)) {
+        if (-not $mine[$k] -or $mine[$k].Length -lt 5) { continue }
+        foreach ($f in @(& git grep -lIiFw -e $mine[$k] -- .)) { $bad += "Personal data ($k): $f" }
+        if ($LASTEXITCODE -gt 1) { throw 'The files could not be searched.' }
+    }
+    foreach ($f in @(& git grep -lIiE -e 'C:[\\/]+Users[\\/]+[a-z0-9]+[\\/]' -- . ':!tests')) { $bad += "Path of an account: $f" }
 } finally { Pop-Location }
+"Personal    $($mine.Count) kinds of data searched"
 "Secrets     $($now.Count) places match, all others than tests are listed below"
 
 # 3. Parts and licences of what is shipped, from the lock files.

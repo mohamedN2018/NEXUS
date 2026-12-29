@@ -1,4 +1,4 @@
-# Installs, upgrades, crashes and uninstalls dist\NEXUS.exe on this PC and checks that Windows is left as it was.
+# Installs, upgrades, crashes and uninstalls dist\NEXUS-Setup.exe on this PC and checks that Windows is left as it was.
 # One UAC prompt. Private DNS is on during the test, so name lookups can pause for a few seconds.
 # -From names the installer of an older version. It is installed first, so the upgrade and its data are tested as well.
 param([string]$From, [switch]$Elevated)
@@ -48,7 +48,7 @@ function Invoke-Setup($file, $arguments) { $p = Start-Process $file -ArgumentLis
 if ((Get-Service NEXUS -ErrorAction SilentlyContinue) -or (Test-Path $app) -or (Test-Path $data)) { Write-Line 'NEXUS is already installed here. Uninstall it first: this test deletes its data.'; exit 2 }
 $before = Get-State
 try {
-    $code = Invoke-Setup $(if ($From) { $From } else { "$root\dist\NEXUS.exe" }) "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en /TASKS=desktopicon /LOG=`"$out\install.log`""
+    $code = Invoke-Setup $(if ($From) { $From } else { "$root\dist\NEXUS-Setup.exe" }) "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en /TASKS=desktopicon /LOG=`"$out\install.log`""
     Test-That 'silent install' ($code -eq 0) "exit $code"
     Test-That 'service is running' (Wait-Until { (Get-Service NEXUS -ErrorAction SilentlyContinue).Status -eq 'Running' } 20)
     $snap = Send-Request 'snapshot'
@@ -66,7 +66,7 @@ try {
     if ($From) { Write-Load $version }
     $r = Send-Request 'mode.set' @{ mode = 'PrivateDns' }
     Test-That 'Private DNS turns on' (Wait-Until { Test-ProxyDns } 15) $r.error
-    $code = Invoke-Setup "$root\dist\NEXUS.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en /TASKS=desktopicon /LOG=`"$out\upgrade.log`""
+    $code = Invoke-Setup "$root\dist\NEXUS-Setup.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en /TASKS=desktopicon /LOG=`"$out\upgrade.log`""
     Test-That 'install over a running version' ($code -eq 0) "exit $code"
     Test-That 'the mode survives the upgrade' (Wait-Until { (Get-Service NEXUS).Status -eq 'Running' -and (Test-ProxyDns) } 30)
     Test-That 'the setting and the rule survive the upgrade' ((Send-Request 'settings').body.historyDays -eq 17 -and @((Send-Request 'rules').body | Where-Object name -eq 'Upgrade test').Count -eq 1)

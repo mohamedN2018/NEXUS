@@ -104,6 +104,7 @@ s.AddSingleton<AskModule>();
 s.AddSingleton<IServiceModule>(p => p.GetRequiredService<AskModule>());
 s.AddSingleton<AddressModule>();
 s.AddSingleton<IServiceModule>(p => p.GetRequiredService<AddressModule>());
+s.AddSingleton<IServiceModule, UpdateModule>();
 s.AddSingleton<WatchModule>();
 s.AddSingleton<IServiceModule>(p => p.GetRequiredService<WatchModule>());
 s.AddSingleton<SituationModule>();

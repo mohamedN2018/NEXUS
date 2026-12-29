@@ -1,4 +1,4 @@
-# Updates the NEXUS that is installed on this PC to dist\NEXUS.exe and keeps its data. One UAC prompt.
+# Updates the NEXUS that is installed on this PC to dist\NEXUS-Setup.exe and keeps its data. One UAC prompt.
 # The data is copied first to C:\ProgramData\NEXUS-backup-<version>-<time>, which only administrators can read.
 param([switch]$Elevated)
 $root = Split-Path $PSScriptRoot
@@ -23,7 +23,7 @@ function Get-Version { (Get-Item "$app\Nexus.exe" -ErrorAction SilentlyContinue)
 $script:failed = 0; $data = "$env:ProgramData\NEXUS"
 try {
     $old = Get-Version
-    if (-not $old -or -not (Test-Path $data)) { Write-Line 'NEXUS is not installed here. Run dist\NEXUS.exe instead.'; exit 2 }
+    if (-not $old -or -not (Test-Path $data)) { Write-Line 'NEXUS is not installed here. Run dist\NEXUS-Setup.exe instead.'; exit 2 }
     $dns = Get-Dns
     $backup = "$env:ProgramData\NEXUS-backup-$old-$(Get-Date -Format yyyyMMdd-HHmm)"
     # The service is stopped first, so that the copy of the database is complete. The log says more than a silent failure.
@@ -36,7 +36,7 @@ try {
     Test-That 'data copied' $copied $backup
     if (-not $copied) { Start-Service NEXUS; exit 1 } # Nothing has been replaced yet.
 
-    $p = Start-Process "$root\dist\NEXUS.exe" -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=`"$out\update.log`""
+    $p = Start-Process "$root\dist\NEXUS-Setup.exe" -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=`"$out\update.log`""
     [void]$p.Handle
     $done = $p.WaitForExit(180000)
     Test-That 'setup finished' ($done -and $p.ExitCode -eq 0) $(if ($done) { "exit $($p.ExitCode)" } else { 'timeout' })

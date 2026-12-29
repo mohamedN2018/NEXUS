@@ -849,6 +849,16 @@
    ["Changes need a window that was started as administrator.", "تحتاج التغييرات إلى نافذة شُغِّلت كمسؤول."],
    ["Protects against programs that use your account.", "يحمي من البرامج التي تستخدم حسابك."]
   ],
+  "updates": [
+   ["Look for new versions", "البحث عن إصدارات جديدة"],
+   ["Asks GitHub once a day whether there is a newer NEXUS, and tells you.", "يسأل GitHub مرة كل يوم عن إصدار أحدث من NEXUS، ثم يخبرك."],
+   ["GitHub sees your address, as with every visit. Nothing is downloaded or installed by itself.", "يرى GitHub عنوانك كما في أي زيارة. ولا يُنزَّل شيء أو يُثبَّت وحده."]
+  ],
+  "update": [
+   ["Version", "الإصدار"],
+   ["The version that is running. {Check now} opens the download page if there is a newer one.", "الإصدار الذي يعمل. و{Check now} يفتح صفحة التنزيل إذا وُجد أحدث منه."],
+   ["", ""]
+  ],
   "welcome": [
    ["First steps", "الخطوات الأولى"],
    ["Shows the introduction again. It changes nothing by itself.", "يعرض المقدمة من جديد. ولا يغيّر شيئًا وحده."],

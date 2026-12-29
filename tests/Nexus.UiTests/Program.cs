@@ -16,7 +16,8 @@ namespace Nexus.UiTests;
 /// <summary>
 /// Opens every page of the real window at the supported sizes, in both languages, and fails when something is cut off.
 /// The data comes from the real service, which runs without administrator rights, with its own pipe and an empty data folder.
-/// Usage: Nexus.UiTests [--lang en|ar] [--theme dark|light] [--sizes 960x500,1280x720] [--pages 0,5] [--dialogs] [--shots folder]
+/// With --sample it uses invented data instead and only makes pictures, see <see cref="SampleService"/>.
+/// Usage: Nexus.UiTests [--sample] [--lang en|ar] [--theme dark|light] [--sizes 960x500,1280x720] [--pages 0,5] [--dialogs] [--shots folder]
 /// </summary>
 static class Program
 {
@@ -34,7 +35,11 @@ static class Program
         if (shots is not null) Directory.CreateDirectory(shots);
 
         string pipe = "nexus-ui-" + Environment.ProcessId, data = Path.Combine(Path.GetTempPath(), pipe);
-        using var service = Process.Start(new ProcessStartInfo(ServiceExe(), ["--pipe", pipe, "--data", data]) { CreateNoWindow = true, UseShellExecute = false })!;
+        bool sample = args.Contains("--sample");
+        using var invented = sample ? new SampleService(pipe) : null;
+        invented?.Start();
+        Layout.Mark = sample ? arabic ? "بيانات توضيحية" : "Sample data" : null;
+        using var service = sample ? null : Process.Start(new ProcessStartInfo(ServiceExe(), ["--pipe", pipe, "--data", data]) { CreateNoWindow = true, UseShellExecute = false })!;
         try
         {
             // Not the App class itself: it would start like the program and find the copy that the user has open.
@@ -44,6 +49,7 @@ static class Program
             app.Resources["Vis"] = new BooleanToVisibilityConverter();
             UiPrefs.Folder = data;
             Theme.Mica = args.Contains("--mica");
+            if (Arg("--scale") is { } scale) Layout.Scale = double.Parse(scale, System.Globalization.CultureInfo.InvariantCulture);
             Theme.Apply(app, light);
             Loc.IsArabic = arabic;
             Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -52,7 +58,7 @@ static class Program
             using var client = new NexusClient(pipe, allowOwnUser: true);
             client.Start();
             Wait(() => client.Connected, 30);
-            Wait(Task.Run(() => Sample.Fill(client)));
+            if (!sample) Wait(Task.Run(() => Sample.Fill(client)));
 
             var shell = new ShellVm(client, new BrowserRecorder(), new UiPrefs(arabic, light, Welcomed: true, Level: SettingLevel.Expert), 0);
             var window = new MainWindow(shell) { WindowStartupLocation = WindowStartupLocation.Manual, Left = args.Contains("--mica") ? 60 : -20000, Top = args.Contains("--mica") ? 60 : 0, ShowActivated = false, ShowInTaskbar = false };
@@ -68,7 +74,8 @@ static class Program
                 {
                     if (pages?.Contains(i) == false) continue;
                     shell.OpenPage((PageId)i);
-                    Pump(size == sizes[0] ? 450 : 120);
+                    Pump(sample ? 1500 : size == sizes[0] ? 450 : 120);
+                    if (sample && shell.Current is TalksVm) shell.Current.Info = null;
                     if (shell.Current is null) { failures.Add($"page {i}: opening it from another page shows nothing"); shell.Section = shell.Sections[0]; shell.Current = shell.Pages[i]; Pump(300); if (shell.Current is null) continue; }
                     string where = $"{size.Width}x{size.Height} page {i} {shell.Current.GetType().Name}";
                     foreach (var f in Layout.Problems(window)) failures.Add($"{where}: {f}");
@@ -88,7 +95,7 @@ static class Program
                 using (var g = System.Drawing.Graphics.FromImage(shot)) g.CopyFromScreen((int)(window.Left * dpi.DpiScaleX), (int)(window.Top * dpi.DpiScaleY), 0, 0, shot.Size);
                 shot.Save(Path.Combine(shots, $"screen-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
             }
-            if (pages is null || args.Contains("--dialogs")) foreach (var f in Behaviour.Broken(shell, window, client, light)) failures.Add("behaviour: " + f);
+            if (!sample && (pages is null || args.Contains("--dialogs"))) foreach (var f in Behaviour.Broken(shell, window, client, light)) failures.Add("behaviour: " + f);
             // Questions, first steps, search and help, in the smallest window and in a common one.
             if (pages is null || args.Contains("--dialogs"))
                 foreach (var size in sizes.Take(1).Concat(sizes.Where(s => s.Width == 1280)).Distinct())
@@ -127,6 +134,14 @@ static class Program
                 var ask = new AskVm(a => { sent = a; return Task.CompletedTask; });
                 var small = new AskWindow(ask) { Left = -20000, Top = 0 };
                 string own = Environment.ProcessPath!;
+                if (sample)
+                {
+                    ask.Update([SampleService.Asked]);
+                    small.Show();
+                    Pump(1200);
+                    if (shots is not null) Layout.Save(small, Path.Combine(shots, $"ask-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
+                    ask.Update([]);
+                }
                 ConnectionQuestion q = new() { Path = own, Name = "Sample program", Publisher = null, Address = "203.0.113.7", Port = 443, Protocol = "TCP", At = DateTimeOffset.Now };
                 ask.Update([q, q with { Path = own + "x" }]);
                 small.Show();
@@ -141,7 +156,7 @@ static class Program
                     ask.Update([x, q with { Path = own + "x" }]);
                     Pump(300);
                     foreach (var f in Layout.Problems(small)) failures.Add($"{name}: {f}");
-                    if (shots is not null) Layout.Save(small, Path.Combine(shots, $"{name}-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
+                    if (shots is not null && !sample) Layout.Save(small, Path.Combine(shots, $"{name}-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
                 }
                 Pump(700);
                 ask.BlockCommand.Execute(null);
@@ -157,10 +172,10 @@ static class Program
         }
         finally
         {
-            service.Kill();
-            service.WaitForExit(5000);
+            service?.Kill();
+            service?.WaitForExit(5000);
             // A killed service leaves its network trace running in Windows.
-            using (var tidy = Process.Start(new ProcessStartInfo(service.StartInfo.FileName, ["--restore", "--data", data, "--pipe", pipe]) { UseShellExecute = false, CreateNoWindow = true })) tidy?.WaitForExit(10_000);
+            if (service is not null) using (var tidy = Process.Start(new ProcessStartInfo(service.StartInfo.FileName, ["--restore", "--data", data, "--pipe", pipe]) { UseShellExecute = false, CreateNoWindow = true })) tidy?.WaitForExit(10_000);
             if (args.Contains("--keep")) Console.WriteLine(data); else try { Directory.Delete(data, true); } catch (IOException) { }
         }
     }
@@ -372,12 +387,17 @@ static class Layout
         }
     }
 
+    /// <summary>Stands in the corner of every picture, so that nobody takes invented figures for measured ones.</summary>
+    public static string? Mark { get; set; }
+    /// <summary>Pixels for each unit. Two make pictures that stay sharp on a website.</summary>
+    public static double Scale { get; set; } = 1;
+
     public static void Save(Window w, string file)
     {
         // Rendering starts at the element's own origin, which already takes margins and the mirrored layout into account.
         var root = (FrameworkElement)w.Content;
         var frame = (FrameworkElement)VisualTreeHelper.GetChild(w, 0);
-        var b = new RenderTargetBitmap((int)frame.ActualWidth, (int)frame.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        var b = new RenderTargetBitmap((int)(frame.ActualWidth * Scale), (int)(frame.ActualHeight * Scale), 96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
         var back = new DrawingVisual();
         using (var dc = back.RenderOpen())
         {
@@ -385,6 +405,14 @@ static class Layout
             var brush = new VisualBrush(root) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, root.ActualWidth, root.ActualHeight), Stretch = Stretch.Fill };
             if (w.FlowDirection == FlowDirection.RightToLeft) dc.PushTransform(new ScaleTransform(-1, 1, frame.ActualWidth / 2, 0));
             dc.DrawRectangle(brush, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+            if (Mark is not null)
+            {
+                if (w.FlowDirection == FlowDirection.RightToLeft) dc.Pop();
+                var t = new FormattedText(Mark, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, Brushes.White, Scale);
+                var at = w.FlowDirection == FlowDirection.RightToLeft ? new Point(8, frame.ActualHeight - t.Height - 8) : new Point(frame.ActualWidth - t.Width - 24, frame.ActualHeight - t.Height - 8);
+                dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(200, 60, 60, 70)), null, new Rect(at, new Size(t.Width + 16, t.Height + 4)), 4, 4);
+                dc.DrawText(t, new Point(at.X + 8, at.Y + 2));
+            }
         }
         b.Render(back);
         var p = new PngBitmapEncoder();
