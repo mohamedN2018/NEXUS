@@ -32,4 +32,6 @@ public enum PageId
     Talks = 23,
     Modes = 24,
     Activity = 25,
+    NetTools = 26,
+    About = 27,
 }

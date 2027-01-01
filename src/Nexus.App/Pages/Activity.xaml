@@ -2,6 +2,18 @@
   <ResourceDictionary.MergedDictionaries>
     <ResourceDictionary Source="../Styles.xaml"/>
   </ResourceDictionary.MergedDictionaries>
+  <!-- One kind of rule in its fixed place. Shape, ground and tip say how it stands, not the colour alone -->
+  <DataTemplate x:Key="RuleSignView">
+    <Border x:Name="B" Width="20" Height="20" CornerRadius="5" Margin="1,0">
+      <Grid><Ellipse x:Name="Dot" Width="3" Height="3" Fill="{DynamicResource NxLine}"/><TextBlock x:Name="Icon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Glyph}" Visibility="Collapsed"/></Grid>
+    </Border>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding State}" Value="Waiting"><Setter TargetName="Dot" Property="Visibility" Value="Collapsed"/><Setter TargetName="Icon" Property="Visibility" Value="Visible"/><Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource NxMuted}"/><Setter TargetName="B" Property="Background" Value="{DynamicResource NxRaised}"/></DataTrigger>
+      <DataTrigger Binding="{Binding State}" Value="On"><Setter TargetName="Dot" Property="Visibility" Value="Collapsed"/><Setter TargetName="Icon" Property="Visibility" Value="Visible"/><Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource NxOnAccent}"/><Setter TargetName="B" Property="Background" Value="{DynamicResource NxAccent}"/></DataTrigger>
+      <DataTrigger Binding="{Binding State}" Value="Busy"><Setter TargetName="Dot" Property="Visibility" Value="Collapsed"/><Setter TargetName="Icon" Property="Visibility" Value="Visible"/><Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource NxPage}"/><Setter TargetName="B" Property="Background" Value="{DynamicResource NxWarn}"/></DataTrigger>
+      <DataTrigger Binding="{Binding State}" Value="Blocked"><Setter TargetName="Dot" Property="Visibility" Value="Collapsed"/><Setter TargetName="Icon" Property="Visibility" Value="Visible"/><Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource NxBad}"/><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource NxBad}"/><Setter TargetName="B" Property="BorderThickness" Value="1"/></DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
   <DataTemplate DataType="{x:Type l:ActivityVm}">
     <DockPanel Margin="0,0,12,0">
       <Border DockPanel.Dock="Top" Style="{StaticResource Banner}" Margin="0,0,0,8" Visibility="{Binding Waiting, Converter={StaticResource Vis}}">
@@ -11,9 +23,8 @@
         </DockPanel>
       </Border>
       <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-        <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Margin="0,0,8,0"/><TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}" Width="180" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Search'}" ToolTip="{l:T 'Search'}"/>
-        <ComboBox ItemsSource="{Binding Zones}" SelectedItem="{Binding Zone}" ItemTemplate="{StaticResource LocItem}" Width="150" Margin="0,0,8,4" AutomationProperties.Name="{l:T 'Which connections'}" ToolTip="{l:T 'Which connections'}"/>
-        <ComboBox ItemsSource="{Binding Orders}" SelectedItem="{Binding Order}" ItemTemplate="{StaticResource LocItem}" Width="150" Margin="0,0,8,4" AutomationProperties.Name="{l:T 'Order'}" ToolTip="{l:T 'Order'}"/>
+        <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Margin="0,0,8,0"/><TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}" Width="180" Margin="0,0,12,4" AutomationProperties.Name="{l:T 'Search'}" ToolTip="{l:T 'Search'}"/>
+        <ListBox ItemsSource="{Binding Zones}" SelectedItem="{Binding Zone}" ItemTemplate="{StaticResource LocItem}" ItemContainerStyle="{StaticResource PillEntry}" BorderThickness="0" Padding="0" Background="Transparent" Margin="0,0,12,4" VerticalAlignment="Center" AutomationProperties.Name="{l:T 'Which connections'}"><ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel></ListBox>
         <ComboBox ItemsSource="{Binding Units}" SelectedItem="{Binding Unit}" Width="95" FlowDirection="LeftToRight" Margin="0,0,8,4" AutomationProperties.Name="{l:T 'Unit of speed'}" ToolTip="{l:T 'Unit of speed'}"/>
         <CheckBox Content="{l:T 'Chart'}" IsChecked="{Binding ShowChart}" MinWidth="0" Margin="0,2,14,4" Visibility="{Binding DataContext.Low, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=gone}"/>
         <Button Command="{Binding SwitchCommand}" Margin="0,0,8,4">
@@ -25,69 +36,165 @@
           </Button.Style>
         </Button>
       </WrapPanel>
+      <!-- The chosen row: beside the table in a wide window, below it in others. Its parts flow from a column into a row -->
+      <Border>
+        <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Card}">
+          <Setter Property="DockPanel.Dock" Value="Bottom"/><Setter Property="Margin" Value="0,8,0,0"/><Setter Property="Padding" Value="16,12,4,8"/><Setter Property="MaxHeight" Value="236"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding DataContext.Wide, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="DockPanel.Dock" Value="Right"/><Setter Property="Width" Value="348"/><Setter Property="Margin" Value="12,0,0,0"/><Setter Property="MaxHeight" Value="Infinity"/></DataTrigger>
+            <DataTrigger Binding="{Binding Selected}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+            <DataTrigger Binding="{Binding DataContext.Small, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+            <DataTrigger Binding="{Binding DataContext.Low, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+          </Style.Triggers>
+        </Style></Border.Style>
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,10,10">
+            <l:AppIcon DockPanel.Dock="Left" Width="34" Height="34" Margin="0,0,12,0" Path="{Binding Selected.Path}" Label="{Binding Selected.Name}"/>
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" VerticalAlignment="Top" Command="{Binding ShowAllCommand}" AutomationProperties.Name="{l:T 'Close the details'}"><TextBlock Text="&#xE711;" FontSize="11"/></Button>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource Small}" Margin="0" Text="{Binding InfoKind}"/>
+              <TextBlock Style="{StaticResource Head}" Margin="0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Selected.Title}" ToolTip="{Binding Selected.Title}"/>
+            </StackPanel>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <WrapPanel Margin="0,0,8,0">
+              <StackPanel Width="288" Margin="0,0,14,8">
+                <TextBlock Style="{StaticResource Head}" FontSize="13" Margin="0,0,0,6" Text="{l:T 'Rules'}"/>
+                <UniformGrid Columns="2" Margin="0,0,-6,0">
+                      <Border Style="{StaticResource Inset}" Padding="10,7,6,7" Margin="0,0,6,6">
+                        <DockPanel IsEnabled="{Binding Selected.CanLimit}">
+                          <TextBlock DockPanel.Dock="Top" FontSize="12" Foreground="{DynamicResource NxMuted}" Margin="0,0,0,3"><Run FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" Foreground="{DynamicResource NxDown}" Text="&#xE74B;"/><Run Text=" "/><Run Text="{l:T 'Download limit'}"/></TextBlock>
+                          <CheckBox DockPanel.Dock="Left" Style="{StaticResource Tick}" IsChecked="{Binding Selected.DownOn}" AutomationProperties.Name="{l:T 'Limit the download'}"/>
+                          <TextBlock DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Margin="2,0,2,0" FlowDirection="LeftToRight" Text="{Binding Selected.LimitUnit}"/>
+                          <TextBox Style="{StaticResource CellBox}" Text="{Binding Selected.DownLimit, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:T 'Download limit'}"/>
+                        </DockPanel>
+                      </Border>
+                      <Border Style="{StaticResource Inset}" Padding="10,7,6,7" Margin="0,0,6,6">
+                        <DockPanel IsEnabled="{Binding Selected.CanLimit}">
+                          <TextBlock DockPanel.Dock="Top" FontSize="12" Foreground="{DynamicResource NxMuted}" Margin="0,0,0,3"><Run FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" Foreground="{DynamicResource NxUp}" Text="&#xE74A;"/><Run Text=" "/><Run Text="{l:T 'Upload limit'}"/></TextBlock>
+                          <CheckBox DockPanel.Dock="Left" Style="{StaticResource Tick}" IsChecked="{Binding Selected.UpOn}" AutomationProperties.Name="{l:T 'Limit the upload'}"/>
+                          <TextBlock DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Margin="2,0,2,0" FlowDirection="LeftToRight" Text="{Binding Selected.LimitUnit}"/>
+                          <TextBox Style="{StaticResource CellBox}" Text="{Binding Selected.UpLimit, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:T 'Upload limit'}"/>
+                        </DockPanel>
+                      </Border>
+                </UniformGrid>
+                <DockPanel Margin="0,2,0,6"><TextBlock Width="96" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Text="{l:T 'Priority'}"/><ComboBox IsEnabled="{Binding Selected.CanLimit}" ItemsSource="{x:Static l:ActivityRow.Priorities}" SelectedItem="{Binding Selected.Priority}" AutomationProperties.Name="{l:T 'Priority'}"/></DockPanel>
+                <DockPanel Margin="0,0,0,6" Visibility="{Binding HasFile, Converter={StaticResource Vis}}">
+                  <TextBlock Width="96" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Text="{l:T 'Internet'}"/>
+                  <Button DockPanel.Dock="Right" Content="{Binding AccessAction}" Command="{Binding BlockCommand}" ToolTip="{l:T 'Block or allow the program'}"/>
+                  <TextBlock VerticalAlignment="Center"><Run FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="{Binding AccessOpen, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding AccessOpen, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=status}"/><Run Text="  "/><Run Text="{Binding AccessText, Mode=OneWay}"/></TextBlock>
+                </DockPanel>
+                <DockPanel Margin="0,0,0,6" Visibility="{Binding HasFile, Converter={StaticResource Vis}}">
+                  <TextBlock Width="96" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Text="{l:T 'Full speed'}"/>
+                  <CheckBox MinWidth="0" HorizontalAlignment="Left" IsEnabled="{Binding Selected.CanLimit}" IsChecked="{Binding IsFull, Mode=OneWay}" Command="{Binding FullCommand}" AutomationProperties.Name="{l:T 'Full speed, no limits'}" ToolTip="{l:T 'The limits of this PC do not slow it down. Press again to end this.'}"/>
+                </DockPanel>
+                <DockPanel Margin="0,2,0,4"><TextBlock Width="96" Foreground="{DynamicResource NxMuted}" Text="{l:T 'Allowance'}"/><TextBlock FlowDirection="LeftToRight" TextAlignment="{l:LtrStart}" Text="{Binding AllowanceText}"/></DockPanel>
+              </StackPanel>
+              <StackPanel Width="288" Margin="0,0,14,8">
+                <TextBlock Style="{StaticResource Head}" FontSize="13" Margin="0,0,0,6" Text="{l:T 'Properties'}"/>
+                <ItemsControl Focusable="False" ItemsSource="{Binding Facts}"><ItemsControl.ItemTemplate><DataTemplate>
+                  <DockPanel Margin="0,0,0,6"><TextBlock Width="96" Foreground="{DynamicResource NxMuted}" TextWrapping="Wrap" Text="{Binding Name}"/><TextBlock x:Name="V" TextWrapping="Wrap" Text="{Binding Value}"/></DockPanel>
+                  <DataTemplate.Triggers><DataTrigger Binding="{Binding Plain}" Value="True"><Setter TargetName="V" Property="FlowDirection" Value="LeftToRight"/><Setter TargetName="V" Property="TextAlignment" Value="{l:LtrStart}"/></DataTrigger></DataTemplate.Triggers>
+                </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+              </StackPanel>
+              <StackPanel Width="288" Margin="0,0,14,8">
+                <TextBlock Style="{StaticResource Head}" FontSize="13" Margin="0,0,0,6" Text="{l:T 'Tools'}"/>
+                <WrapPanel>
+                  <TextBlock Margin="0,0,16,7"><Hyperlink Command="{Binding DetailsCommand}" ToolTip="{l:T 'Times, ports, addresses and sites'}"><Run Text="{l:T 'More rules…'}"/></Hyperlink></TextBlock>
+                  <TextBlock Margin="0,0,16,7" Visibility="{Binding HasFile, Converter={StaticResource Vis}}"><Hyperlink Command="{Binding OpenDetailsCommand}"><Run Text="{l:T 'All about this program'}"/></Hyperlink></TextBlock>
+                  <TextBlock Margin="0,0,16,7"><Hyperlink Command="{Binding OpenTalksCommand}"><Run Text="{l:T 'Who talks to whom'}"/></Hyperlink></TextBlock>
+                  <TextBlock Margin="0,0,16,7"><Hyperlink Command="{Binding OpenUsageCommand}"><Run Text="{l:T 'Data Usage'}"/></Hyperlink></TextBlock>
+                  <TextBlock Margin="0,0,16,7" Visibility="{Binding HasFile, Converter={StaticResource Vis}}"><Hyperlink Command="{Binding ShowFileCommand}"><Run Text="{l:T 'Show the file'}"/></Hyperlink></TextBlock>
+                </WrapPanel>
+              </StackPanel>
+            </WrapPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
       <StackPanel DockPanel.Dock="Bottom">
-        <WrapPanel Margin="0,8,0,0" Visibility="{Binding Selected, Converter={StaticResource F}, ConverterParameter=vis}">
+        <!-- A small window has no room for the information, so the actions stand here -->
+        <WrapPanel Margin="0,8,0,0">
+          <WrapPanel.Style><Style TargetType="WrapPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+            <DataTrigger Binding="{Binding DataContext.Small, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding DataContext.Low, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+            <DataTrigger Binding="{Binding Selected}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+          </Style.Triggers></Style></WrapPanel.Style>
           <Button Content="{l:T 'Full speed, no limits'}" Command="{Binding FullCommand}" Margin="0,0,8,4" ToolTip="{l:T 'The limits of this PC do not slow it down. Press again to end this.'}"/>
           <Button Content="{l:T 'More rules…'}" Command="{Binding DetailsCommand}" Margin="0,0,8,4" ToolTip="{l:T 'Times, ports, addresses and sites'}"/>
           <Button Content="{l:T 'Block or allow the program'}" Command="{Binding BlockCommand}" Margin="0,0,8,4"/>
           <Button Content="{l:T 'Show all programs'}" Command="{Binding ShowAllCommand}" Margin="0,0,8,4"/>
         </WrapPanel>
-        <Border Margin="0,6,0,0" Padding="14,8">
-          <!-- In a low window the table needs the room. -->
-          <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Card}"><Style.Triggers><DataTrigger Binding="{Binding ShowChart}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger><DataTrigger Binding="{Binding DataContext.Low, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
+        <Border Margin="0,8,0,0" Padding="14,8">
+          <!-- In a low window the table needs the room, and below the information too. -->
+          <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Card}"><Style.Triggers><DataTrigger Binding="{Binding ShowChart}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger><DataTrigger Binding="{Binding DataContext.Low, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+            <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding DataContext.Wide, RelativeSource={RelativeSource AncestorType=Window}}" Value="False"/><Condition Binding="{Binding DataContext.Small, RelativeSource={RelativeSource AncestorType=Window}}" Value="False"/><Condition Binding="{Binding Selected, Converter={StaticResource F}, ConverterParameter=has}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Collapsed"/></MultiDataTrigger>
+          </Style.Triggers></Style></Border.Style>
           <StackPanel>
-            <TextBlock TextTrimming="CharacterEllipsis"><Run FontWeight="SemiBold" Text="{Binding ChartTitle, Mode=OneWay}"/><Run Text="   "/><Run Foreground="{DynamicResource NxMuted}" FontSize="12" Text="{Binding About, Mode=OneWay}"/></TextBlock>
+            <TextBlock TextTrimming="CharacterEllipsis" ToolTip="{Binding About}"><Run FontWeight="SemiBold" Text="{Binding ChartTitle, Mode=OneWay}"/><Run Text="   "/><Run Foreground="{DynamicResource NxMuted}" FontSize="12" Text="{Binding About, Mode=OneWay}"/></TextBlock>
             <l:TimeChart Series="{Binding Chart}" Unit="{Binding ChartUnit}" Height="110" AutomationProperties.Name="{l:T 'Network traffic'}"/>
           </StackPanel>
         </Border>
       </StackPanel>
-      <DataGrid l:Table.Empty="{l:T 'No connection matches. Clear the search or wait a moment.'}" l:Table.Typing="{Binding Typing, Mode=TwoWay}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" RowHeight="42" CanUserSortColumns="False" AutomationProperties.Name="{l:T 'Live speed'}">
+      <DataGrid Style="{StaticResource MainTable}" l:Table.Empty="{l:T 'No connection matches. Clear the search or wait a moment.'}" l:Table.Typing="{Binding Typing, Mode=TwoWay}" l:Table.SortedBy="{Binding SortedBy, Mode=TwoWay}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" RowHeight="34" AutomationProperties.Name="{l:T 'Live speed'}">
         <DataGrid.Columns>
-          <DataGridTemplateColumn Header="{l:T 'Program and connections'}" Width="*" MinWidth="170">
+          <DataGridTemplateColumn Header="{l:T 'Program and connections'}" SortMemberPath="Name" Width="*" MinWidth="170">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
-                <DockPanel>
-                  <DockPanel.Style><Style TargetType="DockPanel"><Setter Property="Margin" Value="34,0,4,0"/><Style.Triggers><DataTrigger Binding="{Binding IsProgram}" Value="True"><Setter Property="Margin" Value="0,0,4,0"/></DataTrigger></Style.Triggers></Style></DockPanel.Style>
-                  <Button DockPanel.Dock="Left" Style="{StaticResource IconButton}" Height="28" MinWidth="28" Command="{Binding DataContext.ExpandCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" AutomationProperties.Name="{l:T 'Show or hide the connections'}" Visibility="{Binding IsProgram, Converter={StaticResource Vis}}">
-                    <TextBlock FontSize="10"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="&#xE710;"/><Style.Triggers><DataTrigger Binding="{Binding Open}" Value="True"><Setter Property="Text" Value="&#xE738;"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
-                  </Button>
-                  <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{DynamicResource NxMuted}" FontSize="12" Text="{Binding Count}" Visibility="{Binding IsProgram, Converter={StaticResource Vis}}" ToolTip="{l:T 'Open connections'}"/>
-                  <TextBlock DockPanel.Dock="Right" Style="{StaticResource Icon}" FontSize="12" Margin="6,0" Text="&#xE72E;" Foreground="{DynamicResource NxBad}" ToolTip="{l:T 'Blocked'}" Visibility="{Binding Blocked, Converter={StaticResource Vis}}"/>
-                  <TextBlock DockPanel.Dock="Right" Style="{StaticResource Icon}" FontSize="12" Margin="6,0" Text="&#xEC4A;" Foreground="{DynamicResource NxWarn}" ToolTip="{l:T 'Slowing down now'}" Visibility="{Binding Slowed, Converter={StaticResource Vis}}"/>
-                  <TextBlock DockPanel.Dock="Right" Style="{StaticResource Icon}" FontSize="12" Margin="6,0" Text="&#xE945;" Foreground="{DynamicResource NxGood}" ToolTip="{l:T 'Full speed, no limits'}" Visibility="{Binding Rule.Exempt, Converter={StaticResource Vis}, FallbackValue=Collapsed}"/>
-                  <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FlowDirection="LeftToRight" TextAlignment="{l:LtrStart}" Text="{Binding Title}" ToolTip="{Binding Hint}"/>
+                <DockPanel x:Name="Line" Margin="40,0,4,0">
+                  <Ellipse DockPanel.Dock="Left" x:Name="Online" Width="6" Height="6" Margin="2,0,2,0" Fill="{DynamicResource NxGood}" ToolTip="{l:T 'Online now'}" Visibility="Hidden"/>
+                  <Button DockPanel.Dock="Left" x:Name="More" Style="{StaticResource IconButton}" Height="26" MinWidth="24" Padding="0" Command="{Binding DataContext.ExpandCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" AutomationProperties.Name="{l:T 'Show or hide the connections'}" Visibility="Collapsed"><TextBlock x:Name="Arrow" FontSize="9" Text="{x:Static l:ActivityRow.Closed}"/></Button>
+                  <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{DynamicResource NxMuted}" FontSize="12" Text="{Binding Count}" x:Name="Count" Margin="8,0,0,0" ToolTip="{l:T 'Open connections'}"/>
+                  <l:AppIcon DockPanel.Dock="Left" x:Name="Icon" Width="20" Height="20" Margin="4,0,10,0" Path="{Binding Path}" Label="{Binding Name}"/>
+                  <TextBlock DockPanel.Dock="Left" x:Name="Screen" Style="{StaticResource Icon}" FontSize="17" Margin="6,0,11,0" Text="&#xE977;" Visibility="Collapsed"/>
+                  <TextBlock x:Name="Title" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FlowDirection="LeftToRight" TextAlignment="{l:LtrStart}" Text="{Binding Title}" ToolTip="{Binding Hint}"/>
                 </DockPanel>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding Online}" Value="True"><Setter TargetName="Online" Property="Visibility" Value="Visible"/></DataTrigger>
+                  <DataTrigger Binding="{Binding IsProgram}" Value="True"><Setter TargetName="Line" Property="Margin" Value="0,0,4,0"/><Setter TargetName="More" Property="Visibility" Value="Visible"/></DataTrigger>
+                  <DataTrigger Binding="{Binding Open}" Value="True"><Setter TargetName="Arrow" Property="Text" Value="&#xE70D;"/></DataTrigger>
+                  <DataTrigger Binding="{Binding IsPc}" Value="True"><Setter TargetName="Line" Property="Margin" Value="0,0,4,0"/><Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/><Setter TargetName="Screen" Property="Visibility" Value="Visible"/><Setter TargetName="Title" Property="FontWeight" Value="SemiBold"/></DataTrigger>
+                  <DataTrigger Binding="{Binding Connection, Converter={StaticResource F}, ConverterParameter=has}" Value="True"><Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/><Setter TargetName="Count" Property="Visibility" Value="Collapsed"/><Setter TargetName="Online" Property="Margin" Value="2,0,10,0"/></DataTrigger>
+                </DataTemplate.Triggers>
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <DataGridTextColumn Header="{l:T 'Download'}" Binding="{Binding Down}" Width="74" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Upload'}" Binding="{Binding Up}" Width="68" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTemplateColumn Header="{l:T 'Download limit'}" Width="136">
+          <DataGridTextColumn Header="{l:T 'Received'}" l:Table.Drop="2" SortMemberPath="Received" Binding="{Binding Received}" Width="86" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Sent'}" l:Table.Drop="3" SortMemberPath="Sent" Binding="{Binding Sent}" Width="86" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'Download'}" SortMemberPath="Down" Binding="{Binding Down}" Width="92"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource Ltr}"><Setter Property="Foreground" Value="{DynamicResource NxMuted}"/><Style.Triggers><DataTrigger Binding="{Binding DownMoves}" Value="True"><Setter Property="Foreground" Value="{DynamicResource NxInk}"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
+          <DataGridTextColumn Header="{l:T 'Upload'}" SortMemberPath="Up" Binding="{Binding Up}" Width="92"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock" BasedOn="{StaticResource Ltr}"><Setter Property="Foreground" Value="{DynamicResource NxMuted}"/><Style.Triggers><DataTrigger Binding="{Binding UpMoves}" Value="True"><Setter Property="Foreground" Value="{DynamicResource NxInk}"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
+          <DataGridTemplateColumn Header="{l:T 'Rules'}" l:Table.Drop="1" CanUserSort="False" Width="152">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate><Border Background="{DynamicResource NxPage}" CornerRadius="7" Height="26" Margin="4,0" Padding="3,0" HorizontalAlignment="Left" ToolTip="{Binding SignsText}" AutomationProperties.Name="{Binding SignsText}"><ItemsControl Focusable="False" ItemsSource="{Binding Signs}" ItemTemplate="{StaticResource RuleSignView}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Center"/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl></Border></DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTemplateColumn CanUserSort="False" Header="{l:T 'Download limit'}" Width="126">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
-                <DockPanel Margin="6,0" IsEnabled="{Binding CanLimit}">
-                  <CheckBox DockPanel.Dock="Left" MinWidth="0" Padding="0" Margin="0,0,4,0" VerticalAlignment="Center" IsChecked="{Binding DownOn}" AutomationProperties.Name="{l:T 'Limit the download'}"/>
-                  <TextBox Text="{Binding DownLimit, UpdateSourceTrigger=LostFocus}" l:Focus.SaveOnEnter="True" FlowDirection="LeftToRight" VerticalAlignment="Center" AutomationProperties.Name="{l:T 'Download limit'}"/>
+                <DockPanel Margin="4,0" IsEnabled="{Binding CanLimit}">
+                  <CheckBox DockPanel.Dock="Left" Style="{StaticResource Tick}" IsChecked="{Binding DownOn}" AutomationProperties.Name="{l:T 'Limit the download'}"/>
+                  <TextBlock DockPanel.Dock="Right" x:Name="Unit" FontSize="12" Foreground="{DynamicResource NxMuted}" Margin="2,0,4,0" VerticalAlignment="Center" FlowDirection="LeftToRight" Text="{Binding LimitUnit}"/>
+                  <TextBox Style="{StaticResource CellBox}" Text="{Binding DownLimit, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:T 'Download limit'}"/>
                 </DockPanel>
+                <DataTemplate.Triggers><DataTrigger Binding="{Binding DownLimit}" Value=""><Setter TargetName="Unit" Property="Visibility" Value="Collapsed"/></DataTrigger></DataTemplate.Triggers>
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <DataGridTemplateColumn Header="{l:T 'Upload limit'}" Width="136">
+          <DataGridTemplateColumn CanUserSort="False" Header="{l:T 'Upload limit'}" Width="126">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
-                <DockPanel Margin="6,0" IsEnabled="{Binding CanLimit}">
-                  <CheckBox DockPanel.Dock="Left" MinWidth="0" Padding="0" Margin="0,0,4,0" VerticalAlignment="Center" IsChecked="{Binding UpOn}" AutomationProperties.Name="{l:T 'Limit the upload'}"/>
-                  <TextBox Text="{Binding UpLimit, UpdateSourceTrigger=LostFocus}" l:Focus.SaveOnEnter="True" FlowDirection="LeftToRight" VerticalAlignment="Center" AutomationProperties.Name="{l:T 'Upload limit'}"/>
+                <DockPanel Margin="4,0" IsEnabled="{Binding CanLimit}">
+                  <CheckBox DockPanel.Dock="Left" Style="{StaticResource Tick}" IsChecked="{Binding UpOn}" AutomationProperties.Name="{l:T 'Limit the upload'}"/>
+                  <TextBlock DockPanel.Dock="Right" x:Name="Unit" FontSize="12" Foreground="{DynamicResource NxMuted}" Margin="2,0,4,0" VerticalAlignment="Center" FlowDirection="LeftToRight" Text="{Binding LimitUnit}"/>
+                  <TextBox Style="{StaticResource CellBox}" Text="{Binding UpLimit, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:T 'Upload limit'}"/>
                 </DockPanel>
+                <DataTemplate.Triggers><DataTrigger Binding="{Binding UpLimit}" Value=""><Setter TargetName="Unit" Property="Visibility" Value="Collapsed"/></DataTrigger></DataTemplate.Triggers>
               </DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <DataGridTemplateColumn Header="{l:T 'Priority'}" l:Table.Drop="1" Width="150">
+          <DataGridTemplateColumn Header="{l:T 'Priority'}" l:Table.Drop="4" CanUserSort="False" Width="146">
             <DataGridTemplateColumn.CellTemplate>
-              <DataTemplate><ComboBox Margin="4,0" VerticalAlignment="Center" IsEnabled="{Binding CanLimit}" ItemsSource="{x:Static l:ActivityRow.Priorities}" SelectedItem="{Binding Priority}" AutomationProperties.Name="{l:T 'Priority'}"/></DataTemplate>
+              <DataTemplate><ComboBox Margin="4,0" Height="28" Padding="10,0,0,0" VerticalAlignment="Center" VerticalContentAlignment="Center" IsEnabled="{Binding CanLimit}" ItemsSource="{x:Static l:ActivityRow.Priorities}" SelectedItem="{Binding Priority}" AutomationProperties.Name="{l:T 'Priority'}"/></DataTemplate>
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
-          <DataGridTextColumn Header="{l:T 'Data'}" l:Table.Drop="2" Binding="{Binding Data}" Width="78" ElementStyle="{StaticResource Ltr}"/>
         </DataGrid.Columns>
       </DataGrid>
     </DockPanel>

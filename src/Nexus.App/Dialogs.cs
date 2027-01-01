@@ -83,6 +83,8 @@ public sealed partial class WelcomeVm : DialogVm
     public IReadOnlyList<ThemeName> Themes { get; } = ThemeName.All;
     public ThemeName Theme { get => Themes.First(t => t.Value == _shell.Prefs.Look); set { if (value.Value != _shell.Prefs.Look) _shell.SetLook(Loc.IsArabic, value.Value); } }
 
+    public bool Speed { get => _shell.Prefs.Speed.Taskbar; set { if (value != Speed) { _shell.SetBar(_shell.Prefs.Speed with { Taskbar = value }); OnPropertyChanged(); } } }
+
     partial void OnStepChanged(int value) => Show();
     public void Reload() => _ = LoadAsync(Step);
     [RelayCommand] void Next() { if (Last) Yes(); else Step++; }

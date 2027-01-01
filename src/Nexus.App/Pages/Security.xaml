@@ -61,14 +61,41 @@
   <DataTemplate DataType="{x:Type l:SecurityVm}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="0,0,2,0">
-        <Border Style="{StaticResource Card}">
+        <Border Style="{StaticResource Card}" Padding="24,18">
           <DockPanel>
             <Button DockPanel.Dock="Right" Content="{l:T 'Check again'}" Command="{Binding ScanCommand}" Style="{DynamicResource AccentButtonStyle}" VerticalAlignment="Center"/>
+            <Grid DockPanel.Dock="Left" Width="56" Height="56" Margin="0,0,20,0" VerticalAlignment="Top">
+              <Ellipse Fill="{Binding Good, Converter={StaticResource F}, ConverterParameter=status}" Opacity="0.16"/>
+              <TextBlock Style="{StaticResource TileIcon}" FontSize="26" Text="{Binding Good, Converter={StaticResource F}, ConverterParameter=shield}" Foreground="{Binding Good, Converter={StaticResource F}, ConverterParameter=status}"/>
+            </Grid>
             <StackPanel>
-              <TextBlock Style="{StaticResource Head}" Margin="0,0,0,2" Text="{Binding Summary}"/>
-              <TextBlock Style="{StaticResource Note}" Margin="0" Text="{l:T 'NEXUS only reads these settings and changes none of them. It does not replace an antivirus program.'}"/>
+              <WrapPanel>
+                <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Value}" FontSize="26" Text="{Binding Bad}"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'problems'}"/></StackPanel>
+                <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Value}" FontSize="26" Text="{Binding Tips}"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'tips'}"/></StackPanel>
+                <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Value}" FontSize="26" Text="{Binding Fine}"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'in order'}"/></StackPanel>
+              </WrapPanel>
+              <TextBlock TextWrapping="Wrap" Margin="0,6,12,2" Text="{Binding Summary}"/>
+              <TextBlock Style="{StaticResource Note}" Margin="0,0,12,0" Text="{l:T 'NEXUS only reads these settings and changes none of them. It does not replace an antivirus program.'}"/>
             </StackPanel>
           </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="{Binding Week, Converter={StaticResource F}, ConverterParameter=vis}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'The last 7 days'}"/>
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Blocked connections'}"/><TextBlock Style="{StaticResource Value}" Text="{Binding Week.BlockedText}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Alerts'}"/><TextBlock Style="{StaticResource Value}" Text="{Binding Week.Alerts}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'New devices'}"/><TextBlock Style="{StaticResource Value}" Text="{Binding Week.NewDevices}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Download'}"/><TextBlock Style="{StaticResource Value}" Text="{Binding Week.Down, Converter={StaticResource F}, ConverterParameter=bytes}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Upload'}"/><TextBlock Style="{StaticResource Value}" Text="{Binding Week.Up, Converter={StaticResource F}, ConverterParameter=bytes}"/></StackPanel>
+            </WrapPanel>
+            <StackPanel Visibility="{Binding Week.Top.Count, Converter={StaticResource F}, ConverterParameter=vis, FallbackValue=Collapsed}">
+              <TextBlock Style="{StaticResource Small}" Margin="0,8,0,4" Text="{l:T 'Stopped most often'}"/>
+              <ItemsControl ItemsSource="{Binding Week.Top}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+                <DockPanel Margin="0,4"><l:AppIcon DockPanel.Dock="Left" Margin="0,0,10,0" Path="{Binding Path}" Label="{Binding Name}"/><TextBlock DockPanel.Dock="Right" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding Times}"/><TextBlock Width="180" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" ToolTip="{Binding Path}"/><l:ShareBar VerticalAlignment="Center" Value="{Binding Times, Mode=OneWay}" Maximum="{Binding Most, Mode=OneWay}"/></DockPanel>
+              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            </StackPanel>
+          </StackPanel>
         </Border>
         <Border Style="{StaticResource Card}">
           <StackPanel>
@@ -167,6 +194,9 @@
             <Button DockPanel.Dock="Right" Content="{l:T 'Open DNS Protection'}" Command="{Binding OpenDnsCommand}" Margin="12,0,0,0"/>
             <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="{l:T 'The lists have no effect yet. They work through Private DNS, which is off.'}"/>
           </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Banner}" Margin="0,0,12,12" Visibility="{Binding Bypass, Converter={StaticResource F}, ConverterParameter=vis}">
+          <StackPanel><TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding Bypass}"/><TextBlock Style="{StaticResource Note}" Margin="0,2,0,0" Text="{l:T 'In its settings, look for “secure DNS” and choose the service of Windows. NEXUS only reads this setting.'}"/></StackPanel>
         </Border>
         <Border DockPanel.Dock="Top" Style="{StaticResource Card}">
           <DockPanel>

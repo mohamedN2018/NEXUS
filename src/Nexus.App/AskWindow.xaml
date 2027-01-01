@@ -42,7 +42,7 @@
       <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" Foreground="{DynamicResource NxBad}" Text="{Binding Error}" Visibility="{Binding Error, Converter={StaticResource F}, ConverterParameter=vis}"/>
       <UniformGrid Columns="2" IsEnabled="{Binding Ready}">
         <Button Content="{l:T 'Block'}" Command="{Binding BlockCommand}" HorizontalAlignment="Stretch" Margin="0,0,5,0" Height="36"/>
-        <Button Content="{l:T 'Allow'}" Command="{Binding AllowCommand}" HorizontalAlignment="Stretch" Margin="5,0,0,0" Height="36" Style="{DynamicResource AccentButtonStyle}"/>
+        <Button Content="{l:T 'Allow'}" Command="{Binding AllowCommand}" HorizontalAlignment="Stretch" Margin="5,0,0,0" Height="36" Style="{StaticResource SilverButton}"/>
       </UniformGrid>
       <TextBlock Style="{StaticResource Note}" Margin="0,12,0,0" Text="{l:T 'The program was stopped at its first attempt. After a yes it connects by itself when it tries again.'}"/>
       <TextBlock Style="{StaticResource Note}" Margin="0,4,0,0" Text="{Binding More}" Visibility="{Binding More, Converter={StaticResource F}, ConverterParameter=vis}"/>

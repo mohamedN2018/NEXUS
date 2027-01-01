@@ -3,7 +3,7 @@
 # With a certificate (see build\sign.ps1) all programs of NEXUS are signed. Without one the build says NOT SIGNED.
 # dist\NEXUS-update.json lets installed copies update themselves (see build\sign-update.ps1). Upload it with every release.
 # Needs the .NET 10 SDK and Inno Setup 6, from .tools (see docs/BUILDING.md) or installed on the PC.
-param([string]$Version = '1.0.0', [switch]$SkipTests)
+param([string]$Version = '1.1.0', [switch]$SkipTests)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (Test-Path "$root\.tools\dotnet\dotnet.exe") { $env:DOTNET_ROOT = "$root\.tools\dotnet"; $env:PATH = "$env:DOTNET_ROOT;$env:PATH"; $env:NUGET_PACKAGES = "$root\.tools\nuget" }

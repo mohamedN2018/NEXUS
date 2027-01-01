@@ -77,6 +77,8 @@ public sealed class TunnelManager(IProfileSource profiles, IFirewallEngine firew
     WintunDevice? _tun;
     TunStack? _stack;
     PhysicalPath? _physical;
+    /// <summary>Which of these adapters Windows uses for the internet. Null when none of them has a router.</summary>
+    public static uint? InternetAdapter(IReadOnlyCollection<uint> among) => among.Count == 0 ? null : NetConfig.Best((index, _) => among.Contains(index))?.Index;
     TunnelPlan? _plan;
     CancellationTokenSource? _watch;
     TunnelState _state;

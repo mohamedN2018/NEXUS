@@ -1,6 +1,6 @@
 # The Chrome extension
 
-It blocks ads and lists the requests of Chrome in the NEXUS window. [How to turn it on](USER-GUIDE.md#ad-blocker-and-requests-of-chrome). Code: `browser-extension/`.
+It blocks ads and lists the requests of Chrome in the NEXUS window. The same folder works in Microsoft Edge, from `edge://extensions`: NEXUS registers its helper for both browsers, for your user only. [How to turn it on](USER-GUIDE.md#ad-blocker-and-requests-of-chrome). Code: `browser-extension/`.
 
 ## How it blocks
 

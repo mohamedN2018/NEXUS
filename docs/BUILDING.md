@@ -15,7 +15,7 @@ This checks the parts (`build\security.ps1`), runs the unit tests, publishes the
 | Unit and integration | `dotnet test tests\Nexus.Tests` | Internet for the live DNS tests |
 | Interface | `dotnet build tests\Nexus.UiTests`, then `bash build/ui-test.sh`. Pictures with `--shots <folder>` | Git Bash, about two minutes |
 | Parts and secrets | `powershell -File build\security.ps1` | Internet, for nuget.org |
-| System | `powershell -File build\system-tests.ps1` | Administrator rights (one UAC prompt) |
+| System | `powershell -File build\system-tests.ps1 -LineMbit 25` with the real download speed of the line | Administrator rights (one UAC prompt) |
 | Installer | `powershell -File build\installer-test.ps1` | Administrator rights, and NEXUS not installed |
 
 The system tests use the real Windows filtering platform, DNS settings and tunnel drivers. They interrupt this PC's network for a few seconds at a time, take about ten minutes, and compare the network configuration before and after every test. Run only some of them with `-Filter "split,firewall"`. Before a release, run them against the finished package with `-Service .artifacts\publish\Nexus.Service.exe`. Results are in `.artifacts\system\report.txt`. A line saying that a probe was cut off is normal with Avast: its firewall ends the first connection of an unknown program to each new port, and the test tries again.

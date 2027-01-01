@@ -38,9 +38,9 @@
           </StackPanel>
         </l:TilePanel>
       </Border>
-      <DataGrid l:Table.Empty="{l:T 'No connection matches. Clear the search or wait a moment.'}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
+      <DataGrid Style="{StaticResource MainTable}" l:Table.Empty="{l:T 'No connection matches. Clear the search or wait a moment.'}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
         <DataGrid.Columns>
-          <DataGridTextColumn Header="{l:T 'Application'}" Binding="{Binding Data.ProcessName}" SortMemberPath="Data.ProcessName" Width="115" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTemplateColumn Header="{l:T 'Application'}" SortMemberPath="Data.ProcessName" Width="150"><DataGridTemplateColumn.CellTemplate><DataTemplate><DockPanel Margin="8,0"><l:AppIcon DockPanel.Dock="Left" Margin="0,0,10,0" Path="{Binding Data.ExecutablePath}" Label="{Binding Data.ProcessName}"/><TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Data.ProcessName}" ToolTip="{Binding Data.ExecutablePath}"/></DockPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
           <DataGridTextColumn Header="{l:T 'Domain'}" Binding="{Binding Data.Domain, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Domain" Width="*" MinWidth="100" ElementStyle="{StaticResource Ltr}"/>
           <DataGridTextColumn Header="{l:T 'Remote address'}" l:Table.Drop="1" Binding="{Binding Data.RemoteAddress}" SortMemberPath="Data.RemoteAddress" Width="122" ElementStyle="{StaticResource Ltr}"/>
           <DataGridTextColumn Header="{l:T 'Country'}" l:Table.Drop="2" Binding="{Binding Data.RemoteAddress, Converter={StaticResource F}, ConverterParameter=country}" CanUserSort="False" Width="100" ElementStyle="{StaticResource Cell}"/>

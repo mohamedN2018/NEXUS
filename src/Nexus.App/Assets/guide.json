@@ -23,9 +23,21 @@
   ]
  },
  "pages": {
+  "About": [
+   ["What NEXUS does, who benefits from it, and what comes next.", "ما يفعله NEXUS، ومن يستفيد منه، وما القادم."],
+   ["It explains the program in a few words, for you and for anybody you show it to.", "تشرح البرنامج في كلمات قليلة، لك ولمن تعرضه عليه."],
+   ["Each card leads to the page that does what the card says. {Copy this explanation} puts everything into the clipboard as plain text, to send it to somebody.", "تقودك كل بطاقة إلى الصفحة التي تفعل ما تقوله. ويضع زر {Copy this explanation} كل الشرح في الحافظة كنص عادي لترسله إلى أي شخص."],
+   ["Nothing. This page only explains.", "لا شيء. هذه الصفحة للشرح فقط."],
+   ["Nothing.", "لا شيء."],
+   ["What is listed under {What comes next} does not exist yet. The order can change, and there are no dates.", "ما تراه تحت {What comes next} غير موجود بعد. وقد يتغير الترتيب، ولا توجد مواعيد."],
+   ["Click the logo at the top of the menu.", "اضغط الشعار أعلى القائمة."],
+   ["Open another page.", "افتح صفحة أخرى."],
+   ["Click the link of a card: its page opens.", "اضغط رابطًا في أي بطاقة: تُفتح صفحتها."],
+   ["The button says that the clipboard is in use: close the program that uses it, or try again.", "إذا قال الزر إن الحافظة مستخدمة فأغلق البرنامج الذي يستخدمها أو حاول مرة أخرى."]
+  ],
   "Dashboard": [
    ["The state of your connection, your protection and your security at a glance.", "حالة اتصالك وحمايتك وأمان جهازك في نظرة واحدة."],
-   ["One sentence says how things are and what to do next. Four switches are below it, then live figures, the traffic of the last minutes, the busiest programs and recent events.", "جملة واحدة توضح الحال والخطوة التالية. وتحتها أربعة مفاتيح، ثم أرقام مباشرة، وحركة الدقائق الأخيرة، وأكثر البرامج استهلاكًا، وآخر الأحداث."],
+   ["One sentence says how things are and what to do next. The speed now and the traffic of the last minutes are below it, then four switches, the busiest programs, the devices of your network, recent events and more figures.", "جملة واحدة توضح الحال والخطوة التالية. وتحتها السرعة الآن وحركة الدقائق الأخيرة، ثم أربعة مفاتيح، وأكثر البرامج استهلاكًا، وأجهزة شبكتك، وآخر الأحداث، وأرقام أخرى."],
    ["The part of NEXUS with administrator rights reads Windows’ own counters about once a second and sends them to this window. A dash means that the figure is not known. NEXUS never fills it with a guess.", "الجزء الذي يملك صلاحيات المسؤول يقرأ عدّادات Windows نفسها كل ثانية تقريبًا ويرسلها إلى هذه النافذة. الشرطة تعني أن الرقم غير معروف، ولا يضع NEXUS تخمينًا مكانه أبدًا."],
    ["The four switches change what programs may do. Everything else on this page only shows.", "المفاتيح الأربعة تغيّر ما يُسمح للبرامج به. وكل ما عداها في هذه الصفحة للعرض فقط."],
    ["Administrator rights at the start of NEXUS. Some figures appear only after a feature is on, for example the DNS latency.", "صلاحيات المسؤول عند تشغيل NEXUS. وبعض الأرقام لا يظهر إلا بعد تفعيل ميزته، مثل زمن استجابة DNS."],
@@ -49,7 +61,7 @@
   ],
   "Apps": [
    ["All programs that use the network, with what they use and whether they may.", "كل البرامج التي تستخدم الشبكة، وكم تستهلك، وهل يُسمح لها بذلك."],
-   ["It adds up the connections of each program and shows its speed and its data since NEXUS started. You can allow, block or pause a program, or give it a speed limit.", "تجمع اتصالات كل برنامج وتعرض سرعته وبياناته منذ تشغيل NEXUS. يمكنك السماح لبرنامج أو حظره أو إيقافه مؤقتًا أو تحديد سرعته."],
+   ["It adds up the connections of each program and shows its speed and its data since NEXUS started. You can allow, block or pause a program, or give it a speed limit. Choose a program to see its speed, its destinations and its rules.", "تجمع اتصالات كل برنامج وتعرض سرعته وبياناته منذ تشغيل NEXUS. يمكنك السماح لبرنامج أو حظره أو إيقافه مؤقتًا أو تحديد سرعته. واختر برنامجًا لترى سرعته ووجهاته وقواعده."],
    ["Blocking uses the filter engine that is built into Windows. It works for one program file, in both directions.", "يستخدم الحظر محرك التصفية المدمج في Windows، ويعمل على ملف برنامج واحد في الاتجاهين."],
    ["Only the selected program. Rules of the Windows Firewall are not changed.", "البرنامج المحدد فقط. ولا تتغير قواعد جدار حماية Windows."],
    ["A program with a known file. Parts of Windows itself have none and cannot be blocked here. A speed limit also needs {Traffic Management}.", "برنامج ملفه معروف. بعض أجزاء Windows لا ملف لها ولا يمكن حظرها هنا. وحد السرعة يحتاج أيضًا إلى {Traffic Management}."],
@@ -71,6 +83,7 @@
    ["Press {Check now}. The status and the response time appear.", "اضغط {Check now}. تظهر الحالة وزمن الاستجابة."],
    ["A site is shown as failed: select it to see the reason, then press {Fix Connection}.", "موقع يظهر أنه معطل؟ حدده لترى السبب، ثم اضغط {Fix Connection}."]
   ],
+  "NetTools": [["Ping, route, name lookup, port test and a subnet calculator in one place.", "الـ Ping وتتبع الطريق والبحث عن العناوين واختبار المنافذ وحاسبة الشبكات في مكان واحد."], ["It measures how fast an address answers, shows the routers on the way to it, finds the addresses of a name, and tests whether a port is open. It also lists the networks of this PC.", "تقيس سرعة رد أي عنوان، وتعرض الراوترات في الطريق إليه، وتجد عناوين أي اسم، وتختبر هل المنفذ مفتوح. وتعرض أيضًا شبكات هذا الجهاز."], ["{Ping} sends one small question each second. {Trace the route} sends questions that may pass only a limited number of routers, so that each router answers once. Country and owner come from a table inside NEXUS.", "يرسل {Ping} سؤالًا صغيرًا كل ثانية. ويرسل {Trace the route} أسئلة لا تعبر إلا عددًا محدودًا من الراوترات، فيرد كل راوتر مرة. والدولة والمالك من جدول داخل NEXUS."], ["Nothing on this PC is changed. Only the address that you typed is contacted, and only after you press a button.", "لا يتغير أي شيء في هذا الجهاز. ولا يُتصل إلا بالعنوان الذي كتبته، وبعد أن تضغط زرًا فقط."], ["A name or an address. An address of your own network works without internet.", "اسم أو عنوان. وعناوين شبكتك تعمل بدون إنترنت."], ["Many servers and routers do not answer pings although they work. Test only devices that are yours or that you may test.", "كثير من الخوادم والراوترات لا ترد على Ping مع أنها تعمل. ولا تختبر إلا أجهزة تملكها أو مسموح لك باختبارها."], ["Type a name or an address and press the test that you need.", "اكتب اسمًا أو عنوانًا واضغط الاختبار الذي تريده."], ["Press {Stop}, or open another page. Both end the test at once.", "اضغط {Stop} أو افتح صفحة أخرى. كلاهما ينهي الاختبار فورًا."], ["Press the router under {Networks of this PC}, then {Ping}. A router in the house usually answers in a few milliseconds.", "اضغط الراوتر تحت {Networks of this PC} ثم {Ping}. الراوتر في البيت يرد عادةً خلال بضعة أجزاء من الألف من الثانية."], ["If the router answers but nothing outside does, the fault is between your router and your provider. If one website alone fails, use {Smart Connectivity}.", "إذا كان الراوتر يرد ولا يرد أي شيء بالخارج، فالعطل بين الراوتر وشركة الإنترنت. وإذا كان موقع واحد فقط لا يعمل فاستخدم {Smart Connectivity}."]],
   "Smart": [
    ["Finds out why one website does not open, and tries to fix it.", "تعرف لماذا لا يفتح موقع معين، وتحاول إصلاحه."],
    ["It tests the steps of a connection one by one, names the cause, tries the smallest useful change, and tests again.", "تختبر خطوات الاتصال واحدة بعد أخرى، وتذكر السبب، وتجرب أصغر تغيير مفيد، ثم تختبر من جديد."],
@@ -157,7 +170,7 @@
   ],
   "Usage": [
    ["How much internet data this PC and each program used.", "كم استهلك هذا الجهاز وكل برنامج من الإنترنت."],
-   ["It shows days, weeks and months, and warns you or steps in when an allowance is used up.", "تعرض الأيام والأسابيع والشهور، وتنبهك أو تتدخل عند بلوغ الحد الذي حددته."],
+   ["It shows days, weeks and months, and warns you or steps in when an allowance is used up. {Calendar} shows every day of a month and every month of a year. {Import from TrafficMonitor…} adds the days from before NEXUS.", "تعرض الأيام والأسابيع والشهور، وتنبهك أو تتدخل عند بلوغ الحد الذي حددته. و{Calendar} يعرض كل يوم في الشهر وكل شهر في السنة. و{Import from TrafficMonitor…} يضيف الأيام التي سبقت NEXUS."],
    ["Windows counts the bytes of every program. NEXUS adds them up per hour and leaves out the local network.", "يعدّ Windows بايتات كل برنامج، ويجمعها NEXUS لكل ساعة ويستبعد الشبكة المحلية."],
    ["Looking changes nothing. An allowance can slow down or block a program or the whole PC when it is used up.", "المشاهدة لا تغيّر شيئًا. وعند بلوغ الحد يمكن أن يُبطَّأ برنامج أو الجهاز كله أو يُحظر."],
    ["{Slow down} needs {Traffic Management}.", "{Slow down} يحتاج إلى {Traffic Management}."],
@@ -241,7 +254,7 @@
   ],
   "Security": [
    ["Checks of this PC and alerts about unusual programs.", "فحوص لهذا الجهاز وتنبيهات عن البرامج غير المعتادة."],
-   ["It lists problems first, then tips. Each entry says what was found and leads to the page that can change it.", "تعرض المشاكل أولًا ثم النصائح. ويذكر كل بند ما وُجد، ويقود إلى الصفحة التي تغيّره."],
+   ["It lists problems first, then tips. Each entry says what was found and leads to the page that can change it. {The last 7 days} sums up what was blocked and what was new.", "تعرض المشاكل أولًا ثم النصائح. ويذكر كل بند ما وُجد، ويقود إلى الصفحة التي تغيّره. ويلخص {The last 7 days} ما حُظر وما ظهر جديدًا."],
    ["NEXUS reads settings of Windows and looks at the programs that go online: their place, their signature and whom they contact.", "يقرأ NEXUS إعدادات Windows، وينظر في البرامج التي تتصل: مكانها وتوقيعها ومن تتواصل معه."],
    ["Nothing. A program is blocked only if you press the button.", "لا شيء. ولا يُحظر برنامج إلا إذا ضغطت الزر."],
    ["Administrator rights at the start of NEXUS.", "صلاحيات المسؤول عند تشغيل NEXUS."],
@@ -314,13 +327,13 @@
   "Activity": [
    ["Every program and connection with its speed now, and its limits beside it.", "كل برنامج واتصال مع سرعته الآن، وحدوده بجانبه."],
    ["You see what uses the line at this moment, and limit it in the same row: tick, type a speed, press Enter.", "ترى ما يستخدم الخط في هذه اللحظة، وتحدده في الصف نفسه: ضع العلامة، اكتب السرعة، واضغط Enter."],
-   ["The plus sign shows the connections of a program. A number in the row of a program limits the whole program; a number in the row of a connection limits this site for this program.", "علامة الزائد تعرض اتصالات البرنامج. الرقم في صف البرنامج يحدد البرنامج كله، والرقم في صف الاتصال يحدد هذا الموقع لهذا البرنامج."],
+   ["The first row is the whole PC. The arrow shows the connections of a program, and a click on a heading sorts. The signs under {Rules} have fixed places: download limit, upload limit, priority, full speed, allowance, blocked. Choose a row to see its properties and change its rules. A number in the row of a program limits the whole program; a number in the row of a connection limits this site for this program.", "الصف الأول هو الجهاز كله. السهم يعرض اتصالات البرنامج، والضغط على عنوان العمود يرتّب الجدول. ولكل علامة تحت {Rules} مكان ثابت: حد التنزيل، حد الرفع، الأولوية، السرعة الكاملة، الباقة، الحظر. اختر صفًا لترى خصائصه وتغيّر قواعده. الرقم في صف البرنامج يحدد البرنامج كله، والرقم في صف الاتصال يحدد هذا الموقع لهذا البرنامج."],
    ["Only the programs and sites that you give a number or a priority.", "فقط البرامج والمواقع التي تعطيها رقمًا أو أولوية."],
    ["Watching needs nothing. Limits need the limiter: {Turn the limiter on}.", "المشاهدة لا تحتاج شيئًا. والحدود تحتاج محدد السرعة: {Turn the limiter on}."],
    ["Limits concern internet traffic over IPv4, not your local network. Turning the limiter on or off cuts open connections once. If NetLimiter or another limiter runs at the same time, both slow the traffic down, so use only one.", "الحدود تخص الإنترنت عبر IPv4، لا شبكتك المحلية. تشغيل المحدد أو إيقافه يقطع الاتصالات المفتوحة مرة واحدة. وإذا عمل NetLimiter أو محدد آخر في الوقت نفسه فسيبطئ الاثنان البيانات، فاستخدم واحدًا فقط."],
    ["Type a speed under {Download limit} or {Upload limit}, then press {Turn the limiter on}.", "اكتب سرعة تحت {Download limit} أو {Upload limit}، ثم اضغط {Turn the limiter on}."],
    ["Remove the tick: the number stays for the next time. Or press {Turn the limiter off} for all limits.", "أزل العلامة: يبقى الرقم للمرة القادمة. أو اضغط {Turn the limiter off} لكل الحدود."],
-   ["The speed in the row stays at or below your number, and the orange sign shows that packets wait.", "تبقى السرعة في الصف عند رقمك أو أقل، وتوضح العلامة البرتقالية أن الحزم تنتظر."],
+   ["The speed in the row stays at or below your number, and its sign turns orange while packets wait. A grey sign means that the rule is written down but does not work now.", "تبقى السرعة في الصف عند رقمك أو أقل، وتصبح علامته برتقالية بينما تنتظر الحزم. والعلامة الرمادية تعني أن القاعدة محفوظة لكنها لا تعمل الآن."],
    ["A limit has no effect: check that the limiter is on and that the connection is not in your local network. {More rules…} opens the full form.", "الحد بلا أثر؟ تأكد أن المحدد يعمل وأن الاتصال ليس في شبكتك المحلية. و{More rules…} يفتح النموذج الكامل."]
   ],
   "Situation": [
@@ -722,6 +735,76 @@
    ["The menu shows only symbols and leaves more room for the page. Ctrl+B does the same.", "تعرض القائمة الرموز فقط وتترك مساحة أكبر للصفحة. وCtrl+B يفعل الشيء نفسه."],
    ["", ""]
   ],
+  "bartaskbar": [
+   ["Speed on the taskbar", "السرعة على شريط المهام"],
+   ["Two lines beside the clock show upload and download all the time, also while the window of NEXUS is closed. Move the mouse over them for more, double-click for the live speed, right-click for the menu.", "سطران بجانب الساعة يعرضان الرفع والتنزيل طوال الوقت، حتى ونافذة NEXUS مغلقة. مرّر الفأرة فوقهما للمزيد، وانقر نقرًا مزدوجًا للسرعة المباشرة، وانقر بالزر الأيمن للقائمة."],
+   ["Nothing changes for your connection. A dash means that the speed is not known, for example while the service does not run.", "لا يتغير شيء في اتصالك. والشرطة تعني أن السرعة غير معروفة، مثلًا عندما لا تعمل الخدمة."]
+  ],
+  "barwindow": [
+   ["Speed in a small window", "السرعة في نافذة صغيرة"],
+   ["The same figures in a small window that stays in front. Drag it where you want it.", "الأرقام نفسها في نافذة صغيرة تبقى في الأمام. اسحبها إلى المكان الذي تريده."],
+   ["", ""]
+  ],
+  "barunit": [
+   ["Unit of this speed", "وحدة هذه السرعة"],
+   ["Providers sell lines in Mbit/s. Downloads in a browser are usually shown in MB/s, which is about eight times smaller. A large speed moves to the next unit by itself, for example from KB/s to MB/s.", "تبيع شركات الإنترنت الخطوط بوحدة Mbit/s. أما المتصفح فيعرض التنزيل عادةً بوحدة MB/s، وهي أصغر بنحو ثماني مرات. والسرعة الكبيرة تنتقل وحدها إلى الوحدة التالية، مثلًا من KB/s إلى MB/s."],
+   ["", ""]
+  ],
+  "baradapter": [
+   ["Network adapter of this speed", "محوّل الشبكة لهذه السرعة"],
+   ["Automatic follows the adapter that Windows uses for the internet, also when you change from cable to Wi-Fi. A chosen adapter shows a dash while it is not connected.", "الاختيار التلقائي يتبع المحوّل الذي يستخدمه Windows للإنترنت، حتى عند الانتقال من الكابل إلى Wi-Fi. والمحوّل الذي تختاره بنفسك يعرض شرطة وهو غير متصل."],
+   ["Traffic inside your own network counts too, because it passes the same adapter.", "تُحسب الحركة داخل شبكتك أيضًا، لأنها تمر بالمحوّل نفسه."]
+  ],
+  "barsize": [
+   ["Text size of this speed", "حجم خط هذه السرعة"],
+   ["On a low taskbar the text becomes smaller by itself, so that both lines fit.", "في شريط المهام المنخفض يصغر الخط وحده ليتسع للسطرين."],
+   ["", ""]
+  ],
+  "barcolour": [
+   ["Colour of this speed", "لون هذه السرعة"],
+   ["Automatic is white on a dark taskbar and black on a light one.", "التلقائي أبيض على الشريط الداكن وأسود على الفاتح."],
+   ["", ""]
+  ],
+  "barorder": [
+   ["First line", "السطر الأول"],
+   ["Which direction stands above.", "أي اتجاه يظهر في الأعلى."],
+   ["", ""]
+  ],
+  "bargraph": [
+   ["Small chart", "رسم صغير"],
+   ["Shows the last minute, upload and download together, beside the figures.", "يعرض الدقيقة الأخيرة، الرفع والتنزيل معًا، بجانب الأرقام."],
+   ["", ""]
+  ],
+  "barside": [
+   ["Place on the taskbar", "المكان على شريط المهام"],
+   ["Beside the clock, or on the other side of the program buttons. Without room there, the speed stays beside the clock.", "بجانب الساعة، أو في الجهة الأخرى من أزرار البرامج. وإذا لم يكن هناك مكان تبقى السرعة بجانب الساعة."],
+   ["", ""]
+  ],
+  "baroffset": [
+   ["Move it by", "تحريكها بمقدار"],
+   ["Moves the speed on the taskbar: to the right with a number, to the left with a minus before it.", "يحرّك السرعة على شريط المهام: إلى اليمين برقم، وإلى اليسار بعلامة ناقص قبله."],
+   ["", ""]
+  ],
+  "barlock": [
+   ["Small window stays in its place", "تبقى النافذة الصغيرة في مكانها"],
+   ["The mouse can no longer move it by mistake.", "لا تستطيع الفأرة بعدها تحريكها بالخطأ."],
+   ["", ""]
+  ],
+  "baropacity": [
+   ["Strength of the small window", "وضوح النافذة الصغيرة"],
+   ["A lower value lets what is behind it shine through.", "القيمة الأقل تجعل ما خلفها يظهر من خلالها."],
+   ["", ""]
+  ],
+  "barclick": [
+   ["Clicks go through the small window", "النقر يمر عبر النافذة الصغيرة"],
+   ["The mouse reaches the program behind it. To move the window or to open its menu, turn this off here.", "تصل الفأرة إلى البرنامج الذي خلفها. ولتحريك النافذة أو فتح قائمتها أوقف هذا الخيار هنا."],
+   ["", ""]
+  ],
+  "barfull": [
+   ["Hide the small window in full screen", "إخفاء النافذة الصغيرة في ملء الشاشة"],
+   ["It goes away while a game, a film or a presentation fills the screen. The speed on the taskbar is covered then anyway.", "تختفي أثناء ملء الشاشة بلعبة أو فيلم أو عرض. والسرعة على شريط المهام تكون مغطاة عندها على أي حال."],
+   ["", ""]
+  ],
   "startup": [
    ["Start with Windows", "البدء مع Windows"],
    ["The window starts next to the clock when you sign in, so that alerts arrive. The service starts with Windows in any case.", "تبدأ النافذة بجانب الساعة عند تسجيل الدخول لتصلك التنبيهات. والخدمة تبدأ مع Windows في كل الأحوال."],
@@ -928,13 +1011,97 @@
    ["You see what is in it first.", "ترى محتواه أولًا."]
   ]
  },
+ "about": {
+  "intro": [
+   ["NEXUS shows what the programs on your PC do on the internet, and lets you decide about it.", "يوضح لك NEXUS ما تفعله برامج جهازك على الإنترنت، ويترك لك القرار."],
+   ["Windows lets almost every program go online without asking, and does not say clearly where your data goes or which program slows you down. NEXUS does, in one window, for free and without an account.", "يسمح Windows لمعظم البرامج بالاتصال دون سؤال، ولا يوضح لك أين تذهب بياناتك ولا أي برنامج يبطئ اتصالك. يوضح لك NEXUS ذلك في نافذة واحدة، مجانًا ودون حساب."]
+  ],
+  "does-see": [
+   ["See", "اعرف"],
+   ["Which program is online, with whom it talks, in which country, and how much data it uses.", "أي برنامج متصل، وبمن يتصل، وفي أي دولة، وكم يستهلك من البيانات."]
+  ],
+  "does-decide": [
+   ["Decide", "قرّر"],
+   ["Ask before a program goes online, block it, or lock the whole internet with one switch.", "أن تُسأل قبل اتصال أي برنامج، أو تحظره، أو تقفل الإنترنت كله بمفتاح واحد."]
+  ],
+  "does-protect": [
+   ["Protect", "احمِ جهازك"],
+   ["Encrypted DNS, fewer ads and trackers, blocked dangerous networks, and alerts with a reason.", "‏DNS مشفّر، وإعلانات ومتتبعات أقل، وحظر الشبكات الخطرة، وتنبيهات مع سببها."]
+  ],
+  "does-speed": [
+   ["Control the speed", "تحكّم في السرعة"],
+   ["The speed of every program now, with a limit beside it, and a monthly allowance if you want one.", "سرعة كل برنامج الآن وبجانبها حد السرعة، وباقة شهرية إن أردت."]
+  ],
+  "who-home": [
+   ["At home", "في البيت"],
+   ["“The internet is slow and I do not know why.”", "«الإنترنت بطيء ولا أعرف السبب»."],
+   ["You see at once which program takes the line, and limit it or pause it. Fewer ads, and a switch that locks the internet of this PC.", "ترى فورًا أي برنامج يسحب السرعة، فتحددها أو توقفه مؤقتًا. مع إعلانات أقل، ومفتاح يقفل إنترنت هذا الجهاز."]
+  ],
+  "who-data": [
+   ["With a limited package", "صاحب باقة محدودة"],
+   ["“The package ends before the month does.”", "«الباقة تنتهي قبل الشهر»."],
+   ["Usage by day and program, an estimate for the end of the month, and an allowance that warns, slows down or stops.", "استهلاك كل يوم وكل برنامج، وتوقع لآخر الشهر، وباقة تنبهك أو تبطئ أو توقف عند الحد."]
+  ],
+  "who-game": [
+   ["Gamers", "اللاعبون"],
+   ["“The ping jumps while something downloads.”", "«يرتفع الـ Ping عندما يُحمَّل شيء»."],
+   ["While a game runs, NEXUS holds the other programs back and shows the delay to the game server. It does not promise a lower ping than your line allows.", "أثناء اللعب يهدّئ NEXUS البرامج الأخرى ويعرض التأخير حتى خادم اللعبة. ولا يعد بـ Ping أقل مما يسمح به خطك."]
+  ],
+  "who-work": [
+   ["Working from home", "من يعمل من البيت"],
+   ["“My video call breaks up while files upload.”", "«مكالمة الفيديو تتقطع أثناء رفع الملفات»."],
+   ["Priority for the call, limits for cloud copies, and modes for home, work and public places that start by themselves.", "أولوية للمكالمة، وحدود لبرامج النسخ السحابي، وأوضاع للبيت والعمل والأماكن العامة تبدأ وحدها."]
+  ],
+  "who-privacy": [
+   ["People who care about privacy", "من تهمه خصوصيته"],
+   ["“Who gets my data?”", "«من يحصل على بياناتي؟»"],
+   ["Every company and country your programs talk to, blocked trackers, encrypted DNS, and your own tunnel. Nothing about you is sent to the makers of NEXUS.", "كل شركة ودولة تتصل بها برامجك، وحظر المتتبعات، وDNS مشفّر، ونفقك الخاص. ولا يُرسل أي شيء عنك إلى مطوّري NEXUS."]
+  ],
+  "who-shop": [
+   ["Shops and small offices", "المحلات والمكاتب الصغيرة"],
+   ["“The cash desk must stay online, and only for work.”", "«جهاز الكاشير يجب أن يبقى متصلًا، وللعمل فقط»."],
+   ["On that PC only the programs you choose go online, updates do not slow it down, and you learn about new devices in the network. NEXUS must be on each PC.", "لا يتصل على ذلك الجهاز إلا ما تختاره من برامج، ولا تبطئه التحديثات، وتعرف بالأجهزة الجديدة في الشبكة. ويجب تثبيت NEXUS على كل جهاز."]
+  ],
+  "who-it": [
+   ["Support and developers", "الدعم الفني والمطوّرون"],
+   ["“Is it the program, the router or the line?”", "«المشكلة من البرنامج أم الراوتر أم الخط؟»"],
+   ["Ping, route, ports and names in one page, every live connection with its program, and a diagnosis for sites that do not open.", "‏Ping وتتبع الطريق والمنافذ والأسماء في صفحة واحدة، وكل اتصال مباشر مع برنامجه، وتشخيص للمواقع التي لا تفتح."]
+  ],
+  "not": [
+   ["It controls the PC it is installed on, not the phones and other PCs at home.", "يتحكم في الجهاز المثبّت عليه، لا في الهواتف والأجهزة الأخرى في البيت."],
+   ["It is not an antivirus program and not a VPN service.", "ليس برنامج مكافحة فيروسات، وليس خدمة VPN."],
+   ["It does not catch every ad, and it never reads what is inside an encrypted connection.", "لا يحجب كل الإعلانات، ولا يقرأ أبدًا محتوى اتصال مشفّر."],
+   ["It needs Windows 11.", "يحتاج إلى Windows 11."]
+  ],
+  "next-network": [
+   ["Your whole network", "شبكتك كلها"],
+   ["Own names and types for devices, a map, and the settings of network adapters with a way back.", "أسماء وأنواع تكتبها للأجهزة، وخريطة، وإعدادات كروت الشبكة مع طريق للرجوع."]
+  ],
+  "next-router": [
+   ["Control through the router", "التحكم عن طريق الراوتر"],
+   ["Blocking and limits for other devices, on routers that offer this.", "حظر الأجهزة الأخرى وتحديد سرعتها، على الراوترات التي تتيح ذلك."]
+  ],
+  "next-gateway": [
+   ["This PC as the gateway", "هذا الجهاز كبوابة للشبكة"],
+   ["Phones and other devices go online through this PC, each with its own speed, allowance and hours.", "تتصل الهواتف والأجهزة الأخرى عبر هذا الجهاز، ولكل منها سرعته وباقته ومواعيده."]
+  ],
+  "next-many": [
+   ["Several PCs from one screen", "عدة أجهزة من شاشة واحدة"],
+   ["For offices: state, rules and reports of all PCs, without a cloud.", "للمكاتب: حالة كل الأجهزة وقواعدها وتقاريرها، دون سحابة."]
+  ],
+  "next-base": [
+   ["Under the surface", "تحسينات داخلية"],
+   ["IPv6 in the speed limiter, and signed program files so that Windows does not warn at the installation.", "دعم IPv6 في محدد السرعة، وتوقيع ملفات البرنامج حتى لا يحذّر Windows عند التثبيت."]
+  ]
+ },
  "welcome": {
   "0": [
    ["Welcome to NEXUS", "مرحبًا بك في NEXUS"],
    ["NEXUS shows what your programs do on the internet, and lets you decide about it. Three short steps. Nothing that changes your connection is turned on by itself.", "يوضح NEXUS ما تفعله برامجك على الإنترنت، ويترك لك القرار. ثلاث خطوات قصيرة. ولا يتفعّل وحده أي شيء يغيّر اتصالك."],
    ["See: who your programs talk to, and how much data they use.", "شاهد: بمن تتصل برامجك، وكم تستهلك."],
    ["Decide: ask before a program goes online, limit its speed, or lock the internet.", "قرّر: السؤال قبل اتصال أي برنامج، أو تحديد سرعته، أو قفل الإنترنت."],
-   ["Protect: encrypted DNS, and lists against ads, trackers and dangerous networks.", "احمِ نفسك: DNS مشفّر، وقوائم ضد الإعلانات والمتتبعات والشبكات الخطرة."]
+   ["Protect: encrypted DNS, and lists against ads, trackers and dangerous networks.", "احمِ نفسك: DNS مشفّر، وقوائم ضد الإعلانات والمتتبعات والشبكات الخطرة."],
+   ["Who benefits from it and what comes next is under {About NEXUS}: click the logo.", "من يستفيد منه وما القادم تجده في {About NEXUS}: اضغط الشعار."]
   ],
   "1": [
    ["This PC", "هذا الجهاز"],

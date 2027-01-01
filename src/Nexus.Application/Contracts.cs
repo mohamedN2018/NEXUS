@@ -303,7 +303,18 @@ public sealed record DashboardSnapshot
     /// <summary>A newer NEXUS that can be downloaded. Null: none, or not asked.</summary>
     public string? NewVersion { get; init; }
     public UpdateProgress? Update { get; init; }
+    /// <summary>Speed of each network adapter that is in use. Empty from a service that does not know it yet.</summary>
+    public IReadOnlyList<AdapterSpeed> Adapters { get; init; } = [];
+    /// <summary>Internet traffic of this PC since midnight. Null: not counted.</summary>
+    public long? TodayDown { get; init; }
+    public long? TodayUp { get; init; }
+    /// <summary>The program with the most traffic at the moment.</summary>
+    public TopProgram? TopProgram { get; init; }
 }
+
+/// <summary>Main: Windows uses this adapter for the internet.</summary>
+public sealed record AdapterSpeed(string Name, double DownBps, double UpBps, bool Main = false);
+public sealed record TopProgram(string Name, double DownBps, double UpBps);
 
 /// <summary>Ready: works when used. Active: doing something now. NeedsSetup: waits for the user. Attention: works, but the user should look.</summary>
 public enum FeatureState { Ready, Active, Off, NeedsSetup, Attention, Error }

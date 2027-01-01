@@ -41,7 +41,7 @@ public static class Ui
     }
     public static string Rate(double? bitsPerSecond) => bitsPerSecond is { } b ? Loc.Ltr(Bytes(b / 8).Trim(Loc.LeftToRight) + "/s") : "—";
     /// <summary>Line and limit speeds are sold and set in megabits, so they are shown that way.</summary>
-    public static string Mbit(double bps) => Loc.Ltr((bps / 1e6).ToString(bps < 1e7 ? "0.##" : bps < 1e8 ? "0.#" : "0", CultureInfo.InvariantCulture) + " Mbit/s");
+    public static string Mbit(double bps) => bps >= 1e9 ? Loc.Ltr((bps / 1e9).ToString("0.##", CultureInfo.InvariantCulture) + " Gbit/s") : Loc.Ltr((bps / 1e6).ToString(bps < 1e7 ? "0.##" : bps < 1e8 ? "0.#" : "0", CultureInfo.InvariantCulture) + " Mbit/s");
     public static string Ms(double? ms) => ms is { } v ? Loc.Ltr(v.ToString("0", CultureInfo.InvariantCulture) + " ms") : "—";
     public static Brush Brush(string key) => (Brush)System.Windows.Application.Current.Resources[key];
 
@@ -96,6 +96,9 @@ public sealed class FormatConverter : IValueConverter
             "invis" => v is null or false or "" or 0 ? Visibility.Visible : Visibility.Collapsed,
             "not" => v is not true,
             "has" => v is not null,
+            "device" => v is LanDevice d1 ? d1.IsGateway ? "\uE704" : d1.IsThisPc ? "\uE977" : "\uE703" : "",
+            "devicename" => v is LanDevice d2 ? d2.IsThisPc ? Loc.T("This PC") : d2.IsGateway ? Loc.T("Router") : d2.HostName is { Length: > 0 } host ? Loc.Data(host) : d2.Manufacturer is { Length: > 0 } maker ? Loc.Data(maker) : Loc.T("Unknown device") : "—",
+            "event" => v switch { NotificationKind.NewApplication => "\uE71D", NotificationKind.WebsiteDown or NotificationKind.WebsiteRecovered => "\uE774", NotificationKind.TunnelDown or NotificationKind.TunnelUp => "\uE705", NotificationKind.QuotaWarning or NotificationKind.QuotaReached => "\uE9F9", NotificationKind.SecurityAlert => "\uE7BA", NotificationKind.Automation => "\uE945", NotificationKind.Error => "\uEA39", _ => "\uE946" },
             // A shield with a check, with an exclamation mark, or empty.
             "shield" => v switch { true => "\uEA18", false => "\uE7BA", _ => "\uE7B3" },
             "country" => Place(v as GeoInfo ?? GeoIp.Default.Find(v as string)),

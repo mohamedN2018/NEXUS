@@ -5,6 +5,11 @@ using Nexus.Domain;
 
 namespace Nexus.Engine.Monitoring;
 
+public readonly record struct AdapterRate(uint Index, string Name, double DownBps, double UpBps)
+{
+    public static AdapterRate Of(in InterfaceCounters i, ulong down, ulong up, double seconds) => seconds > 0.05 ? new(i.Index, i.Alias, down * 8 / seconds, up * 8 / seconds) : new(i.Index, i.Alias, 0, 0);
+}
+
 /// <summary>
 /// Joins the Windows socket tables (who is connected) with ETW byte counts (how much was transferred).
 /// Driven by <see cref="Tick"/>, so tests can run it without timers.
@@ -52,12 +57,15 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
     int? _relayPid;
     HashSet<(UInt128, ushort)> _carriers = [];
     Dictionary<uint, (ulong In, ulong Out)> _interfaces = [];
+    IReadOnlyList<AdapterRate> _adapters = [];
     DateTimeOffset _lastTick, _lastInterfaceScan;
     long _segments, _retransmits, _lastSegments, _lastRetransmits;
 
     public string TraceSession { get; init; } = EtwNetworkTrace.DefaultSession;
     public bool HasEtw => _trace is not null && !_silent;
     public string? EtwError { get; private set; }
+    /// <summary>The speed of every hardware adapter that is up.</summary>
+    public IReadOnlyList<AdapterRate> Adapters => _adapters;
     public double DownloadBps { get; private set; }
     public double UploadBps { get; private set; }
     public long TotalDownloaded { get; private set; }
@@ -272,16 +280,19 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
                 .SelectMany(n => n.GetIPProperties().UnicastAddresses).Select(a => FlowKey.FromAddress(a.Address)).ToHashSet();
         }
         ulong down = 0, up = 0;
+        double seconds = (now - _lastTick).TotalSeconds;
+        var adapters = new List<AdapterRate>(_interfaces.Count);
         foreach (var index in _interfaces.Keys.ToList())
             if (IpHelper.Interface(index) is { } i)
             {
-                var (lastIn, lastOut) = _interfaces[index];
-                if (i.InOctets >= lastIn) down += i.InOctets - lastIn; // Counters restart when an adapter resets.
-                if (i.OutOctets >= lastOut) up += i.OutOctets - lastOut;
+                var (d, u) = Moved(_interfaces[index], i);
+                down += d;
+                up += u;
                 _interfaces[index] = (i.InOctets, i.OutOctets);
+                if (i.Up) adapters.Add(AdapterRate.Of(i, d, u, _lastTick == default ? 0 : seconds));
             }
+        _adapters = adapters;
         _moved += (long)(down + up);
-        double seconds = (now - _lastTick).TotalSeconds;
         if (_lastTick != default && seconds > 0.05)
         {
             DownloadBps = down * 8 / seconds;
@@ -309,6 +320,10 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
         }
         _lastTick = now;
     }
+
+    /// <summary>Counters restart when an adapter resets. Then nothing is known about this moment.</summary>
+    internal static (ulong Down, ulong Up) Moved((ulong In, ulong Out) before, in InterfaceCounters now) =>
+        (now.InOctets >= before.In ? now.InOctets - before.In : 0, now.OutOctets >= before.Out ? now.OutOctets - before.Out : 0);
 
     void Merge(List<SocketRow> tcp, List<SocketRow> udp, DateTimeOffset now)
     {
@@ -397,6 +412,13 @@ public sealed class MonitoringEngine(DomainMap domains, INotifier notifier, Time
     public (int Connections, int Applications) Active()
     {
         lock (_gate) return (_apps.Values.Sum(a => a.Active), _apps.Values.Count(a => a.Active > 0));
+    }
+
+    /// <summary>The program with the most traffic at the moment. Null when nothing moves or Windows does not tell.</summary>
+    public (string Name, double Down, double Up)? Busiest()
+    {
+        if (!HasEtw) return null;
+        lock (_gate) return _apps.Values.MaxBy(a => a.Down + a.Up) is { } a && a.Down + a.Up >= 1000 ? (a.Name, a.Down, a.Up) : null;
     }
 
     public IReadOnlyList<AppTraffic> Applications()

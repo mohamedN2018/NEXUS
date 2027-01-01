@@ -99,13 +99,13 @@ public sealed class BrowserReceiver(RequestLog log, SecurityIdentifier user, str
     public void Dispose() => _stop.Cancel();
 }
 
-/// <summary>Tells Chrome which program it may start for the NEXUS extension. Per user, reversible, no administrator rights.</summary>
+/// <summary>Tells Chrome and Edge, which use the same extensions, which program it may start for the NEXUS extension. Per user, reversible, no administrator rights.</summary>
 public static class BrowserSetup
 {
-    const string Key = @"Software\Google\Chrome\NativeMessagingHosts\" + BrowserProtocol.HostName;
+    static readonly string[] Keys = [.. new[] { @"Software\Google\Chrome", @"Software\Microsoft\Edge" }.Select(b => $@"{b}\NativeMessagingHosts\{BrowserProtocol.HostName}")];
     static string Manifest => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NEXUS", BrowserProtocol.HostName + ".json");
 
-    public static bool Registered { get { using var k = Registry.CurrentUser.OpenSubKey(Key); return k?.GetValue(null) is string f && File.Exists(f); } }
+    public static bool Registered { get { using var k = Registry.CurrentUser.OpenSubKey(Keys[0]); return k?.GetValue(null) is string f && File.Exists(f); } }
 
     /// <summary>Written again at every start, because an update may have moved the program.</summary>
     public static void Register(string bridge)
@@ -113,13 +113,12 @@ public static class BrowserSetup
         if (!File.Exists(bridge)) throw new FileNotFoundException("The browser bridge is missing. Repair the NEXUS installation.", bridge);
         Directory.CreateDirectory(Path.GetDirectoryName(Manifest)!);
         File.WriteAllText(Manifest, JsonSerializer.Serialize(new { name = BrowserProtocol.HostName, description = "Shows the browser's requests in NEXUS", path = bridge, type = "stdio", allowed_origins = new[] { BrowserProtocol.Origin } }));
-        using var k = Registry.CurrentUser.CreateSubKey(Key);
-        k.SetValue(null, Manifest);
+        foreach (var key in Keys) { using var k = Registry.CurrentUser.CreateSubKey(key); k.SetValue(null, Manifest); }
     }
 
     public static void Unregister()
     {
-        Registry.CurrentUser.DeleteSubKey(Key, throwOnMissingSubKey: false);
+        foreach (var key in Keys) Registry.CurrentUser.DeleteSubKey(key, throwOnMissingSubKey: false);
         try { File.Delete(Manifest); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 }

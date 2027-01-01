@@ -1,3 +1,4 @@
+using Nexus.App;
 using System.IO;
 using System.IO.Pipes;
 using System.Text.Json;
@@ -51,6 +52,17 @@ sealed class SampleService(string pipeName) : IDisposable
     [
         new() { Name = "Photo Studio offline", ApplicationPath = Exe("Photo Studio") }, new() { Name = "No game downloads at work", ApplicationPath = Exe("Game Launcher"), Schedule = new RuleSchedule(62, new(9, 0), new(17, 0)) }, new() { Name = "Tracker", Domain = "*.example.net" },
     ];
+    public static readonly AdapterFacts[] Adapters = [new("Ethernet", "Sample Gigabit adapter", "192.0.2.10/24", "192.0.2.1", "127.0.0.1", Ui.Mbit(1e9), "02:00:5e:10:00:11", false), new("Wi-Fi", "Sample Wi-Fi 6 adapter", "198.51.100.14/24", "198.51.100.1", "127.0.0.1", Ui.Mbit(866e6), "02:00:5e:10:00:12", true)];
+    public static void Fill(NetToolsVm t) => t.Show([.. Enumerable.Range(0, 90).Select(i => (DateTime.Now.AddSeconds(i - 90), i is 31 or 32 ? (double?)null : 18 + 5 * Math.Sin(i / 4.0) + (i % 23 == 0 ? 21 : i % 3)))], "www.example.com",
+        [new(1, "192.0.2.1", 1, "router", Loc.T("Local network"), "—"), new(2, "198.51.100.1", 6, null, "—", "Sample Telecom"), new(3, null, null, null, "—", "—"), new(4, "203.0.113.9", 15, "core1.example.net", "—", "Sample Backbone"), new(5, "203.0.113.80", 18, "www.example.com", "—", "Sample Hosting")]);
+    static readonly LanDevice[] Devices =
+    [
+        new() { IpAddress = "192.0.2.1", MacAddress = "02:00:5e:10:00:10", HostName = "router", Manufacturer = "Sample Networks", IsOnline = true, IsGateway = true, FirstSeen = Now.AddDays(-90), LastSeen = Now },
+        new() { IpAddress = "192.0.2.10", MacAddress = "02:00:5e:10:00:11", HostName = "my-pc", Manufacturer = "Sample Boards", IsOnline = true, IsThisPc = true, FirstSeen = Now.AddDays(-90), LastSeen = Now },
+        new() { IpAddress = "192.0.2.24", MacAddress = "02:00:5e:10:00:01", Manufacturer = "Sample Devices", IsOnline = true, FirstSeen = Now.AddHours(-5), LastSeen = Now.AddMinutes(-3), BytesSentFromThisPc = 120_000, BytesReceivedByThisPc = 480_000 },
+        new() { IpAddress = "192.0.2.31", MacAddress = "02:00:5e:10:00:02", HostName = "living-room-tv", Manufacturer = "Sample Screens", IsOnline = true, FirstSeen = Now.AddDays(-60), LastSeen = Now.AddMinutes(-3) },
+        new() { IpAddress = "192.0.2.32", MacAddress = "02:00:5e:10:00:03", HostName = "phone", Manufacturer = "Sample Phones", IsOnline = false, RandomizedMac = true, FirstSeen = Now.AddDays(-40), LastSeen = Now.AddHours(-9) },
+    ];
     static readonly TrafficPolicy[] Policies =
     [
         new() { Name = "Cloud Folder", Path = Exe("Cloud Folder"), DownBps = 20_000_000, UpBps = 3_000_000, Priority = TrafficPriority.Low }, new() { Name = "Video Call", Path = Exe("Video Call"), Priority = TrafficPriority.High }, new() { Name = "Game Launcher", Path = Exe("Game Launcher"), DownBps = 40_000_000, Schedule = new RuleSchedule(127, new(18, 0), new(23, 0)) },
@@ -62,7 +74,16 @@ sealed class SampleService(string pipeName) : IDisposable
         Dns = new DnsStatus { ProxyRunning = true, SystemUsesProxy = true, CurrentResolver = "Cloudflare", Encrypted = true, Queries = 4812, CacheHits = 2960, Blocked = 731, AverageLatencyMs = 14 }, Firewall = new FirewallStatus(true, Rules.Length, 214, 128, false, null), HealthScore = 97, Capabilities = new Capabilities(true, true, true, true, null), SitesUp = 3, SitesTotal = 3,
         Features = [new("monitor", FeatureState.Active), new("privacy", FeatureState.Active), new("apps", FeatureState.Active), new("devices", FeatureState.Ready), new("tools", FeatureState.Ready), new("history", FeatureState.Active), new("security", FeatureState.Active), new("traffic", FeatureState.Active), new("usage", FeatureState.Active), new("gaming", FeatureState.Ready), new("intelligence", FeatureState.Ready)],
         Condition = NetworkCondition.Good, Situation = new(Situation.Standard[0].Id, Situation.Standard[0].Name, SituationKind.Home, SituationReason.Network, false, null), Privacy = PrivacyLevel.Balanced, DangerousBlocked = true, Policy = FirewallPolicy.Ask,
+        Adapters = [new("Ethernet", Point(0).DownloadBps, Point(0).UploadBps, true), new("Wi-Fi", 0, 0)], TodayDown = 6_420_000_000, TodayUp = 910_000_000, TopProgram = new("Stream Player", Point(0).DownloadBps * 0.7, Point(0).UploadBps * 0.1),
     };
+
+    static UsageDaysReport Days(UsageDaysRequest r)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var days = new List<UsageDay>();
+        for (var d = r.From; d <= r.To && d <= today; d = d.AddDays(1)) { double s = 2.4 + Math.Sin(d.DayNumber * 0.9) + 0.9 * Math.Sin(d.DayNumber * 2.3); if (d.DayNumber % 11 != 0 || d == today) days.Add(new(d, (long)(s * 2.6e9), (long)(s * 0.35e9), d < today.AddDays(-45))); }
+        return new UsageDaysReport { Days = days, FirstDay = today.AddDays(-400), Imported = 300 };
+    }
 
     static UsageReport Usage(UsageReportRequest r)
     {
@@ -93,16 +114,19 @@ sealed class SampleService(string pipeName) : IDisposable
         {
             "subscribe" => null, "snapshot" => Snapshot(), "samples" => Enumerable.Range(0, 180).Reverse().Select(Point).ToList(),
             "apps" => Programs.Select(p => new AppTraffic { Key = Exe(p.Name), Name = p.Name, ExecutablePath = Exe(p.Name), ActiveConnections = p.Connections, BytesReceived = p.Down, BytesSent = p.Up, DownloadBps = p.DownBps, UploadBps = p.UpBps, FirstSeen = Now.AddDays(-20), LastSeen = Now }).ToList(),
-            "connections" => Destinations.Select((d, i) => new ConnectionInfo { Protocol = TransportProtocol.Tcp, LocalAddress = "192.0.2.10", LocalPort = 50100 + i, RemoteAddress = d.Address, RemotePort = d.Port, State = "Established", ProcessId = 4000 + d.App * 4, ProcessName = Programs[d.App].Name, ExecutablePath = Exe(Programs[d.App].Name), Domain = d.Domain, FirstSeen = Now.AddMinutes(-9), LastSeen = Now, BytesSent = d.Sent / 40, BytesReceived = d.Received / 40, DownloadBps = Programs[d.App].DownBps * d.Received / Destinations.Where(x => x.App == d.App).Sum(x => x.Received), UploadBps = Programs[d.App].UpBps * d.Sent / Destinations.Where(x => x.App == d.App).Sum(x => x.Sent) }).ToList(),
+            "gaming" => new GamingStatus { Settings = new(), Games = [] }, "gaming.history" => new List<GameSession>(),
+            "intelligence" => new IntelligenceStatus { Settings = new(), Condition = NetworkCondition.Good, Explanation = "The line has room, and nothing waits.", Now = new(Now, 4, 21, 1, 14, 17e6, 3.9e6), LineKnown = true, LineDownBps = 100e6, LineUpBps = 20e6 },
+            "intelligence.history" => Enumerable.Range(0, 96).Select(i => new NetworkPeriod(Now.AddMinutes(15 * (i - 96)), 6 + 4 * Math.Sin(i / 7.0), 22 + 3 * Math.Sin(i / 5.0), 1, 14, 2e7 * (1 + Math.Sin(i / 9.0)), 4e6, NetworkCondition.Good)).ToList(),
+            "connections" or "history.connections" => Destinations.Select((d, i) => new ConnectionInfo { Protocol = TransportProtocol.Tcp, LocalAddress = "192.0.2.10", LocalPort = 50100 + i, RemoteAddress = d.Address, RemotePort = d.Port, State = "Established", ProcessId = 4000 + d.App * 4, ProcessName = Programs[d.App].Name, ExecutablePath = Exe(Programs[d.App].Name), Domain = d.Domain, FirstSeen = Now.AddMinutes(-9), LastSeen = Now, BytesSent = d.Sent / 40, BytesReceived = d.Received / 40, DownloadBps = Programs[d.App].DownBps * d.Received / Destinations.Where(x => x.App == d.App).Sum(x => x.Received), UploadBps = Programs[d.App].UpBps * d.Sent / Destinations.Where(x => x.App == d.App).Sum(x => x.Sent) }).ToList(),
             "talks" => Destinations.Select(d => new Talk(Programs[d.App].Name, Exe(Programs[d.App].Name), d.Address, d.Domain, d.Port, d.Connections, d.Sent, d.Received, Now.AddMinutes(-d.Minutes))).Where(t => Arg<TalkRequest>().Path is not { } p || p == t.Path).ToList(),
             "history.notifications" => new List<Notification> { new(Now.AddMinutes(-18), NotificationKind.SecurityAlert, "A dangerous site was blocked", "phishing.example"), new(Now.AddHours(-2), NotificationKind.NewApplication, "New application", "Photo Studio"), new(Now.AddHours(-5), NotificationKind.SecurityAlert, "A new device is in your network", "192.0.2.24 · Sample Devices") },
             "history.blocked" => new List<BlockedConnection> { new(Now.AddMinutes(-3), Exe("Photo Studio"), "1.1.1.1", 443, "TCP", "Blocked: Photo Studio offline"), new(Now.AddMinutes(-18), Exe("Aurora Browser"), "203.0.113.9", 443, "TCP", "Dangerous address"), new(Now.AddMinutes(-44), Exe("Music Box"), "198.51.100.7", 80, "TCP", "Blocked country") },
             "security" or "security.scan" => Security(), "addresses" => new AddressStatus { Settings = Addresses, Ranges = 41_208, ListEntries = 1768, ListUpdated = Now.AddHours(-4), Blocked = 3 },
             "situations" => new SituationStatus { Settings = Modes, Now = Snapshot().Situation, Networks = [new("Home network", NetworkKind.Private)] },
             "settings" => new NexusSettings { Mode = PrivacyMode.PrivateDns, FirewallPolicy = FirewallPolicy.Ask, AllowedApps = [.. Programs.Select(p => Exe(p.Name))], TrafficControl = true, LinkDownBps = 100_000_000, LinkUpBps = 20_000_000 },
-            "rules" => Rules, "quotas" => new List<QuotaStatus> { Allowance("This PC", TrafficTarget.Device, null, 250L << 30, 0.62, QuotaAction.Notify), Allowance("Stream Player", TrafficTarget.Application, Exe("Stream Player"), 80L << 30, 0.84, QuotaAction.Slow) }, "usage.report" => Usage(Arg<UsageReportRequest>()),
+            "rules" => Rules, "quotas" => new List<QuotaStatus> { Allowance("This PC", TrafficTarget.Device, null, 250L << 30, 0.62, QuotaAction.Notify), Allowance("Stream Player", TrafficTarget.Application, Exe("Stream Player"), 80L << 30, 0.84, QuotaAction.Slow) }, "usage.report" => Usage(Arg<UsageReportRequest>()), "usage.days" => Days(Arg<UsageDaysRequest>()),
             "traffic" => new TrafficStatus { Enabled = true, EngineRunning = true, LinkDownBps = 100_000_000, LinkUpBps = 20_000_000, VpnOnlyApps = [], Policies = [.. Policies.Select(p => new TrafficPolicyStatus(p, true, p.Name == "Cloud Folder" ? 310_000 : p.Name == "Video Call" ? 1_250_000 : 0, p.Name == "Cloud Folder" ? 2_450_000 : p.Name == "Video Call" ? 1_180_000 : 0, p.Name == "Cloud Folder", false))] },
-            "overrides" or "lan.subnets" or "sites" or "lan.devices" or "profiles" or "routing" => Array.Empty<string>(),
+            "lan.devices" => Devices, "overrides" or "lan.subnets" or "sites" or "profiles" or "routing" => Array.Empty<string>(),
             _ => throw new NexusException($"Not in the sample: {method}"),
         };
     }

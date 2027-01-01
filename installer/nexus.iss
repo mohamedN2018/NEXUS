@@ -1,6 +1,6 @@
 ; Builds dist\NEXUS-Setup.exe. Called by build\build.ps1, which passes Version and Source.
 #ifndef Version
-  #define Version "1.0.0"
+  #define Version "1.1.0"
 #endif
 #ifndef FileVersion
   #define FileVersion Version

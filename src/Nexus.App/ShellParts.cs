@@ -19,6 +19,8 @@ public sealed partial class ShellVm
     [ObservableProperty] bool _narrowMenu;
     /// <summary>Set by the window when it is too small for the full menu or for its groups.</summary>
     [ObservableProperty] bool _small, _low;
+    /// <summary>There is room for information beside a table that needs all its columns.</summary>
+    [ObservableProperty] bool _wide;
     [ObservableProperty] bool _impostor;
     [ObservableProperty] DialogVm? _dialog;
     public bool Narrow => NarrowMenu || Small;

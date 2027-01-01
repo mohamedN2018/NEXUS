@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace Nexus.Service;
 
@@ -13,6 +15,7 @@ static class ServiceInstaller
     public static int Install(string exe)
     {
         Stop();
+        WriteToDisk(exe);
         bool exists = Exists;
         string bin = $"\"{exe}\"";
         int rc = exists ? Sc("config", Name, "binPath=", bin, "start=", "auto", "obj=", "LocalSystem") : Sc("create", Name, "binPath=", bin, "start=", "auto", "obj=", "LocalSystem", "DisplayName=", "NEXUS Network Service");
@@ -23,6 +26,18 @@ static class ServiceInstaller
         Sc("failureflag", Name, "1");
         return Sc("start", Name);
     }
+
+    /// <summary>
+    /// Windows keeps new files in memory for a while. If it crashes then, files with the right size but only zeros stay behind, and
+    /// the service can never start again. So everything that setup has copied goes to the disk now. Needs administrator rights.
+    /// </summary>
+    internal static bool WriteToDisk(string exe)
+    {
+        using var volume = CreateFile(@"\\.\" + Path.GetPathRoot(Path.GetFullPath(exe))!.TrimEnd('\\'), 0x40000000, 3, 0, 3, 0, 0); // Writing, shared, existing.
+        return !volume.IsInvalid && FlushFileBuffers(volume);
+    }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern SafeFileHandle CreateFile(string name, uint access, uint share, nint security, uint mode, uint flags, nint template);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool FlushFileBuffers(SafeFileHandle file);
 
     public static void Stop() { Sc("stop", Name); WaitStopped(); }
     public static void Uninstall() { Stop(); Sc("delete", Name); }

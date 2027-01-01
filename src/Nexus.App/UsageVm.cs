@@ -41,6 +41,8 @@ public sealed partial class UsageVm : PageVm
     [ObservableProperty] UsageReport? _report;
     [ObservableProperty] IReadOnlyList<BarItem>? _chart;
     [ObservableProperty] string _range = "", _chartTitle = "", _since = "";
+    /// <summary>What the running period will have used at its end, at the present rate. Null when nothing can be said yet.</summary>
+    [ObservableProperty] long? _forecast;
     [ObservableProperty] Row<AppUsageRow>? _selectedApp;
     [ObservableProperty] Row<QuotaStatus>? _selectedQuota;
 
@@ -58,7 +60,7 @@ public sealed partial class UsageVm : PageVm
 
     public bool CanGoForward => Offset < 0;
     partial void OnOffsetChanged(int value) => OnPropertyChanged(nameof(CanGoForward));
-    partial void OnPeriodChanged(QuotaPeriod value) { Offset = 0; _ = Run(LoadAsync); }
+    partial void OnPeriodChanged(QuotaPeriod value) { if (_jumping) return; Offset = 0; _ = Run(LoadAsync); }
     partial void OnSelectedAppChanged(Row<AppUsageRow>? value) { if (!_filling) _ = Run(LoadAsync); }
 
     public override async Task LoadAsync()
@@ -77,6 +79,8 @@ public sealed partial class UsageVm : PageVm
         ChartTitle = $"{Loc.T(Period == QuotaPeriod.Day ? "Per hour" : "Per day")} · {app?.Name ?? Loc.T("All programs")}";
         Since = r.DataSince is not { } since ? Loc.T("Nothing is recorded yet.") : since > r.From ? Loc.T("Recorded since {0}. Anything earlier is unknown.").Replace("{0}", since.LocalDateTime.ToString("yyyy-MM-dd HH:mm", c)) : "";
         Chart = Bars(r, Period);
+        Forecast = Period == QuotaPeriod.Day || Offset < 0 ? null : UsageForecast.Total(r.Down + r.Up, r.From, r.To, r.DataSince, DateTimeOffset.Now);
+        if (Back == 0) await SheetAsync(); // Older sheets do not change.
         _next = DateTime.UtcNow.AddSeconds(15);
     }
     public override Task TickAsync() => DateTime.UtcNow < _next || Offset < 0 ? Task.CompletedTask : LoadAsync();

@@ -166,6 +166,39 @@ public class ServiceProcessTests
     }
 
     [Fact]
+    public async Task Imported_days_stay_apart_and_can_be_removed()
+    {
+        using var d = new TempDir();
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        UsageDaysRequest all = new(today.AddDays(-399), today);
+        var (days, skipped) = TrafficMonitorHistory.Parse($"lines: \"2\"\n{today.AddDays(-3):yyyy'/'MM'/'dd} 10/2000\n{today.AddDays(-40):yyyy'/'MM'/'dd} 5/1000\n");
+        Assert.Equal((2, 0), (days.Count, skipped));
+        using (var svc = new Running(d.Path))
+        {
+            using var pipe = await svc.Connect();
+            Assert.Contains("no day", (await Call(pipe, "usage.import", new UsageImportRequest([]))).Error);
+            Assert.Contains("cannot be right", (await Call(pipe, "usage.import", new UsageImportRequest([new(today, -1, 1)]))).Error);
+            Assert.Contains("not valid", (await Call(pipe, "usage.days", new UsageDaysRequest(today.AddDays(-900), today))).Error);
+            Assert.Null((await Call(pipe, "usage.import", new UsageImportRequest(days))).Error);
+            Assert.Null((await Call(pipe, "usage.import", new UsageImportRequest(days))).Error); // Twice adds nothing.
+        }
+        using (var svc = new Running(d.Path))
+        {
+            using var pipe = await svc.Connect();
+            var r = As<UsageDaysReport>(await Call(pipe, "usage.days", all));
+            Assert.Equal((2, today.AddDays(-40)), (r.Imported, r.FirstDay));
+            Assert.Equal(new UsageDay(today.AddDays(-3), 2000 * 1024, 10 * 1024, true), r.Days.Single(x => x.Day == today.AddDays(-3)));
+            var month = As<UsageReport>(await Call(pipe, "usage.report", new UsageReportRequest(QuotaPeriod.Month)));
+            Assert.True(month.Down < 2000 * 1024); // The figures of NEXUS and the allowances know nothing of them.
+            var snap = As<DashboardSnapshot>(await Call(pipe, "snapshot"));
+            Assert.True(snap.Adapters.Count(a => a.Main) <= 1);
+            Assert.Equal(snap.Capabilities.PerAppTraffic, snap.TodayDown is not null);
+            Assert.Null((await Call(pipe, "usage.forget")).Error);
+            Assert.DoesNotContain(As<UsageDaysReport>(await Call(pipe, "usage.days", all)).Days, x => x.Imported);
+        }
+    }
+
+    [Fact]
     public async Task Limits_and_allowances_are_validated_stored_and_honest_about_their_state()
     {
         using var d = new TempDir();

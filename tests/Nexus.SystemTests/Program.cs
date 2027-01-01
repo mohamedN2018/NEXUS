@@ -129,7 +129,13 @@ await Test("ask first", async s =>
 {
     string fresh = Path.Combine(outDir, "never-seen.exe");
     File.Copy(curl, fresh, true);
-    int Run() => Svc.Run(fresh, "-m", "6", "-k", "-sS", "-o", "NUL", Ip1).Code;
+    int Run()
+    {
+        var clock = Stopwatch.StartNew();
+        var (code, text) = Svc.Run(fresh, "-m", "6", "-k", "-sS", "-o", "NUL", Ip1);
+        if (code != 0) Say($"      no connection after {clock.Elapsed.TotalSeconds:0.0} s: {code} {text}");
+        return code;
+    }
     async Task<ConnectionQuestion?> Question() => (await s.Get<DashboardSnapshot>("snapshot")).Questions.FirstOrDefault(q => q.Path.Equals(fresh, StringComparison.OrdinalIgnoreCase));
     // An antivirus can hold a file that it has never seen for ten seconds and more, before it starts.
     await Eventually(() => Task.FromResult(Run() == 0), "the new program connects before", 45);
@@ -794,6 +800,8 @@ await Test("automation", async s =>
         try { await Eventually(async () => { Loading(); return (x = await Now()).Advice.Any(a => a is { Appliable: true, Automatic: true }); }, "the download that fills the line is named", 45); }
         // Public servers slow an address down after a while. Then the line is not full and there is nothing to judge.
         catch (InvalidOperationException) when (!load.HasExited && x.Now.DownBps < lineMbit * 0.7e6) { throw new SkippedException($"the download server delivered only {x.Now.DownBps / 1e6:0.0} Mbit/s, which does not fill a line of {lineMbit} Mbit/s"); }
+        // Some lines stay quick while they are full. Then nothing has to wait, and "busy" without advice is the right answer.
+        catch (InvalidOperationException) when (!load.HasExited && x is { Condition: NetworkCondition.Busy, Now.DelayMs: < NetworkJudge.HighDelayMs }) { throw new SkippedException($"the line is full, but its extra delay is only {x.Now.DelayMs:0} ms, and advice starts at {NetworkJudge.HighDelayMs:0} ms"); }
         finally { Say($"    under load: {x.Condition}, extra delay {x.Now.DelayMs:0} ms, {x.Now.DownBps / 1e6:0.0} Mbit/s; {string.Join(" | ", x.Advice.Select(a => a.Title + ": " + a.Reason))}"); }
         Check(x.Advice.Any(a => a.Id == "line-high"), "so is the line speed that was entered too high");
         Check(x.Actions.Count == 0 && x.Policies.Count == 0, "a recommendation changes nothing");

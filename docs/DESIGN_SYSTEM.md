@@ -8,9 +8,11 @@ How the window of NEXUS is built, so that a new page looks and behaves like the 
 2. **No invented figures.** An unknown value is a dash. An estimate says so.
 3. **No surprise.** A change that cuts connections, blocks something or shows data to somebody else is explained before it is made.
 4. **Never by colour alone.** A state has a symbol, a word and a colour.
-5. **Calm.** Windows 11 as people know it: its background, its controls, one main thing on each page. No moving decoration. The chart moves because its data does.
+5. **Clear at a glance.** Large figures for what matters, one main thing on each page, and the red of the logo on the section that is open. No moving decoration. The chart moves because its data does.
 
 ## Colours
+
+The window has the colours of the logo: black, silver and one red. Only states have other colours.
 
 `Theme.Tokens` in `src/Nexus.App/Theme.cs` holds every colour under the name of its job. Pages use `{DynamicResource NxMuted}` and never a colour value.
 
@@ -19,23 +21,26 @@ How the window of NEXUS is built, so that a new page looks and behaves like the 
 | `NxPage`, `NxNav`, `NxCard`, `NxRaised` | Surfaces, from back to front |
 | `NxLine`, `NxSel` | Borders, selected row |
 | `NxInk`, `NxMuted` | Text, secondary text |
-| `NxAccent`, `NxOnAccent` | The one main button of a card. Dark in the light theme, light in the dark one |
-| `NxMark` | The red of the logo, for the place you are at. Never a state, never a button |
-| `NxOn` | Something is switched on. Neutral, because on is not the same as good |
+| `NxAccent`, `NxOnAccent` | The one main button of a card, and the text on it. The red of the logo. **Allow** in the question window is silver, because red there would read as no |
+| `NxLink` | Links. Silver and underlined, because red text stands for a problem |
+| `NxTile` … `NxTile5`, `NxOnTile` | Ground of a symbol or of the letter of a program, and what stands on it |
+| `NxBrand` | The metal red of the logo: the open section, and the symbol above its pages |
+| `NxMark` | A lighter red for thin marks: the place you are at, and a link under the mouse |
+| `NxOn` | Something is switched on. Red like the logo and not green, because on is not the same as good. The place of the knob says the same |
 | `NxGood`, `NxWarn`, `NxBad` | States, always with symbol and word |
-| `NxDown`, `NxUp` | Download and upload in charts |
+| `NxDown`, `NxUp` | Download and upload in charts: red and silver, which also differ in brightness |
 
 The user chooses dark, light, or the same as Windows. A contrast theme of Windows always wins and brings its own colours.
 
-Text reaches a contrast of at least 4.5 : 1 on every surface, and marks 3 : 1 (the orange line in the light theme 2.7 : 1, with its name beside it). The interface test calculates this from the tokens.
+Text reaches a contrast of at least 4.5 : 1 on every surface, and marks 3 : 1. The interface test calculates this from the tokens.
 
 ## Background
 
-The window uses the Mica background and the joined title bar of Windows 11. Without them, for example with a contrast theme or with transparency turned off, the page has a plain colour.
+Plain colours: the menu a step darker than the page, cards a step lighter. The title bar has the colour of the menu. A picture of the desktop never shines through, so text has the same contrast on every PC.
 
 ## Home
 
-One sentence says how things are, with one button for the next step. The four switches come next, then figures, then the chart. A new feature gets a place here only if most people need it every week.
+One sentence says how things are, with one button for the next step. The speed now and its chart come next, then the four switches, the busiest programs, the devices, the events and the rest of the figures. A new feature gets a place here only if most people need it every week.
 
 ## Parts
 
@@ -43,6 +48,12 @@ One sentence says how things are, with one button for the next step. The four sw
 |---|---|
 | `Card`, `Head`, `Note` | One topic, its title, its explanation |
 | `l:TilePanel MinTile="165"` | Equal tiles. The number of columns follows the width |
+| `l:AppIcon` | The icon of a program from its own file, or a tile with its first letter. Never read from another computer |
+| `l:ShareBar` | A part of the largest value, in one or two colours |
+| `Tile`, `TileIcon` | A symbol on a ground of its own |
+| `MainTable` | A table that fills a page and is a card itself. Inside a card a table has no ground |
+| `Tick`, `CellBox`, `PillEntry` | Tick, number and filter for a dense table. Only the live speed has rows of 34; others have 42 |
+| `RuleSign` | One kind of rule in a fixed place, so that it is found by its place and its symbol, not by colour |
 | `DataGrid` | `l:Table.Drop="3"` lets a column make room when the window is narrow, highest number first. A right click on the headings brings it back. `l:Table.Empty` says what an empty table means and what to do |
 | `Banner` | Message at the top of the page. An error also says whether the internet and the protection still work |
 | `Confirm(…)`, `Preview(…)` in `PageVm` | A question, and the preview of effects. Never `MessageBox`: it ignores language, colours and direction |
@@ -88,6 +99,6 @@ Each row in `SettingsVm` shows its name, meaning, effect, present value, standar
 
 ## Keyboard and screen readers
 
-- **Ctrl+K** search, **F1** explanation, **Ctrl+B** menu, **Ctrl** with **+**, **−**, **0** or the wheel text size, **Esc** closes what is open.
+- **Ctrl+K** search, **F1** explanation, **Ctrl+1** to **Ctrl+8** sections, **Ctrl+B** menu, **Ctrl** with **+**, **−**, **0** or the wheel text size, **Esc** closes what is open.
 - An input takes its name from the text above it. A button with only a symbol needs `AutomationProperties.Name`, which is also its tooltip.
 - The interface test reports every control without a name. It does not replace a person with a screen reader, and nobody has tested that yet.

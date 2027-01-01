@@ -8,7 +8,7 @@ using Nexus.Engine.Monitoring;
 namespace Nexus.Service;
 
 /// <summary>Stores what every program transfers and enforces the local data allowances.</summary>
-public sealed class UsageModule(MonitoringEngine monitor, FirewallEngine firewall, TrafficModule traffic, IRepository repo, INotifier notifier, TimeProvider time, ILogger<UsageModule> log) : IServiceModule
+public sealed class UsageModule(NexusCore core, MonitoringEngine monitor, FirewallEngine firewall, TrafficModule traffic, IRepository repo, INotifier notifier, TimeProvider time, ILogger<UsageModule> log) : IServiceModule
 {
     const string Kind = "quota", StateKind = "quota-state";
     readonly object _gate = new();
@@ -30,10 +30,15 @@ public sealed class UsageModule(MonitoringEngine monitor, FirewallEngine firewal
         m.Do<QuotaPolicy>("quota.save", Save);
         m.Do<IdRequest>("quota.delete", r => Delete(r.Id));
         m.Do<QuotaExceptionRequest>("quota.exception", Except);
+        m.ReadArg<UsageDaysRequest>("usage.days", Days);
+        m.Do<UsageImportRequest>("usage.import", Import);
+        m.Act("usage.forget", _ => { Forget(); return Task.FromResult<object?>(null); });
     }
 
     public Task StartAsync(CancellationToken ct)
     {
+        core.Today = () => monitor.HasEtw ? Today() : null;
+        _imported = repo.LoadAll<ImportedHistory>(ImportKind).FirstOrDefault()?.Days ?? [];
         _quotas = [.. repo.LoadAll<QuotaPolicy>(Kind).Where(q => q.Validate() is null)];
         _states = repo.LoadAll<QuotaState>(StateKind).ToDictionary(s => s.Id);
         Evaluate(time.GetUtcNow());
@@ -66,6 +71,7 @@ public sealed class UsageModule(MonitoringEngine monitor, FirewallEngine firewal
         lock (_gate)
         {
             repo.AddAppUsage(hour, items);
+            if (_today is { } t0 && t0.Day == Midnight(now)) _today = (t0.Day, t0.Down + items.Sum(i => i.Down), t0.Up + items.Sum(i => i.Up));
             foreach (var t in _totals.Values)
                 foreach (var i in items) t[i.App] = t.TryGetValue(i.App, out var v) ? (v.Down + i.Down, v.Up + i.Up) : (i.Down, i.Up);
         }
@@ -177,6 +183,62 @@ public sealed class UsageModule(MonitoringEngine monitor, FirewallEngine firewal
             repo.AddAudit("Data allowance", next.ExceptionUntil is { } u ? $"Exception: {q.Name} until {u.LocalDateTime:g}" : $"Exception ended: {q.Name}");
         }
         Evaluate(time.GetUtcNow());
+    }
+
+    (DateTimeOffset Day, long Down, long Up)? _today;
+    static DateTimeOffset Midnight(DateTimeOffset now) => QuotaCalendar.Window(QuotaPeriod.Day, 1, now, TimeZoneInfo.Local).Start;
+    /// <summary>Read from disk once a day, then counted on.</summary>
+    (long Down, long Up) Today()
+    {
+        lock (_gate)
+        {
+            var day = Midnight(time.GetUtcNow());
+            if (_today?.Day != day) { var all = repo.QueryAppUsage(day, DateTimeOffset.MaxValue.AddDays(-1)); _today = (day, all.Sum(a => a.Down), all.Sum(a => a.Up)); }
+            return (_today!.Value.Down, _today.Value.Up);
+        }
+    }
+
+    // ---- Days, with the history of another program -------------------------------------------------------------------
+
+    public sealed record ImportedHistory(IReadOnlyList<UsageDay> Days);
+    const string ImportKind = "imported-usage";
+    IReadOnlyList<UsageDay> _imported = [];
+
+    public UsageDaysReport Days(UsageDaysRequest r)
+    {
+        if (r.To < r.From || r.To.DayNumber - r.From.DayNumber > 400 || r.From.Year < 1990 || r.To.Year > 2200) throw new NexusException("The period is not valid.");
+        Store(time.GetUtcNow());
+        static DateTimeOffset At(DateOnly d) { var t = d.ToDateTime(TimeOnly.MinValue); return new(t, TimeZoneInfo.Local.GetUtcOffset(t)); }
+        static DateOnly Local(DateTimeOffset t) => DateOnly.FromDateTime(t.LocalDateTime);
+        var own = repo.QueryAppUsageByHour(At(r.From), At(r.To.AddDays(1)), null).GroupBy(p => Local(p.Hour)).Select(g => new UsageDay(g.Key, g.Sum(x => x.Down), g.Sum(x => x.Up)));
+        DateOnly? first = repo.FirstAppUsage() is { } f ? Local(f) : null;
+        var old = _imported;
+        return new UsageDaysReport
+        {
+            Days = UsageCalendar.Merge(own, old.Where(d => d.Day >= r.From && d.Day <= r.To), first), Imported = old.Count,
+            FirstDay = old.Count > 0 && (first is null || old[0].Day < first) ? old[0].Day : first,
+        };
+    }
+
+    void Import(UsageImportRequest r)
+    {
+        if (UsageCalendar.Validate(r.Days, DateOnly.FromDateTime(time.GetLocalNow().DateTime)) is { } err) throw new NexusException(err);
+        lock (_gate)
+        {
+            var all = _imported.ToDictionary(d => d.Day);
+            foreach (var d in r.Days) all[d.Day] = d with { Imported = true };
+            if (all.Count > UsageCalendar.MaxImported) throw new NexusException("The file holds too many days.");
+            var next = new ImportedHistory([.. all.Values.OrderBy(d => d.Day)]);
+            repo.Upsert(ImportKind, "days", next);
+            _imported = next.Days;
+        }
+        repo.AddAudit("Usage history", $"Imported: {r.Days.Count} days");
+    }
+
+    void Forget()
+    {
+        lock (_gate) { repo.Delete(ImportKind, "days"); _imported = []; }
+        repo.AddAudit("Usage history", "Imported days removed");
     }
 
     public UsageReport Report(UsageReportRequest r)

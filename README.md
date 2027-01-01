@@ -4,11 +4,23 @@
 
 See what your programs do on the internet, and decide about it. For Windows 11, free and open source. No account, no cloud, no telemetry.
 
-[العربية](docs/USER-GUIDE.ar.md) · [User guide](docs/USER-GUIDE.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[العربية](README.ar.md) · [User guide](docs/USER-GUIDE.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-![Home: the state of the connection, four switches and the live chart](docs/images/home-en.png)
+![Home: the state of the connection, the speed now with its chart, and the four switches](docs/images/home-en.png)
 
 The pictures show invented sample data.
+
+## Who benefits
+
+| You say | NEXUS gives you |
+|---|---|
+| **At home:** the internet is slow and I do not know why | The program that takes the line, with a limit or a pause beside it |
+| **Limited package:** it ends before the month does | Usage by day and program, an estimate for the month, and an allowance that warns, slows down or stops |
+| **Gamers:** the ping jumps while something downloads | Other programs are held back while the game runs, and you see the delay to its server |
+| **Working from home:** my video call breaks up | Priority for the call, limits for cloud copies, and modes that start by themselves |
+| **Privacy:** who gets my data? | Every company and country your programs talk to, blocked trackers and encrypted DNS |
+| **Shops and small offices:** the cash desk must stay online, only for work | On that PC only the programs you choose go online. NEXUS must be on each PC |
+| **Support and developers:** is it the program, the router or the line? | Ping, route, ports and every live connection with its program |
 
 ## What it does
 
@@ -21,7 +33,8 @@ The pictures show invented sample data.
 **See where data goes**
 - **Who talks to whom:** each program with its sites, companies, countries, trackers and amounts of data.
 - **Live connections** with speed for every program, and **Chrome Requests** for each request of the browser. HTTPS stays encrypted.
-- **Data usage** by day, week and month, with allowances that warn, slow down or block.
+- **The speed beside the clock:** upload and download on the taskbar or in a small window, without a driver.
+- **Data usage** by day, week and month, with a calendar and with allowances that warn, slow down or block.
 
 **Protect**
 - **Private DNS** for the whole PC, and lists against ads, trackers, dangerous sites and usage data of Windows, in four levels.
@@ -68,10 +81,22 @@ After the installation nothing is blocked. The four switches on **Home** are the
 - It does not decrypt HTTPS and installs no certificate.
 - The first attempt of an unknown program fails while NEXUS asks. It connects when it tries again.
 - If the NEXUS service stops, its blocks end until Windows has started it again, normally after a second.
+- Some antivirus programs slow down the filters of Windows. A new block or permission can then take effect some seconds late.
 - Blocklists for sites cover the whole PC, not single programs, and need Private DNS.
 - It cannot limit or see the internet traffic of other devices at home.
 
 The rest is under [known limitations](docs/ARCHITECTURE.md#known-limitations).
+
+## What comes next
+
+Planned, in this order, without dates. None of it is finished.
+
+1. **Your whole network:** own names and types for devices, a map, and the settings of network adapters with a way back.
+2. **Control through the router:** blocking and limits for other devices, on routers that offer this.
+3. **This PC as the gateway:** other devices go online through it, each with its own speed, allowance and hours.
+4. **Several PCs from one screen:** state, rules and reports for offices, without a cloud.
+
+Also open: IPv6 in the speed limiter, and signed program files. Ideas and bug reports are welcome under [Issues](../../issues).
 
 ## For developers
 

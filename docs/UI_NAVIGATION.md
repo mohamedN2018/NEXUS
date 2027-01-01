@@ -10,16 +10,20 @@
 | Protection | Security status (`Security`), Countries and addresses (`Countries`), Network exposure (`Exposure`), LAN Devices (`Lan`) |
 | Speed | Live speed (`Activity`), Traffic Management (`Traffic`), Gaming (`Gaming`), Route Lab (`RouteLab`), Network Intelligence (`Advice`) |
 | Usage | Data Usage (`Usage`), History (`History`) |
-| Tools | Websites (`Sites`), Smart Connectivity (`Smart`) |
-| Settings | Settings (`Settings`), Modes (`Modes`) |
+| Tools | Network tools (`NetTools`), Smart Connectivity (`Smart`), Websites (`Sites`) |
+| Settings | Settings (`Settings`), Modes (`Modes`), About NEXUS (`About`) |
 
 Settings, the state of the internet and the protection stand at the bottom of the menu and are visible in every window size. A section shows the most serious state of its pages.
 
 ## Other ways to a page
 
 - **Search (Ctrl+K)** finds pages, settings and explanations by any word, in both languages at once. A setting opens in the settings and is marked.
+- **The logo** opens About NEXUS: what the program does, who benefits, what comes next.
+- **Ctrl+1** to **Ctrl+8** open a section.
+- **A program on Home** opens its details under Applications.
 - **Links** in alerts, recommendations and previews open the page that is meant.
-- **The icon next to the clock** opens NEXUS, locks the internet and changes the mode.
+- **The icon next to the clock** opens NEXUS, locks the internet, changes the mode, and shows or hides the speed.
+- **The speed on the taskbar** opens the live speed with a double-click, and has a menu.
 - `Nexus.exe --page Firewall` opens a page by its name in `PageId`.
 
 ## Rules

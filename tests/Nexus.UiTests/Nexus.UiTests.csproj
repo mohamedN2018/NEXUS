@@ -2,6 +2,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <UseWPF>true</UseWPF>
+    <!-- The same as the program: Windows lets a transparent window into another one only for programs that know it. -->
+    <ApplicationManifest>..\..\src\Nexus.App\app.manifest</ApplicationManifest>
     <IsPackable>false</IsPackable>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
   </PropertyGroup>

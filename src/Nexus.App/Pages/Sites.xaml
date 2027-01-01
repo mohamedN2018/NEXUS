@@ -56,7 +56,7 @@
           </StackPanel>
         </l:TilePanel>
       </Border>
-      <DataGrid l:Table.Empty="{l:T 'No website yet. Add an address above, and NEXUS checks it regularly.'}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
+      <DataGrid Style="{StaticResource MainTable}" l:Table.Empty="{l:T 'No website yet. Add an address above, and NEXUS checks it regularly.'}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
         <DataGrid.Columns>
           <DataGridTextColumn Header="{l:T 'Website'}" Binding="{Binding Data.Host}" SortMemberPath="Data.Host" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
           <DataGridTemplateColumn Header="{l:T 'Status'}" l:Table.Drop="1" SortMemberPath="Data.Last.Status" Width="110">

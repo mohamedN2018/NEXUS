@@ -5,6 +5,7 @@ using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nexus.Application;
+using Nexus.App.SpeedBar;
 using Nexus.Domain;
 
 namespace Nexus.App;
@@ -24,6 +25,8 @@ public abstract partial class SettingVm : ObservableObject
     /// <summary>What changes for speed, privacy or connections.</summary>
     public string Effect { get; }
     [ObservableProperty] bool _marked;
+    /// <summary>Something the user should know about this setting at the moment.</summary>
+    [ObservableProperty] string? _note;
     public abstract bool IsStandard { get; }
     /// <summary>Null for rows without a value.</summary>
     public virtual string? StandardText => null;
@@ -36,7 +39,7 @@ public abstract class ValueSetting<T>(string id, string group, SettingLevel leve
 {
     readonly T _standard = standard;
     T _value = standard;
-    public T Value { get => _value; set { if (Equals(value, _value)) return; _value = value; Refreshed(); _ = save(value); } }
+    public T Value { get => _value; set { if (value is null || Equals(value, _value)) return; _value = value; Refreshed(); _ = save(value); } } // A list that is filled again offers null for a moment.
     /// <summary>A value that was read, so it is not saved.</summary>
     public void Show(T v) { if (Equals(v, _value)) return; _value = v; Refreshed(); } // Unchanged: a number that is being typed stays.
     public override bool IsStandard => Equals(_value, _standard);
@@ -48,10 +51,11 @@ public sealed class ToggleSetting(string id, string group, SettingLevel level, b
 public sealed record SettingChoice(object Value, string Name) { public override string ToString() => Name; }
 public sealed class ChoiceSetting(string id, string group, SettingLevel level, IReadOnlyList<SettingChoice> choices, object standard, Func<object, Task> save) : ValueSetting<SettingChoice>(id, group, level, choices.First(c => c.Value.Equals(standard)), c => save(c.Value))
 {
-    public IReadOnlyList<SettingChoice> Choices => choices;
-    public void ShowValue(object v) => Show(choices.FirstOrDefault(c => c.Value.Equals(v)) ?? new SettingChoice(v, System.Convert.ToString(v, CultureInfo.InvariantCulture)!));
+    public IReadOnlyList<SettingChoice> Choices { get; private set; } = choices;
+    public void Offer(IReadOnlyList<SettingChoice> list) { if (Choices.SequenceEqual(list)) return; Choices = list; OnPropertyChanged(nameof(Choices)); }
+    public void ShowValue(object v) => Show(Choices.FirstOrDefault(c => c.Value.Equals(v)) ?? new SettingChoice(v, System.Convert.ToString(v, CultureInfo.InvariantCulture)!));
 }
-public sealed class NumberSetting(string id, string group, SettingLevel level, int standard, string unit, Func<int, Task> save, Action<string> wrong) : ValueSetting<string>(id, group, level, standard.ToString(CultureInfo.InvariantCulture), async t => { if (int.TryParse(t.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var n)) await save(n); else wrong(Loc.T("Enter a whole number.")); })
+public sealed class NumberSetting(string id, string group, SettingLevel level, int standard, string unit, Func<int, Task> save, Action<string> wrong, bool signed = false) : ValueSetting<string>(id, group, level, standard.ToString(CultureInfo.InvariantCulture), async t => { if (int.TryParse(t.Trim(), signed ? NumberStyles.AllowLeadingSign : NumberStyles.None, CultureInfo.InvariantCulture, out var n)) await save(n); else wrong(Loc.T("Enter a whole number.")); })
 {
     public string Unit => Loc.T(unit);
     protected override string Text(string v) => Loc.IsArabic ? $"{v} {Unit}" : $"{v} {Unit}";
@@ -65,6 +69,8 @@ public sealed partial class LinkSetting(string id, string group, SettingLevel le
     [RelayCommand] void Open() => open();
 }
 
+public sealed record KeyHelp(string Keys, string About);
+
 public sealed partial class SettingsVm : PageVm
 {
     readonly Dictionary<string, SettingVm> _rows = [];
@@ -74,6 +80,12 @@ public sealed partial class SettingsVm : PageVm
     [ObservableProperty] string _search = "";
     [ObservableProperty] SettingChoice _level;
     [ObservableProperty] bool _nothing;
+    /// <summary>The first entry stands for all groups.</summary>
+    public IReadOnlyList<string> Groups { get; }
+    [ObservableProperty] string _group;
+    partial void OnGroupChanged(string value) { if (value is null) { Group = Groups[0]; return; } if (Search.Length > 0) Search = ""; else Filter(); }
+    public bool AtEnd => Group == Groups[0] || Group == Groups[^1];
+    public IReadOnlyList<KeyHelp> Keys { get; } = [new("Ctrl + K", Loc.T("Search in the whole program")), new("F1", Loc.T("Help for the open page")), new("Ctrl + 1 … 8", Loc.T("Open a section of the menu")), new("Ctrl + B", Loc.T("Narrow or wide menu")), new("Ctrl + −  /  Ctrl + +", Loc.T("Smaller or larger text")), new("Ctrl + 0", Loc.T("Normal text size"))];
 
     public string About => $"NEXUS {ShellVm.Version}" + (Portable.Active ? " · " + Loc.T("portable copy") : "");
     public string DataNote => Portable.Active ? Loc.T("NEXUS has no telemetry and no account. All data stays in the folder Data next to NEXUS.") : Loc.T("NEXUS has no telemetry and no account. All data stays in C:\\ProgramData\\NEXUS on this PC.");
@@ -81,7 +93,7 @@ public sealed partial class SettingsVm : PageVm
     public SettingsVm(ShellVm s) : base(s, "Settings", "\uE713")
     {
         const SettingLevel basic = SettingLevel.Basic, advanced = SettingLevel.Advanced, expert = SettingLevel.Expert;
-        string look = Loc.T("Appearance"), general = Loc.T("General"), monitor = Loc.T("Monitoring"), notify = Loc.T("Notifications"), sites = Loc.T("Websites"), data = Loc.T("History and data"), privacy = Loc.T("Privacy and DNS"), vpn = Loc.T("VPN"), traffic = Loc.T("Traffic and games"), security = Loc.T("Security"), help = Loc.T("Help and repair");
+        string look = Loc.T("Appearance"), speed = Loc.T("Speed on the taskbar"), general = Loc.T("General"), monitor = Loc.T("Monitoring"), notify = Loc.T("Notifications"), sites = Loc.T("Websites"), data = Loc.T("History and data"), privacy = Loc.T("Privacy and DNS"), vpn = Loc.T("VPN"), traffic = Loc.T("Traffic and games"), security = Loc.T("Security"), help = Loc.T("Help and repair");
         var std = new NexusSettings();
         ToggleSetting Flag(string id, string group, SettingLevel level, Func<NexusSettings, bool> get, Func<NexusSettings, bool, NexusSettings> set, Func<NexusSettings, bool, Task<bool>>? ask = null) =>
             new(id, group, level, get(std), v => Change(x => set(x, v), ask is null ? null : x => ask(x, v)));
@@ -89,12 +101,29 @@ public sealed partial class SettingsVm : PageVm
             new(id, traffic, advanced, get(new GamingSettings()), v => Do(async () => await Api.DoAsync("gaming.settings", set((await Api.GetAsync<GamingStatus>("gaming")).Settings, v))));
         LinkSetting Link(string id, string group, SettingLevel level, PageId page) => new(id, group, level, "Open", () => Shell.OpenPage(page));
 
+        ToggleSetting BarFlag(string id, SettingLevel level, Func<SpeedBarPrefs, bool> get, Func<SpeedBarPrefs, bool, SpeedBarPrefs> set) => new(id, speed, level, get(new()), v => Bar(b => set(b, v)));
+        ChoiceSetting BarChoice<T>(string id, SettingLevel level, IEnumerable<(T Value, string Name)> all, T standard, Func<SpeedBarPrefs, T, SpeedBarPrefs> set) where T : notnull => new(id, speed, level, [.. all.Select(x => new SettingChoice(x.Value, x.Name))], standard, v => Bar(b => set(b, (T)v)));
+
         List<SettingVm> rows =
         [
             new ChoiceSetting("language", look, basic, [new(false, "English"), new(true, "العربية")], CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "ar", v => { Shell.SetLook((bool)v, Shell.Prefs.Look); return Task.CompletedTask; }),
             new ChoiceSetting("theme", look, basic, [.. ThemeName.All.Select(t => new SettingChoice(t.Value, t.ToString()))], ThemeChoice.System, v => { Shell.SetLook(Loc.IsArabic, (ThemeChoice)v); return Task.CompletedTask; }),
             new ChoiceSetting("zoom", look, basic, [.. ShellVm.Zooms.Select(z => new SettingChoice(z, z + "%"))], 100, v => { Shell.Zoom = (int)v; return Task.CompletedTask; }),
             new ToggleSetting("menu", look, basic, false, v => { Shell.NarrowMenu = v; return Task.CompletedTask; }),
+            BarFlag("bartaskbar", basic, b => b.Taskbar, (b, v) => b with { Taskbar = v }),
+            BarFlag("barwindow", basic, b => b.Window, (b, v) => b with { Window = v }),
+            BarChoice("barunit", basic, Enum.GetValues<SpeedUnit>().Select(u => (u, SpeedText.Name(u))), SpeedUnit.Mbit, (b, v) => b with { Unit = v }),
+            BarChoice("baradapter", basic, SpeedBarControl.Adapters(null, ""), "", (b, v) => b with { Adapter = v }),
+            BarChoice("barsize", basic, SpeedBarPrefs.Sizes.Select(x => (x, x.ToString(CultureInfo.InvariantCulture))), 12, (b, v) => b with { Size = v }),
+            BarChoice("barcolour", advanced, [(BarColour.Auto, Loc.T("Automatic")), (BarColour.White, Loc.T("White")), (BarColour.Black, Loc.T("Black")), (BarColour.Green, Loc.T("Green")), (BarColour.Blue, Loc.T("Blue")), (BarColour.Orange, Loc.T("Orange"))], BarColour.Auto, (b, v) => b with { Colour = v }),
+            BarChoice("barorder", advanced, [(false, Loc.T("Upload")), (true, Loc.T("Download"))], false, (b, v) => b with { DownFirst = v }),
+            BarFlag("bargraph", advanced, b => b.Graph, (b, v) => b with { Graph = v }),
+            BarChoice("barside", advanced, [(false, Loc.T("Beside the clock")), (true, Loc.T("Beside Start"))], false, (b, v) => b with { BesideStart = v }),
+            new NumberSetting("baroffset", speed, expert, 0, "pixels", v => Bar(b => (b with { Offset = v }).Sane()), Wrong, signed: true),
+            BarFlag("barlock", advanced, b => b.Locked, (b, v) => b with { Locked = v }),
+            BarChoice("baropacity", advanced, SpeedBarPrefs.Opacities.Select(x => (x, x + "%")), 90, (b, v) => b with { Opacity = v }),
+            BarFlag("barclick", expert, b => b.ClickThrough, (b, v) => b with { ClickThrough = v }),
+            BarFlag("barfull", advanced, b => b.HideInFullScreen, (b, v) => b with { HideInFullScreen = v }),
             new ChoiceSetting("interval", monitor, advanced, [.. new[] { 500, 1000, 2000, 5000 }.Select(i => new SettingChoice(i, Ui.Ms(i)))], std.MonitorIntervalMs, v => Change(x => x with { MonitorIntervalMs = (int)v })),
             Flag("publicip", monitor, basic, x => x.ShowPublicIp, (x, v) => x with { ShowPublicIp = v }),
             Flag("newapps", notify, basic, x => x.NotifyNewApps, (x, v) => x with { NotifyNewApps = v }),
@@ -143,6 +172,8 @@ public sealed partial class SettingsVm : PageVm
         }
         All = rows;
         foreach (var r in rows) _rows[r.Id] = r;
+        Groups = [Loc.T("All settings"), .. rows.Select(r => r.Group).Distinct()];
+        _group = Groups[0];
         _level = Levels.First(l => l.Value.Equals(s.Prefs.Level));
         Rows = new ListCollectionView(rows) { Filter = o => Matches((SettingVm)o) };
         Rows.GroupDescriptions.Add(new PropertyGroupDescription(nameof(SettingVm.Group)));
@@ -151,27 +182,44 @@ public sealed partial class SettingsVm : PageVm
         ((ToggleSetting)_rows["menu"]).Show(s.Prefs.NarrowMenu);
         ((ChoiceSetting)_rows["zoom"]).ShowValue(s.Zoom);
         FollowMenu();
+        ShowBar();
+        Shell.BarChanged += ShowBar;
+        Shell.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ShellVm.BarNote)) _rows["bartaskbar"].Note = Shell.BarNote; };
         if (_rows.TryGetValue("startup", out var start)) ((ToggleSetting)start).Show(Startup.Enabled);
     }
 
     /// <summary>The narrow menu also changes with Ctrl+B, and the size with Ctrl and plus or minus.</summary>
     void FollowMenu() => Shell.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ShellVm.Zoom)) ((ChoiceSetting)_rows["zoom"]).ShowValue(Shell.Zoom); if (e.PropertyName == nameof(ShellVm.NarrowMenu)) ((ToggleSetting)_rows["menu"]).Show(Shell.NarrowMenu); };
 
+    Task Bar(Func<SpeedBarPrefs, SpeedBarPrefs> f) { Shell.SetBar(f(Shell.Prefs.Speed)); return Task.CompletedTask; }
+    /// <summary>The menu of the speed changes the same values.</summary>
+    void ShowBar()
+    {
+        var b = Shell.Prefs.Speed;
+        void Flag(string id, bool v) => ((ToggleSetting)_rows[id]).Show(v);
+        void Choice(string id, object v) => ((ChoiceSetting)_rows[id]).ShowValue(v);
+        ((ChoiceSetting)_rows["baradapter"]).Offer([.. SpeedBarControl.Adapters(Shell.Snap, b.Adapter).Select(a => new SettingChoice(a.Value, a.Name))]);
+        Flag("bartaskbar", b.Taskbar); Flag("barwindow", b.Window); Flag("bargraph", b.Graph); Flag("barlock", b.Locked); Flag("barclick", b.ClickThrough); Flag("barfull", b.HideInFullScreen);
+        Choice("barunit", b.Unit); Choice("baradapter", b.Adapter); Choice("barsize", b.Size); Choice("barcolour", b.Colour); Choice("barorder", b.DownFirst); Choice("barside", b.BesideStart); Choice("baropacity", b.Opacity);
+        ((NumberSetting)_rows["baroffset"]).Show(b.Offset.ToString(CultureInfo.InvariantCulture));
+        _rows["bartaskbar"].Note = Shell.BarNote;
+    }
+
     /// <summary>A search looks at every level, so that nothing is hidden from somebody who knows its name.</summary>
     bool Matches(SettingVm r)
     {
-        if (Search.Trim().Length == 0) return r.Level <= (SettingLevel)Level.Value || r.Marked;
+        if (Search.Trim().Length == 0) return (Group == Groups[0] || r.Group == Group) && (r.Level <= (SettingLevel)Level.Value || r.Marked);
         string text = SearchVm.Plain(string.Join(' ', Guide.Texts("settings", r.Id, true).Concat(Guide.Texts("settings", r.Id, false))) + " " + r.Group);
         return SearchVm.Plain(Search).Split(' ', StringSplitOptions.RemoveEmptyEntries).All(w => text.Contains(w, StringComparison.Ordinal));
     }
-    void Filter() { Rows.Refresh(); Nothing = Rows.IsEmpty; }
+    void Filter() { Rows.Refresh(); Nothing = Rows.IsEmpty; OnPropertyChanged(nameof(AtEnd)); }
     partial void OnSearchChanged(string value) => Filter();
     partial void OnLevelChanged(SettingChoice value) { Shell.SetLevel((SettingLevel)value.Value); Filter(); }
     /// <summary>Opened from the search of the window: the row is shown and marked, whatever its level is.</summary>
     public event Action<SettingVm>? Shown;
-    public void Show(SettingVm row) { foreach (var r in All) r.Marked = r == row; Search = ""; Filter(); Shown?.Invoke(row); }
+    public void Show(SettingVm row) { foreach (var r in All) r.Marked = r == row; Group = Groups[0]; Search = ""; Filter(); Shown?.Invoke(row); }
 
-    public override Task LoadAsync() => ReadAsync();
+    public override Task LoadAsync() { ShowBar(); return ReadAsync(); }
     async Task ReadAsync()
     {
         int changes = _changes;

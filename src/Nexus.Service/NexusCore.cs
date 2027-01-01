@@ -162,6 +162,7 @@ public sealed class NexusCore(
     public Func<bool>? DangerousBlocked { get; set; }
     public Func<string?>? NewVersion { get; set; }
     public Func<UpdateProgress?>? Update { get; set; }
+    public Func<(long Down, long Up)?>? Today { get; set; }
     /// <summary>A tunnel or a speed limit is on, so connections would be cut when this service ends.</summary>
     public bool CarriesTraffic => tunnel.IsActive;
     /// <summary>The user wants everything back that NEXUS changed.</summary>
@@ -238,8 +239,20 @@ public sealed class NexusCore(
         catch (Exception) { return null; }
     }
 
+    uint? _mainAdapter;
+    DateTimeOffset _mainNext;
+    /// <summary>The adapter that Windows uses for the internet, looked up every 15 seconds.</summary>
+    IReadOnlyList<AdapterSpeed> Adapters()
+    {
+        var all = monitor.Adapters;
+        var now = time.GetUtcNow();
+        if (now >= _mainNext) { _mainNext = now.AddSeconds(15); _mainAdapter = TunnelManager.InternetAdapter([.. all.Select(a => a.Index)]); }
+        return [.. all.Select(a => new AdapterSpeed(a.Name, a.DownBps, a.UpBps, a.Index == _mainAdapter))];
+    }
+
     public DashboardSnapshot Snapshot()
     {
+        var today = Today?.Invoke();
         var (connections, applications) = monitor.Active();
         var known = sites.Sites.Where(s => s.Last is { Status: not SiteStatus.Unknown }).ToList();
         int up = known.Count(s => s.Last!.Status != SiteStatus.Down);
@@ -252,6 +265,7 @@ public sealed class NexusCore(
             HealthScore = HealthScore.ForNetwork(_internet, d.AverageLatencyMs, monitor.RetransmitPercent, known.Count == 0 ? null : up * 100.0 / known.Count),
             Capabilities = new Capabilities(monitor.HasEtw, _firewallOk, _firewallOk, identity.Elevated, monitor.EtwError), Features = Features(), Condition = Condition?.Invoke() ?? NetworkCondition.Unknown,
             Questions = Questions?.Invoke() ?? [], Lock = Lock?.Invoke(), Situation = Situation?.Invoke(), Privacy = Privacy?.Invoke() ?? PrivacyLevel.Off, DangerousBlocked = DangerousBlocked?.Invoke() == true, Policy = _settings.FirewallPolicy, NewVersion = NewVersion?.Invoke(), Update = Update?.Invoke(),
+            Adapters = Adapters(), TodayDown = today?.Down, TodayUp = today?.Up, TopProgram = monitor.Busiest() is { } b ? new TopProgram(b.Name, b.Down, b.Up) : null,
         };
     }
 

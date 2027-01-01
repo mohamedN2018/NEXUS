@@ -1,0 +1,105 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Nexus.App">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="../Styles.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <DataTemplate DataType="{x:Type l:NetToolsVm}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,2,0">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'What do you want to test?'}"/>
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Name or address'}"/><TextBox Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" Width="300" FlowDirection="LeftToRight" AutomationProperties.Name="{l:T 'Name or address'}"/></StackPanel>
+              <WrapPanel VerticalAlignment="Bottom" Margin="0,0,0,2">
+                <Button Command="{Binding PingCommand}" Margin="0,0,8,6" MinWidth="80"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}"><Setter Property="Content" Value="{l:T 'Ping'}"/><Style.Triggers><DataTrigger Binding="{Binding Pinging}" Value="True"><Setter Property="Content" Value="{l:T 'Stop'}"/></DataTrigger></Style.Triggers></Style></Button.Style></Button>
+                <Button Command="{Binding TraceCommand}" Margin="0,0,8,6" MinWidth="80"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Content" Value="{l:T 'Trace the route'}"/><Style.Triggers><DataTrigger Binding="{Binding Tracing}" Value="True"><Setter Property="Content" Value="{l:T 'Stop'}"/></DataTrigger></Style.Triggers></Style></Button.Style></Button>
+                <Button Content="{l:T 'Look up'}" Command="{Binding LookUpCommand}" Margin="0,0,8,6"/>
+              </WrapPanel>
+            </WrapPanel>
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Port'}"/><TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Width="90" FlowDirection="LeftToRight" AutomationProperties.Name="{l:T 'Port'}"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Common ports'}"/><ComboBox ItemsSource="{Binding Common}" SelectedItem="{Binding Chosen}" Width="200" AutomationProperties.Name="{l:T 'Common ports'}"/></StackPanel>
+              <Button Content="{l:T 'Test this port'}" Command="{Binding TestPortCommand}" VerticalAlignment="Bottom" Margin="0,0,8,8"/>
+            </WrapPanel>
+            <TextBlock TextWrapping="Wrap" Visibility="{Binding PortResult, Converter={StaticResource F}, ConverterParameter=vis}"><Run FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{Binding PortOpen, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding PortOpen, Converter={StaticResource F}, ConverterParameter=status}"/><Run Text="  "/><Run Text="{Binding PortResult, Mode=OneWay}"/></TextBlock>
+            <StackPanel Margin="0,6,0,0" Visibility="{Binding Addresses, Converter={StaticResource F}, ConverterParameter=vis}">
+              <TextBlock Style="{StaticResource Note}" Text="{Binding LookupNote}"/>
+              <ItemsControl ItemsSource="{Binding Addresses}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+                <WrapPanel Margin="0,3"><TextBlock Text="{Binding Address}" FlowDirection="LeftToRight" FontWeight="SemiBold" MinWidth="220" Margin="0,0,16,0"/><TextBlock Text="{Binding Kind}" Width="50" Foreground="{DynamicResource NxMuted}"/><TextBlock Text="{Binding Country}" Width="170" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Owner}" FlowDirection="LeftToRight" Foreground="{DynamicResource NxMuted}"/></WrapPanel>
+              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="{Binding PingResult, Converter={StaticResource F}, ConverterParameter=vis}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}"><Run Text="{l:T 'Ping'}"/><Run Text="  "/><Run Text="{Binding PingTarget, Mode=OneWay}" FontWeight="Normal" Foreground="{DynamicResource NxMuted}"/></TextBlock>
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Average'}"/><TextBlock Style="{StaticResource Value}" Text="{Binding PingResult.Average, Converter={StaticResource F}, ConverterParameter=ms}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Fastest'}"/><TextBlock Style="{StaticResource Value}" Text="{Binding PingResult.Least, Converter={StaticResource F}, ConverterParameter=ms}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Slowest'}"/><TextBlock Style="{StaticResource Value}" Text="{Binding PingResult.Most, Converter={StaticResource F}, ConverterParameter=ms}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Jitter'}" ToolTip="{l:T 'How much the time changes from one ping to the next. It matters for calls and games.'}"/><TextBlock Style="{StaticResource Value}" Text="{Binding PingResult.Jitter, Converter={StaticResource F}, ConverterParameter=ms}"/></StackPanel>
+              <StackPanel Style="{StaticResource Stat}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Lost'}"/><TextBlock Style="{StaticResource Value}" Text="{Binding PingResult.LostPercent, Converter={StaticResource F}, ConverterParameter=pct}"/></StackPanel>
+            </WrapPanel>
+            <l:TimeChart Series="{Binding Chart}" Unit="ms" Height="170" Margin="0,8,0,0" AutomationProperties.Name="{l:T 'Round trip'}"/>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="{Binding Hops, Converter={StaticResource F}, ConverterParameter=vis}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}"><Run Text="{l:T 'The way to'}"/><Run Text="  "/><Run Text="{Binding TraceTarget, Mode=OneWay}" FontWeight="Normal" Foreground="{DynamicResource NxMuted}"/></TextBlock>
+            <DataGrid ItemsSource="{Binding Hops}" l:Table.Empty="{l:T 'The first routers are being asked…'}" MaxHeight="520" AutomationProperties.Name="{l:T 'The way to'}">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="{l:T 'Step'}" Binding="{Binding Number}" Width="60" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Address'}" Binding="{Binding Address, TargetNullValue=—}" Width="150" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Round trip'}" Binding="{Binding Ms, Converter={StaticResource F}, ConverterParameter=ms}" SortMemberPath="Ms" Width="110" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Name'}" l:Table.Drop="2" Binding="{Binding Name, TargetNullValue=—}" Width="*" MinWidth="120" ElementStyle="{StaticResource Ltr}"/>
+                <DataGridTextColumn Header="{l:T 'Country'}" l:Table.Drop="3" Binding="{Binding Country}" Width="140" ElementStyle="{StaticResource Cell}"/>
+                <DataGridTextColumn Header="{l:T 'Owner'}" l:Table.Drop="4" Binding="{Binding Owner}" Width="170" ElementStyle="{StaticResource Ltr}"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'A line without an address is a router that does not answer. That is common and no fault. The country of an address is an estimate.'}"/>
+          </StackPanel>
+        </Border>
+        <l:TilePanel MinTile="330" MaxColumns="2">
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource Head}" Text="{l:T 'Networks of this PC'}"/>
+              <ItemsControl ItemsSource="{Binding Adapters}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+                <DockPanel Margin="0,0,0,14">
+                  <Border DockPanel.Dock="Left" Style="{StaticResource Tile}" Margin="0,0,14,0"><TextBlock x:Name="Kind" Style="{StaticResource TileIcon}" Text="&#xE839;"/></Border>
+                  <StackPanel>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock Style="{StaticResource Small}" Text="{Binding Device}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Device}" Margin="0,0,0,6"/>
+                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                      <TextBlock Style="{StaticResource Small}" Margin="0,2,16,2" Text="{l:T 'Address'}"/><TextBlock Grid.Column="1" FlowDirection="LeftToRight" HorizontalAlignment="Left" TextWrapping="Wrap" Text="{Binding Addresses}"/>
+                      <TextBlock Grid.Row="1" Style="{StaticResource Small}" Margin="0,2,16,2" Text="{l:T 'Router'}"/><TextBlock Grid.Row="1" Grid.Column="1" FlowDirection="LeftToRight" HorizontalAlignment="Left"><Hyperlink Command="{Binding DataContext.UseGatewayCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" ToolTip="{l:T 'Put this address into the field above'}"><Run Text="{Binding Gateway, Mode=OneWay}"/></Hyperlink></TextBlock>
+                      <TextBlock Grid.Row="2" Style="{StaticResource Small}" Margin="0,2,16,2" Text="DNS"/><TextBlock Grid.Row="2" Grid.Column="1" FlowDirection="LeftToRight" HorizontalAlignment="Left" TextWrapping="Wrap" Text="{Binding Dns}"/>
+                      <TextBlock Grid.Row="3" Style="{StaticResource Small}" Margin="0,2,16,2" Text="{l:T 'Speed of the link'}"/><TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Speed}"/>
+                      <TextBlock Grid.Row="4" Style="{StaticResource Small}" Margin="0,2,16,2" Text="{l:T 'MAC address'}"/><TextBlock Grid.Row="4" Grid.Column="1" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Mac, TargetNullValue=—}"/>
+                    </Grid>
+                  </StackPanel>
+                </DockPanel>
+                <DataTemplate.Triggers><DataTrigger Binding="{Binding Wireless}" Value="True"><Setter TargetName="Kind" Property="Text" Value="&#xE701;"/></DataTrigger></DataTemplate.Triggers>
+              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource Head}" Text="{l:T 'Subnet calculator'}"/>
+              <TextBlock Style="{StaticResource Note}" Text="{l:T 'For example 192.168.1.20/24 or 10.0.0.5 255.255.0.0. Nothing is sent.'}"/>
+              <TextBox Text="{Binding Network, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Width="260" Margin="0,0,0,12" AutomationProperties.Name="{l:T 'Subnet calculator'}"/>
+              <TextBlock Foreground="{DynamicResource NxWarn}" TextWrapping="Wrap" Text="{l:T 'This is not an IPv4 network.'}" Visibility="{Binding Subnet, Converter={StaticResource F}, ConverterParameter=invis}"/>
+              <l:TilePanel MinTile="130" MaxColumns="3" Visibility="{Binding Subnet, Converter={StaticResource F}, ConverterParameter=vis}">
+                <StackPanel Margin="0,0,12,10"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Network'}"/><TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" FontWeight="SemiBold"><Run Text="{Binding Subnet.Network, Mode=OneWay}"/><Run Text="/"/><Run Text="{Binding Subnet.Prefix, Mode=OneWay}"/></TextBlock></StackPanel>
+                <StackPanel Margin="0,0,12,10"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Mask'}"/><TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" FontWeight="SemiBold" Text="{Binding Subnet.Mask}"/></StackPanel>
+                <StackPanel Margin="0,0,12,10"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Devices at most'}"/><TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" FontWeight="SemiBold" Text="{Binding Subnet.Devices, StringFormat=N0, ConverterCulture=en-US}"/></StackPanel>
+                <StackPanel Margin="0,0,12,10"><TextBlock Style="{StaticResource Small}" Text="{l:T 'First address'}"/><TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" FontWeight="SemiBold" Text="{Binding Subnet.First}"/></StackPanel>
+                <StackPanel Margin="0,0,12,10"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Last address'}"/><TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" FontWeight="SemiBold" Text="{Binding Subnet.Last}"/></StackPanel>
+                <StackPanel Margin="0,0,12,10"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Broadcast'}"/><TextBlock FlowDirection="LeftToRight" HorizontalAlignment="Left" FontWeight="SemiBold" Text="{Binding Subnet.Broadcast, TargetNullValue=—}"/></StackPanel>
+              </l:TilePanel>
+            </StackPanel>
+          </Border>
+        </l:TilePanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

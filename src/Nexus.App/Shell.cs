@@ -10,8 +10,10 @@ using Nexus.Domain;
 namespace Nexus.App;
 
 /// <summary>How the window looks for this user. New fields get a standard value, so files of older versions keep working.</summary>
-public sealed record UiPrefs(bool Arabic, bool Light, bool Browser = false, ThemeChoice? Theme = null, bool NarrowMenu = false, bool Welcomed = false, SettingLevel Level = SettingLevel.Advanced, bool TrackersSetDns = false, SpeedUnit Unit = SpeedUnit.Mbit, int Zoom = 100)
+public sealed record UiPrefs(bool Arabic, bool Light, bool Browser = false, ThemeChoice? Theme = null, bool NarrowMenu = false, bool Welcomed = false, SettingLevel Level = SettingLevel.Advanced, bool TrackersSetDns = false, SpeedUnit Unit = SpeedUnit.Mbit, int Zoom = 100, SpeedBar.SpeedBarPrefs? Bar = null)
 {
+    [System.Text.Json.Serialization.JsonIgnore] public SpeedBar.SpeedBarPrefs Speed => (Bar ?? new()).Sane();
+
     /// <summary>Tests use another folder, so that they never change how the program of this user looks.</summary>
     public static string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NEXUS");
     static string File => Path.Combine(Folder, "ui.json");
@@ -116,8 +118,8 @@ public sealed partial class ShellVm : ObservableObject
         PageVm dash = new DashboardVm(this), monitor = new MonitorVm(this), apps = new AppsVm(this), sites = new SitesVm(this), smart = new SmartVm(this), vpn = new VpnVm(this), dns = new DnsVm(this), firewall = new FirewallVm(this),
             lan = new LanVm(this), history = new HistoryVm(this), settings = new SettingsVm(this), usage = new UsageVm(this), traffic = new TrafficVm(this), vpnOnly = new VpnOnlyVm(this), requests = new BrowserVm(this),
             gaming = new GamingVm(this), lab = new RouteLabVm(this), privacy = new PrivacyVm(this), security = new SecurityVm(this), exposure = new ExposureVm(this), lists = new BlocklistVm(this), brain = new IntelligenceVm(this),
-            countries = new AddressVm(this), talks = new TalksVm(this), modes = new SituationVm(this), activity = new ActivityVm(this);
-        Pages = [dash, monitor, apps, sites, smart, vpn, dns, firewall, lan, history, settings, usage, traffic, vpnOnly, requests, gaming, lab, privacy, security, exposure, lists, brain, countries, talks, modes, activity];
+            countries = new AddressVm(this), talks = new TalksVm(this), modes = new SituationVm(this), activity = new ActivityVm(this), tools = new NetToolsVm(this), about = new AboutVm(this);
+        Pages = [dash, monitor, apps, sites, smart, vpn, dns, firewall, lan, history, settings, usage, traffic, vpnOnly, requests, gaming, lab, privacy, security, exposure, lists, brain, countries, talks, modes, activity, tools, about];
         Sections =
         [
             new("Home", "\uE80F", (dash, "overview")),
@@ -126,8 +128,8 @@ public sealed partial class ShellVm : ObservableObject
             new("Protection", "\uEA18", (security, "security"), (countries, "security"), (exposure, "security"), (lan, "devices")),
             new("Speed", "\uEC4A", (activity, "traffic"), (traffic, "traffic"), (gaming, "gaming"), (lab, "gaming"), (brain, "intelligence")),
             new("Usage", "\uE9F9", (usage, "usage"), (history, "history")),
-            new("Tools", "\uE90F", (sites, "tools"), (smart, "tools")),
-            new("Settings", "\uE713", (settings, "settings"), (modes, "settings")),
+            new("Tools", "\uE90F", (tools, "tools"), (smart, "tools"), (sites, "tools")),
+            new("Settings", "\uE713", (settings, "settings"), (modes, "settings"), (about, "about")),
         ];
         Menu = [.. Sections.SkipLast(1)];
         Bottom = [Sections[^1]];
@@ -168,7 +170,12 @@ public sealed partial class ShellVm : ObservableObject
     }
 
     public void OpenFix(string host) { var p = Pages.OfType<SmartVm>().First(); p.Host = host; Current = p; p.FixCommand.Execute(null); }
+    /// <summary>Ctrl and a number opens the section at this place of the menu.</summary>
+    [RelayCommand] void OpenSection(string number) { if (int.Parse(number, System.Globalization.CultureInfo.InvariantCulture) is var n && n <= Sections.Count) Section = Sections[n - 1]; }
+    [RelayCommand] void OpenAbout() => OpenPage(PageId.About);
     public void OpenPage(PageId page) => Current = Pages[(int)page];
+    /// <summary>Opens the list of programs with the details of one.</summary>
+    public void OpenProgram(string key) { var p = Pages.OfType<AppsVm>().First(); Current = p; _ = p.OpenAsync(key); }
     public void LimitProgram(string path) { var p = Pages.OfType<TrafficVm>().First(); p.Prefill(path); Current = p; }
     /// <summary>Opens the full form for a rule, or a new one for a program or for one of its connections.</summary>
     public void EditRule(TrafficPolicy? rule, string path, ConnectionInfo? c) { var p = Pages.OfType<TrafficVm>().First(); p.Open(rule, path, c); Current = p; }
@@ -182,6 +189,10 @@ public sealed partial class ShellVm : ObservableObject
     [RelayCommand] void Larger() => Zoom = Zooms.FirstOrDefault(z => z > Zoom, Zooms[^1]);
     [RelayCommand] void Smaller() => Zoom = Zooms.LastOrDefault(z => z < Zoom, Zooms[0]);
     [RelayCommand] void NormalSize() => Zoom = 100;
+    public void SetBar(SpeedBar.SpeedBarPrefs bar) { Keep(Prefs with { Bar = bar }); BarChanged?.Invoke(); }
+    public event Action? BarChanged;
+    /// <summary>Why the speed is not on the taskbar as asked, for the settings.</summary>
+    [ObservableProperty] string? _barNote;
     public void SetUnit(SpeedUnit unit) => Keep(Prefs with { Unit = unit });
     public void SetLook(bool arabic, ThemeChoice theme) { Keep(Prefs with { Arabic = arabic, Light = theme == ThemeChoice.Light, Theme = theme }); LookChanged?.Invoke(); }
     public void SetLevel(SettingLevel level) => Keep(Prefs with { Level = level });

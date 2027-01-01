@@ -95,7 +95,9 @@ static unsafe partial class NetConfig
     public static uint IndexOf(ulong luid) { Check(ConvertInterfaceLuidToIndex(luid, out uint i), "Interface index"); return i; }
 
     /// <summary>Best real network path: up, has an IPv4 gateway, lowest metric, and is not one of our own tunnels.</summary>
-    public static PhysicalPath? Physical(IReadOnlyCollection<ulong> exclude)
+    public static PhysicalPath? Physical(IReadOnlyCollection<ulong> exclude) => Best((_, luid) => !exclude.Contains(luid));
+
+    public static PhysicalPath? Best(Func<uint, ulong, bool> allowed)
     {
         PhysicalPath? best = null;
         uint bestMetric = uint.MaxValue;
@@ -106,7 +108,7 @@ static unsafe partial class NetConfig
             var gw = p.GatewayAddresses.Select(g => g.Address).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !a.Equals(IPAddress.Any));
             if (gw is null) continue;
             uint index = (uint)p.GetIPv4Properties().Index;
-            if (ConvertInterfaceIndexToLuid(index, out ulong luid) != 0 || exclude.Contains(luid)) continue;
+            if (ConvertInterfaceIndexToLuid(index, out ulong luid) != 0 || !allowed(index, luid)) continue;
             uint m = Metric(index);
             if (best is null || m < bestMetric) (best, bestMetric) = (new PhysicalPath(index, luid, gw, n.Name), m);
         }

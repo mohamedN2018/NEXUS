@@ -19,6 +19,20 @@ public sealed record UsageReport
     public DateTimeOffset? DataSince { get; init; }
 }
 
+/// <summary>Both days are included.</summary>
+public sealed record UsageDaysRequest(DateOnly From, DateOnly To);
+
+/// <summary>Traffic per local day, of NEXUS and of an imported history.</summary>
+public sealed record UsageDaysReport
+{
+    public required IReadOnlyList<UsageDay> Days { get; init; }
+    public DateOnly? FirstDay { get; init; }
+    /// <summary>Days that were taken from the file of another program.</summary>
+    public int Imported { get; init; }
+}
+
+public sealed record UsageImportRequest(IReadOnlyList<UsageDay> Days);
+
 public sealed record QuotaExceptionRequest(Guid Id, int Minutes);
 
 public sealed record TrafficPolicyStatus(TrafficPolicy Policy, bool Effective, double DownBps, double UpBps, bool Limiting, bool Boosted);

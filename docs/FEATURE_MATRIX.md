@@ -18,10 +18,14 @@
 | Chrome requests with kind, country, network owner | Yes | Unit, real Chrome 159 | Needs the extension. Country is an estimate |
 | Country and network owner per connection | Yes | Unit | |
 | Usage per program by day, week, month | Yes | Unit, system | Internet only. Without packet headers, so a few percent below the provider's figure |
+| Speed on the taskbar and in a small window | Yes | Unit, interface | Windows 11, main screen, taskbar at 100 % scaling. Also with a hidden taskbar, full screen, another theme and a restart of Explorer. Other scalings only calculated |
+| Calendar of days and months, import from TrafficMonitor | Yes | Unit, interface | At most one year of its own. Imported days count the whole adapter |
+| Estimate for the end of the week or month | Yes | Unit | The average so far goes on. Shown after 15 % of the period |
+| Details of one program | Yes | Interface | Destinations of the last 24 hours |
 | Export as CSV or JSON | Yes | – | Checked by hand |
 | **Traffic** | | | |
 | Download and upload limit per program, temporary boost | Yes | Unit, system | This PC only. Limited programs use IPv4 |
-| Live speed page with limits in the row | Yes | Unit, interface | Speed of a single connection only with the engine on |
+| Live speed page with limits in the row, for the whole PC too | Yes | Unit, interface | Speed of a single connection only with the engine on |
 | Limits for sites and ports, full speed | Yes | Unit, system | Same engine as the limit per program |
 | Limits for addresses, protocol, each connection | Unverified | Unit | |
 | Limit for the whole PC | Yes | Unit, system | |
@@ -58,9 +62,11 @@
 | **Protection** | | | |
 | Checks of Windows, network and NEXUS | Yes | Unit, system | Reads only |
 | Alerts for unusual programs | Yes | Unit, system | Hints with a reason, no virus detection |
+| What happened in the last seven days | Yes | Unit, interface | At most 5,000 blocked connections are counted |
 | Open ports with their programs | Yes | System | Not tested from outside |
+| Note about browsers with their own encrypted DNS | Yes | Unit | Chrome, Edge, Brave, Firefox. Reads the setting only |
 | Blocklists in four levels, pause for 10 minutes | Yes | Unit, system | Need Private DNS. For the whole PC, not for one program |
-| Ad blocker in Chrome | Yes | Unit, real Chrome | [What it cannot do](BROWSER_EXTENSION.md#what-it-cannot-do) |
+| Ad blocker in Chrome and Edge | Yes | Unit, real Chrome and Edge | [What it cannot do](BROWSER_EXTENSION.md#what-it-cannot-do) |
 | Dangerous networks from a public list | Yes | Unit, system | |
 | New device, changed router address or DNS server, newly opened port | Unverified | Unit | Hints with a reason |
 | Packet size (MTU) | Yes | System | Direct line tested, through a tunnel not yet |
@@ -73,4 +79,6 @@
 | Notice of a new version, **Update now** | Yes | Unit, installed copy | The search is off by default. Tested with a server on this PC: a changed file is refused, a broken download goes on |
 | Update by itself at a quiet moment | Unverified | Unit | Off by default. Same installation as **Update now** |
 | Website diagnosis and repair | Yes | Unit | |
-| LAN devices | Yes | Unit | |
+| Ping with chart, route, name lookup, port test | Yes | Interface, internet by hand | Run in the window with your own rights. Many servers do not answer pings |
+| Subnet calculator, networks of this PC | Yes | Unit, interface | IPv4 only for the calculator |
+| LAN devices | Yes | Unit | No names of your own yet |

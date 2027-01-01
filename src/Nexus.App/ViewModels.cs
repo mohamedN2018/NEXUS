@@ -83,7 +83,7 @@ public sealed partial class AppsVm : PageVm
     public AppsVm(ShellVm s) : base(s, "Applications", "\uE71D") => Rows = View(_rows, a => Search.Length == 0 || Has(a.Name, Search) || Has(a.ExecutablePath, Search));
     partial void OnSearchChanged(string value) => Rows.Refresh();
     public override Task LoadAsync() => TickAsync();
-    public override async Task TickAsync() => _rows.Sync(await Api.GetAsync<List<AppTraffic>>("apps"), a => a.Key);
+    public override async Task TickAsync() { var all = await Api.GetAsync<List<AppTraffic>>("apps"); _rows.Sync(all, a => a.Key); Remember(all); await Details(); }
     Task Set(AppAccess a, int? minutes = null) => Run(async () =>
     {
         if (Selected?.Data.ExecutablePath is not { } p) throw new NexusException(Loc.T("Select an application with a known file path."));
@@ -361,13 +361,19 @@ public sealed partial class LanVm(ShellVm s) : PageVm(s, "LAN Devices", "\uE968"
     {
         Subnets = await Api.GetAsync<List<SubnetInfo>>("lan.subnets");
         Subnet ??= Subnets.FirstOrDefault();
-        Rows.Sync(await Api.GetAsync<List<LanDevice>>("lan.devices"), d => d.MacAddress ?? d.IpAddress);
+        Show(await Api.GetAsync<List<LanDevice>>("lan.devices"));
+    }
+    [ObservableProperty] int _online, _known, _fresh;
+    void Show(List<LanDevice> all)
+    {
+        Rows.Sync(all, d => d.MacAddress ?? d.IpAddress);
+        (Online, Known, Fresh) = (all.Count(d => d.IsOnline), all.Count, all.Count(d => d.FirstSeen > DateTimeOffset.Now.AddDays(-7)));
     }
     [RelayCommand] Task Scan() => Run(async () =>
     {
         if (!Shell.LanConfirmed && !await Confirm("NEXUS will send ARP and name queries to every address in this network. Only scan networks you own or are allowed to manage. Continue?")) return;
         Shell.LanConfirmed = true;
-        Rows.Sync(await Api.GetAsync<List<LanDevice>>("lan.scan", new LanScanRequest(Subnet?.Cidr), 120), d => d.MacAddress ?? d.IpAddress);
+        Show(await Api.GetAsync<List<LanDevice>>("lan.scan", new LanScanRequest(Subnet?.Cidr), 120));
         Info = $"{Rows.Count(r => r.Data.IsOnline)} {Loc.T("devices online")}";
     });
 }

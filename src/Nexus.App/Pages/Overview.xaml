@@ -9,152 +9,169 @@
         <Border Style="{StaticResource Card}" Padding="24,20">
           <l:TilePanel MinTile="330" MaxColumns="2">
             <DockPanel Margin="0,0,20,0">
-              <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="40" VerticalAlignment="Top" Margin="0,4,20,0" Text="{Binding Good, Converter={StaticResource F}, ConverterParameter=shield}" Foreground="{Binding Good, Converter={StaticResource F}, ConverterParameter=mood}"/>
-              <StackPanel>
-                <TextBlock Style="{StaticResource Title}" FontSize="22" TextWrapping="Wrap" Text="{Binding Headline}" AutomationProperties.LiveSetting="Polite"/>
+              <Grid DockPanel.Dock="Left" Width="62" Height="62" Margin="0,2,20,0" VerticalAlignment="Top">
+                <Ellipse Fill="{Binding Good, Converter={StaticResource F}, ConverterParameter=mood}" Opacity="0.16"/>
+                <TextBlock Style="{StaticResource TileIcon}" FontSize="30" Text="{Binding Good, Converter={StaticResource F}, ConverterParameter=shield}" Foreground="{Binding Good, Converter={StaticResource F}, ConverterParameter=mood}"/>
+              </Grid>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource Title}" FontSize="24" TextWrapping="Wrap" Text="{Binding Headline}" AutomationProperties.LiveSetting="Polite"/>
                 <TextBlock TextWrapping="Wrap" Margin="0,4,0,12" Foreground="{DynamicResource NxMuted}" Text="{Binding Sentence}"/>
-                <Button HorizontalAlignment="Left" MinWidth="130" Style="{DynamicResource AccentButtonStyle}" Content="{Binding Next}" Command="{Binding GoCommand}" Visibility="{Binding Next, Converter={StaticResource F}, ConverterParameter=vis}"/>
+                <Button HorizontalAlignment="Left" MinWidth="140" Style="{DynamicResource AccentButtonStyle}" Content="{Binding Next}" Command="{Binding GoCommand}" Visibility="{Binding Next, Converter={StaticResource F}, ConverterParameter=vis}"/>
               </StackPanel>
             </DockPanel>
             <StackPanel VerticalAlignment="Center">
-                <DockPanel Margin="0,4">
-                  <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Width="26" VerticalAlignment="Top" Margin="0,2,0,0" Text="{Binding DataContext.Snap.InternetUp, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=glyph, FallbackValue=&#xE946;}" Foreground="{Binding DataContext.Snap.InternetUp, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=status, FallbackValue={x:Null}}"/>
-                  <TextBlock TextWrapping="Wrap"><Hyperlink Foreground="{DynamicResource NxInk}" Command="{Binding OpenPageCommand}" CommandParameter="Smart" ToolTip="{l:T 'A website does not open?'}"><Run Text="{Binding DataContext.InternetText, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}"/></Hyperlink></TextBlock>
-                </DockPanel>
-                <DockPanel Margin="0,4">
-                  <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Width="26" VerticalAlignment="Top" Margin="0,2,0,0" Text="{Binding DataContext.ProtectionOk, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=shield}" Foreground="{Binding DataContext.ProtectionOk, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=status}"/>
-                  <TextBlock TextWrapping="Wrap"><Hyperlink Foreground="{DynamicResource NxInk}" Command="{Binding OpenPageCommand}" CommandParameter="Vpn" ToolTip="{l:T 'Choose a protection'}"><Run Text="{Binding DataContext.ProtectionText, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}"/></Hyperlink></TextBlock>
-                </DockPanel>
-                <DockPanel Margin="0,4">
-                  <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Width="26" VerticalAlignment="Top" Margin="0,2,0,0" Text="{Binding Problems, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Problems, Converter={StaticResource F}, ConverterParameter=status}"/>
-                  <TextBlock TextWrapping="Wrap"><Hyperlink Foreground="{DynamicResource NxInk}" Command="{Binding OpenPageCommand}" CommandParameter="Security" ToolTip="{l:T 'Open the security status'}"><Run Text="{Binding SecurityTitle, Mode=OneWay}"/></Hyperlink></TextBlock>
-                </DockPanel>
-                <DockPanel Margin="0,4">
-                  <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Width="26" VerticalAlignment="Top" Margin="0,2,0,0" Text="&#xE771;" Foreground="{DynamicResource NxMuted}"/>
-                  <TextBlock TextWrapping="Wrap"><Hyperlink Foreground="{DynamicResource NxInk}" Command="{Binding OpenPageCommand}" CommandParameter="Modes" ToolTip="{l:T 'Modes for home, public places, games and work'}"><Run Text="{Binding DataContext.SituationText, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}"/></Hyperlink></TextBlock>
-                </DockPanel>
+              <DockPanel Margin="0,5">
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="15" Width="28" VerticalAlignment="Top" Margin="0,2,0,0" Text="{Binding DataContext.Snap.InternetUp, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=glyph, FallbackValue=&#xE946;}" Foreground="{Binding DataContext.Snap.InternetUp, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=status, FallbackValue={x:Null}}"/>
+                <TextBlock TextWrapping="Wrap"><Hyperlink Foreground="{DynamicResource NxInk}" Command="{Binding OpenPageCommand}" CommandParameter="Smart" ToolTip="{l:T 'A website does not open?'}"><Run Text="{Binding DataContext.InternetText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"/></Hyperlink></TextBlock>
+              </DockPanel>
+              <DockPanel Margin="0,5">
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="15" Width="28" VerticalAlignment="Top" Margin="0,2,0,0" Text="{Binding DataContext.ProtectionOk, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=shield}" Foreground="{Binding DataContext.ProtectionOk, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=status}"/>
+                <TextBlock TextWrapping="Wrap"><Hyperlink Foreground="{DynamicResource NxInk}" Command="{Binding OpenPageCommand}" CommandParameter="Vpn" ToolTip="{l:T 'Choose a protection'}"><Run Text="{Binding DataContext.ProtectionText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"/></Hyperlink></TextBlock>
+              </DockPanel>
+              <DockPanel Margin="0,5">
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="15" Width="28" VerticalAlignment="Top" Margin="0,2,0,0" Text="{Binding Problems, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Problems, Converter={StaticResource F}, ConverterParameter=status}"/>
+                <TextBlock TextWrapping="Wrap"><Hyperlink Foreground="{DynamicResource NxInk}" Command="{Binding OpenPageCommand}" CommandParameter="Security" ToolTip="{l:T 'Open the security status'}"><Run Text="{Binding SecurityTitle, Mode=OneWay}"/></Hyperlink></TextBlock>
+              </DockPanel>
+              <DockPanel Margin="0,5">
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="15" Width="28" VerticalAlignment="Top" Margin="0,2,0,0" Text="&#xE771;" Foreground="{DynamicResource NxMuted}"/>
+                <TextBlock TextWrapping="Wrap"><Hyperlink Foreground="{DynamicResource NxInk}" Command="{Binding OpenPageCommand}" CommandParameter="Modes" ToolTip="{l:T 'Modes for home, public places, games and work'}"><Run Text="{Binding DataContext.SituationText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"/></Hyperlink></TextBlock>
+              </DockPanel>
             </StackPanel>
           </l:TilePanel>
         </Border>
-        <l:TilePanel MinTile="400" MaxColumns="2">
-          <Border Style="{StaticResource Card}">
+        <!-- The speed now, large, above its last minutes -->
+        <Border Style="{StaticResource Card}" Padding="24,18,20,14">
+          <StackPanel>
+            <WrapPanel Margin="0,0,0,10">
+              <StackPanel Margin="0,0,44,6" MinWidth="150">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" FontSize="13" Margin="0,0,7,3" Text="&#xE74B;" Foreground="{DynamicResource NxDown}"/><TextBlock Style="{StaticResource Small}" FontSize="13" Text="{l:T 'Download'}"/></StackPanel>
+                <TextBlock Style="{StaticResource Big}" Text="{Binding DataContext.Snap.DownloadBps, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=rate, FallbackValue=—}"/>
+              </StackPanel>
+              <StackPanel Margin="0,0,44,6" MinWidth="150">
+                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" FontSize="13" Margin="0,0,7,3" Text="&#xE74A;" Foreground="{DynamicResource NxUp}"/><TextBlock Style="{StaticResource Small}" FontSize="13" Text="{l:T 'Upload'}"/></StackPanel>
+                <TextBlock Style="{StaticResource Big}" Text="{Binding DataContext.Snap.UploadBps, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=rate, FallbackValue=—}"/>
+              </StackPanel>
+              <StackPanel Margin="0,0,24,6" VerticalAlignment="Bottom">
+                <TextBlock Style="{StaticResource Small}" FontSize="13" Text="{l:T 'Internet today'}"/>
+                <TextBlock Margin="0,6,0,7" FontSize="16" FontWeight="SemiBold" FlowDirection="LeftToRight" HorizontalAlignment="Left"><Run Text="↓ " Foreground="{DynamicResource NxDown}"/><Run Text="{Binding DataContext.Snap.TodayDown, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}"/><Run Text="    ↑ " Foreground="{DynamicResource NxUp}"/><Run Text="{Binding DataContext.Snap.TodayUp, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}"/></TextBlock>
+              </StackPanel>
+            </WrapPanel>
+            <l:TimeChart Height="190" Series="{Binding Chart}" AutomationProperties.Name="{l:T 'Network traffic'}"/>
+          </StackPanel>
+        </Border>
+        <l:TilePanel MinTile="225" MaxColumns="4">
+          <Border Style="{StaticResource Card}" Padding="18,16">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="20" VerticalAlignment="Top" Margin="0,4,16,0" Text="&#xE9CE;"/>
-              <CheckBox DockPanel.Dock="Right" MinWidth="40" Margin="14,0,0,0" VerticalAlignment="Center" IsChecked="{Binding DataContext.AskOn, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.ToggleAskCommand, RelativeSource={RelativeSource AncestorType=Window}}" IsEnabled="{Binding DataContext.Connected, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="{l:T 'Ask before a program goes online'}"/>
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <CheckBox DockPanel.Dock="Right" MinWidth="42" VerticalAlignment="Center" IsChecked="{Binding DataContext.AskOn, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.ToggleAskCommand, RelativeSource={RelativeSource AncestorType=Window}}" IsEnabled="{Binding DataContext.Connected, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="{l:T 'Ask before a program goes online'}"/>
+                <Border HorizontalAlignment="Left">
+                  <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Tile}"><Style.Triggers><DataTrigger Binding="{Binding DataContext.AskOn, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Background" Value="{DynamicResource NxAccent}"/><Setter Property="TextElement.Foreground" Value="{DynamicResource NxOnAccent}"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                  <TextBlock Style="{StaticResource TileIcon}" Text="&#xE9CE;"/>
+                </Border>
+              </DockPanel>
               <StackPanel>
-                <TextBlock Style="{StaticResource Head}" FontSize="14" Margin="0,0,0,2" Text="{l:T 'Ask before a program goes online'}"/>
+                <TextBlock Style="{StaticResource Head}" FontSize="14" Margin="0,0,0,3" Text="{l:T 'Ask before a program goes online'}"/>
                 <TextBlock Style="{StaticResource Note}" Margin="0" Text="{l:T 'A small window asks when a program connects for the first time.'}"/>
               </StackPanel>
             </DockPanel>
           </Border>
-          <Border Style="{StaticResource Card}">
+          <Border Style="{StaticResource Card}" Padding="18,16">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="20" VerticalAlignment="Top" Margin="0,4,16,0" Text="&#xED1A;"/>
-              <CheckBox DockPanel.Dock="Right" MinWidth="40" Margin="14,0,0,0" VerticalAlignment="Center" IsChecked="{Binding DataContext.TrackersOn, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.ToggleTrackersCommand, RelativeSource={RelativeSource AncestorType=Window}}" IsEnabled="{Binding DataContext.Connected, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="{l:T 'Block ads and trackers'}"/>
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <CheckBox DockPanel.Dock="Right" MinWidth="42" VerticalAlignment="Center" IsChecked="{Binding DataContext.TrackersOn, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.ToggleTrackersCommand, RelativeSource={RelativeSource AncestorType=Window}}" IsEnabled="{Binding DataContext.Connected, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="{l:T 'Block ads and trackers'}"/>
+                <Border HorizontalAlignment="Left">
+                  <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Tile}"><Style.Triggers><DataTrigger Binding="{Binding DataContext.TrackersOn, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Background" Value="{DynamicResource NxAccent}"/><Setter Property="TextElement.Foreground" Value="{DynamicResource NxOnAccent}"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                  <TextBlock Style="{StaticResource TileIcon}" Text="&#xED1A;"/>
+                </Border>
+              </DockPanel>
               <StackPanel>
-                <TextBlock Style="{StaticResource Head}" FontSize="14" Margin="0,0,0,2" Text="{l:T 'Block ads and trackers'}"/>
+                <TextBlock Style="{StaticResource Head}" FontSize="14" Margin="0,0,0,3" Text="{l:T 'Block ads and trackers'}"/>
                 <TextBlock Style="{StaticResource Note}" Margin="0" Text="{l:T 'Encrypts site names and does not open known trackers.'}"/>
               </StackPanel>
             </DockPanel>
           </Border>
-          <Border Style="{StaticResource Card}">
+          <Border Style="{StaticResource Card}" Padding="18,16">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="20" VerticalAlignment="Top" Margin="0,4,16,0" Text="&#xE7BA;"/>
-              <CheckBox DockPanel.Dock="Right" MinWidth="40" Margin="14,0,0,0" VerticalAlignment="Center" IsChecked="{Binding DataContext.DangerousOn, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.ToggleDangerousCommand, RelativeSource={RelativeSource AncestorType=Window}}" IsEnabled="{Binding DataContext.Connected, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="{l:T 'Block dangerous networks'}"/>
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <CheckBox DockPanel.Dock="Right" MinWidth="42" VerticalAlignment="Center" IsChecked="{Binding DataContext.DangerousOn, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.ToggleDangerousCommand, RelativeSource={RelativeSource AncestorType=Window}}" IsEnabled="{Binding DataContext.Connected, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="{l:T 'Block dangerous networks'}"/>
+                <Border HorizontalAlignment="Left">
+                  <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Tile}"><Style.Triggers><DataTrigger Binding="{Binding DataContext.DangerousOn, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Background" Value="{DynamicResource NxAccent}"/><Setter Property="TextElement.Foreground" Value="{DynamicResource NxOnAccent}"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                  <TextBlock Style="{StaticResource TileIcon}" Text="&#xE7BA;"/>
+                </Border>
+              </DockPanel>
               <StackPanel>
-                <TextBlock Style="{StaticResource Head}" FontSize="14" Margin="0,0,0,2" Text="{l:T 'Block dangerous networks'}"/>
+                <TextBlock Style="{StaticResource Head}" FontSize="14" Margin="0,0,0,3" Text="{l:T 'Block dangerous networks'}"/>
                 <TextBlock Style="{StaticResource Note}" Margin="0" Text="{l:T 'Addresses that belong to criminals, from a public list.'}"/>
               </StackPanel>
             </DockPanel>
           </Border>
-          <Border Style="{StaticResource Card}">
+          <Border Style="{StaticResource Card}" Padding="18,16">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" FontSize="20" VerticalAlignment="Top" Margin="0,4,16,0" Text="&#xE72E;"/>
-              <CheckBox DockPanel.Dock="Right" MinWidth="40" Margin="14,0,0,0" VerticalAlignment="Center" IsChecked="{Binding DataContext.LockOn, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.ToggleLockCommand, RelativeSource={RelativeSource AncestorType=Window}}" IsEnabled="{Binding DataContext.Connected, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="{l:T 'Lock the internet'}"/>
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <CheckBox DockPanel.Dock="Right" MinWidth="42" VerticalAlignment="Center" IsChecked="{Binding DataContext.LockOn, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}" Command="{Binding DataContext.ToggleLockCommand, RelativeSource={RelativeSource AncestorType=Window}}" IsEnabled="{Binding DataContext.Connected, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="{l:T 'Lock the internet'}"/>
+                <Border HorizontalAlignment="Left">
+                  <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Tile}"><Style.Triggers><DataTrigger Binding="{Binding DataContext.LockOn, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Background" Value="{DynamicResource NxAccent}"/><Setter Property="TextElement.Foreground" Value="{DynamicResource NxOnAccent}"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                  <TextBlock Style="{StaticResource TileIcon}" Text="&#xE72E;"/>
+                </Border>
+              </DockPanel>
               <StackPanel>
-                <TextBlock Style="{StaticResource Head}" FontSize="14" Margin="0,0,0,2" Text="{l:T 'Lock the internet'}"/>
+                <TextBlock Style="{StaticResource Head}" FontSize="14" Margin="0,0,0,3" Text="{l:T 'Lock the internet'}"/>
                 <TextBlock Style="{StaticResource Note}" Margin="0" Text="{Binding DataContext.LockText, RelativeSource={RelativeSource AncestorType=Window}}"/>
               </StackPanel>
             </DockPanel>
           </Border>
         </l:TilePanel>
-        <l:TilePanel MinTile="165" MaxColumns="6">
+        <l:TilePanel MinTile="310" MaxColumns="3">
           <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Download'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.DownloadBps, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=rate, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Upload'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.UploadBps, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=rate, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Network health'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.HealthScore, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'out of 100'}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Active connections'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.ActiveConnections, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Blocked connections'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.Firewall.BlockedConnections, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'DNS latency'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.Dns.AverageLatencyMs, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=ms, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-        </l:TilePanel>
-        <Border Style="{StaticResource Card}">
-          <DockPanel Height="230">
-            <DockPanel DockPanel.Dock="Top">
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Rectangle Width="14" Height="2" Fill="{DynamicResource NxDown}" VerticalAlignment="Center"/>
-                <TextBlock Margin="6,0,14,0" Foreground="{DynamicResource NxMuted}" Text="{l:T 'Download'}"/>
-                <Rectangle Width="14" Height="2" Fill="{DynamicResource NxUp}" VerticalAlignment="Center"/>
-                <TextBlock Margin="6,0,14,0" Foreground="{DynamicResource NxMuted}" Text="{l:T 'Upload'}"/>
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Bottom" Margin="0,10,0,0"><Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="Apps"><Run Text="{l:T 'All applications'}"/></Hyperlink></TextBlock>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Head}" Margin="0,0,0,12" Text="{l:T 'Busiest applications'}"/>
+                <ItemsControl Focusable="False" ItemsSource="{Binding TopApps}">
+                  <ItemsControl.ItemTemplate><DataTemplate>
+                    <Button Command="{Binding DataContext.OpenProgramCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Data.Key}" AutomationProperties.Name="{Binding Data.Name}" ToolTip="{Binding Data.Name}" Style="{StaticResource RowButton}">
+                      <DockPanel>
+                        <l:AppIcon DockPanel.Dock="Left" Width="28" Height="28" Margin="0,0,12,0" Path="{Binding Data.ExecutablePath}" Label="{Binding Data.Name}"/>
+                        <StackPanel>
+                          <DockPanel Margin="0,0,0,5"><TextBlock DockPanel.Dock="Right" Margin="10,0,0,0" FontWeight="SemiBold" FlowDirection="LeftToRight" Text="{Binding Rate}"/><TextBlock Text="{Binding Data.Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Data.Name}"/></DockPanel>
+                          <l:ShareBar Value="{Binding Data.DownloadBps, TargetNullValue=0}" Second="{Binding Data.UploadBps, TargetNullValue=0}" Maximum="{Binding Most}"/>
+                        </StackPanel>
+                      </DockPanel>
+                    </Button>
+                  </DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Style="{StaticResource Note}" Text="{l:T 'No program uses the network now.'}" Visibility="{Binding TopApps.Count, Converter={StaticResource F}, ConverterParameter=invis, FallbackValue=Collapsed}"/>
               </StackPanel>
-              <TextBlock Style="{StaticResource Head}" Text="{l:T 'Network traffic'}"/>
             </DockPanel>
-            <l:TimeChart Series="{Binding Chart}" AutomationProperties.Name="{l:T 'Network traffic'}"/>
-          </DockPanel>
-        </Border>
-        <l:TilePanel MinTile="400" MaxColumns="2">
+          </Border>
           <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Head}" Text="{l:T 'Busiest applications'}"/>
-              <DataGrid ItemsSource="{Binding TopApps}">
-                <DataGrid.Columns>
-                  <DataGridTextColumn Header="{l:T 'Application'}" Binding="{Binding Data.Name}" SortMemberPath="Data.Name" Width="*" MinWidth="110" ElementStyle="{StaticResource Cell}"/>
-                  <DataGridTextColumn Header="{l:T 'Connections'}" Binding="{Binding Data.ActiveConnections}" SortMemberPath="Data.ActiveConnections" Width="80" l:Table.Drop="1" ElementStyle="{StaticResource Cell}"/>
-                  <DataGridTextColumn Header="{l:T 'Download'}" Binding="{Binding Data.DownloadBps, Converter={StaticResource F}, ConverterParameter=rate}" SortMemberPath="Data.DownloadBps" Width="85" ElementStyle="{StaticResource Ltr}"/>
-                  <DataGridTextColumn Header="{l:T 'Upload'}" Binding="{Binding Data.UploadBps, Converter={StaticResource F}, ConverterParameter=rate}" SortMemberPath="Data.UploadBps" Width="85" ElementStyle="{StaticResource Ltr}"/>
-                </DataGrid.Columns>
-              </DataGrid>
-              <TextBlock Margin="0,8,0,0"><Hyperlink Foreground="{DynamicResource NxInk}" Command="{Binding OpenPageCommand}" CommandParameter="Apps"><Run Text="{l:T 'All applications'}"/></Hyperlink></TextBlock>
-            </StackPanel>
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Bottom" Margin="0,10,0,0"><Hyperlink Command="{Binding OpenPageCommand}" CommandParameter="Lan"><Run Text="{l:T 'All devices'}"/></Hyperlink></TextBlock>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Head}" Margin="0,0,0,12" Text="{l:T 'Devices in your network'}"/>
+                <WrapPanel>
+                  <StackPanel Margin="0,0,34,8"><TextBlock Style="{StaticResource Big}" FontSize="30" Text="{Binding DevicesOnline, Converter={StaticResource F}, ConverterParameter=dash}"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'seen at the last scan'}"/></StackPanel>
+                  <StackPanel Margin="0,0,0,8"><TextBlock Style="{StaticResource Big}" FontSize="30" Text="{Binding DevicesNew, Converter={StaticResource F}, ConverterParameter=dash}"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'new this week'}"/></StackPanel>
+                </WrapPanel>
+                <TextBlock Style="{StaticResource Note}" Text="{Binding DevicesNote}" Visibility="{Binding DevicesNote, Converter={StaticResource F}, ConverterParameter=vis}"/>
+                <ItemsControl Focusable="False" ItemsSource="{Binding Devices}">
+                  <ItemsControl.ItemTemplate><DataTemplate>
+                    <DockPanel Margin="0,5"><TextBlock DockPanel.Dock="Left" Style="{StaticResource Icon}" Width="26" Text="{Binding Converter={StaticResource F}, ConverterParameter=device}" Foreground="{DynamicResource NxMuted}"/><TextBlock DockPanel.Dock="Right" Margin="10,0,0,0" Foreground="{DynamicResource NxMuted}" FontSize="12" FlowDirection="LeftToRight" Text="{Binding IpAddress}"/><TextBlock Text="{Binding Converter={StaticResource F}, ConverterParameter=devicename}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></DockPanel>
+                  </DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DockPanel>
           </Border>
           <Border Style="{StaticResource Card}">
             <StackPanel>
-              <TextBlock Style="{StaticResource Head}" Text="{l:T 'Recent events'}"/>
+              <TextBlock Style="{StaticResource Head}" Margin="0,0,0,12" Text="{l:T 'Recent events'}"/>
               <TextBlock Style="{StaticResource Note}" Text="{l:T 'Nothing has happened yet.'}" Visibility="{Binding Events.Count, Converter={StaticResource F}, ConverterParameter=invis, FallbackValue=Collapsed}"/>
               <ItemsControl Focusable="False" ItemsSource="{Binding Events}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <DockPanel Margin="0,0,0,8">
-                      <TextBlock DockPanel.Dock="Right" Style="{StaticResource Small}" Margin="12,0,0,0" FlowDirection="LeftToRight" Text="{Binding At, Converter={StaticResource F}, ConverterParameter=time}"/>
+                    <DockPanel Margin="0,0,0,12">
+                      <Border DockPanel.Dock="Left" Style="{StaticResource Tile}" Width="28" Height="28" CornerRadius="8" Margin="0,0,12,0"><TextBlock Style="{StaticResource TileIcon}" FontSize="13" Text="{Binding Kind, Converter={StaticResource F}, ConverterParameter=event}"/></Border>
+                      <TextBlock DockPanel.Dock="Right" Style="{StaticResource Small}" Margin="12,1,0,0" FlowDirection="LeftToRight" Text="{Binding At, Converter={StaticResource F}, ConverterParameter=time}"/>
                       <StackPanel>
                         <TextBlock TextWrapping="Wrap" Text="{Binding Title, Converter={StaticResource F}, ConverterParameter=loc}"/>
                         <TextBlock Style="{StaticResource Note}" Margin="0" Text="{Binding Detail, Converter={StaticResource F}, ConverterParameter=loc}"/>
@@ -166,60 +183,65 @@
             </StackPanel>
           </Border>
         </l:TilePanel>
-        <TextBlock Style="{StaticResource Head}" Margin="2,4,0,8" Text="{l:T 'More figures'}"/>
-        <l:TilePanel MinTile="165" MaxColumns="4">
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Public IP'}"/>
-              <TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding DataContext.Snap.PublicIp, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
-              <TextBlock><Hyperlink Command="{Binding RefreshIpCommand}" ToolTip="{l:T 'Asks 1.1.1.1 (Cloudflare) for your public address.'}"><Run Text="{l:T 'Check now'}"/></Hyperlink></TextBlock>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Tunnel'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.Tunnel.State, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{Binding DataContext.Snap.Tunnel.Nature, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'DNS provider'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.Dns.CurrentResolver, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{Binding DataContext.Snap.Mode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Active applications'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.ActiveApplications, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Downloaded since start'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.TotalDownloaded, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Uploaded since start'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.TotalUploaded, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Resent packets (TCP)'}"/>
-              <TextBlock Style="{StaticResource Value}" Text="{Binding DataContext.Snap.RetransmitPercent, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=pct, FallbackValue=—}"/>
-            </StackPanel>
-          </Border>
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource Small}" Text="{l:T 'Websites available'}"/>
-              <TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left"><Run Text="{Binding Mode=OneWay, Path=DataContext.Snap.SitesUp, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=—}"/><Run Text=" / "/><Run Text="{Binding Mode=OneWay, Path=DataContext.Snap.SitesTotal, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=—}"/></TextBlock>
-            </StackPanel>
-          </Border>
-        </l:TilePanel>
+        <Border Style="{StaticResource Card}" Padding="20,16,20,4">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Margin="0,0,0,12" Text="{l:T 'More figures'}"/>
+            <l:TilePanel MinTile="165" MaxColumns="6">
+          <StackPanel Margin="0,0,16,14">
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Network health'}"/>
+            <TextBlock Style="{StaticResource Value}" FontSize="17" Text="{Binding DataContext.Snap.HealthScore, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'out of 100'}"/>
+          </StackPanel>
+          <StackPanel Margin="0,0,16,14">
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Active connections'}"/>
+            <TextBlock Style="{StaticResource Value}" FontSize="17" Text="{Binding DataContext.Snap.ActiveConnections, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
+          </StackPanel>
+          <StackPanel Margin="0,0,16,14">
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Active applications'}"/>
+            <TextBlock Style="{StaticResource Value}" FontSize="17" Text="{Binding DataContext.Snap.ActiveApplications, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
+          </StackPanel>
+          <StackPanel Margin="0,0,16,14">
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Blocked connections'}"/>
+            <TextBlock Style="{StaticResource Value}" FontSize="17" Text="{Binding DataContext.Snap.Firewall.BlockedConnections, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
+          </StackPanel>
+          <StackPanel Margin="0,0,16,14">
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'DNS latency'}"/>
+            <TextBlock Style="{StaticResource Value}" FontSize="17" Text="{Binding DataContext.Snap.Dns.AverageLatencyMs, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=ms, FallbackValue=—}"/>
+          </StackPanel>
+          <StackPanel Margin="0,0,16,14">
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'DNS provider'}"/>
+            <TextBlock Style="{StaticResource Value}" FontSize="17" Text="{Binding DataContext.Snap.Dns.CurrentResolver, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{Binding DataContext.Snap.Mode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
+          </StackPanel>
+          <StackPanel Margin="0,0,16,14">
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Public IP'}"/>
+            <TextBlock Style="{StaticResource Value}" FontSize="17" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding DataContext.Snap.PublicIp, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=dash, FallbackValue=—}"/>
+            <TextBlock><Hyperlink Command="{Binding RefreshIpCommand}" ToolTip="{l:T 'Asks 1.1.1.1 (Cloudflare) for your public address.'}"><Run Text="{l:T 'Check now'}"/></Hyperlink></TextBlock>
+          </StackPanel>
+          <StackPanel Margin="0,0,16,14">
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Tunnel'}"/>
+            <TextBlock Style="{StaticResource Value}" FontSize="17" Text="{Binding DataContext.Snap.Tunnel.State, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{Binding DataContext.Snap.Tunnel.Nature, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=loc, FallbackValue=—}"/>
+          </StackPanel>
+          <StackPanel Margin="0,0,16,14">
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Downloaded since start'}"/>
+            <TextBlock Style="{StaticResource Value}" FontSize="17" Text="{Binding DataContext.Snap.TotalDownloaded, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}"/>
+          </StackPanel>
+          <StackPanel Margin="0,0,16,14">
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Uploaded since start'}"/>
+            <TextBlock Style="{StaticResource Value}" FontSize="17" Text="{Binding DataContext.Snap.TotalUploaded, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}"/>
+          </StackPanel>
+          <StackPanel Margin="0,0,16,14">
+            <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Text="{l:T 'Resent packets (TCP)'}"/>
+            <TextBlock Style="{StaticResource Value}" FontSize="17" Text="{Binding DataContext.Snap.RetransmitPercent, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource F}, ConverterParameter=pct, FallbackValue=—}"/>
+          </StackPanel>
+          <StackPanel Margin="0,0,16,14">
+            <TextBlock Style="{StaticResource Small}" Text="{l:T 'Websites available'}"/>
+            <TextBlock Style="{StaticResource Value}" FontSize="17" FlowDirection="LeftToRight" HorizontalAlignment="Left"><Run Text="{Binding Mode=OneWay, Path=DataContext.Snap.SitesUp, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=—}"/><Run Text=" / "/><Run Text="{Binding Mode=OneWay, Path=DataContext.Snap.SitesTotal, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=—}"/></TextBlock>
+          </StackPanel>
+            </l:TilePanel>
+          </StackPanel>
+        </Border>
       </StackPanel>
     </ScrollViewer>
   </DataTemplate>

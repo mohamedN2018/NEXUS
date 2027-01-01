@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Nexus.App;
 
@@ -73,13 +74,31 @@ public static class Table
     public static bool GetTyping(DependencyObject o) => (bool)o.GetValue(TypingProperty);
     public static void SetTyping(DependencyObject o, bool v) => o.SetValue(TypingProperty, v);
 
+    /// <summary>For a table that its page sorts itself: the SortMemberPath of a column, then + or -. The heading shows the arrow.</summary>
+    public static readonly DependencyProperty SortedByProperty = DependencyProperty.RegisterAttached("SortedBy", typeof(string), typeof(Table), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, (o, _) => { if (o is DataGrid g) Arrows(g); }));
+    public static string? GetSortedBy(DependencyObject o) => (string?)o.GetValue(SortedByProperty);
+    public static void SetSortedBy(DependencyObject o, string? v) => o.SetValue(SortedByProperty, v);
+    static void Arrows(DataGrid g)
+    {
+        if (GetSortedBy(g) is not { Length: > 1 } by) return;
+        foreach (var c in g.Columns) c.SortDirection = c.SortMemberPath == by[..^1] ? by[^1] == '-' ? System.ComponentModel.ListSortDirection.Descending : System.ComponentModel.ListSortDirection.Ascending : null;
+    }
+    static void Sort(DataGrid g, DataGridSortingEventArgs e)
+    {
+        if (GetSortedBy(g) is null) return;
+        e.Handled = true;
+        bool falling = e.Column.SortDirection is { } now ? now == System.ComponentModel.ListSortDirection.Ascending : e.Column.SortMemberPath != "Name"; // Names begin with A, numbers with the largest.
+        g.SetCurrentValue(SortedByProperty, e.Column.SortMemberPath + (falling ? '-' : '+'));
+    }
+
     /// <summary>What the user chose for a column by hand. It wins over the width of the window.</summary>
     static readonly DependencyProperty ChoiceProperty = DependencyProperty.RegisterAttached("Choice", typeof(bool?), typeof(Table), new PropertyMetadata(null));
     static readonly DependencyProperty NoteProperty = DependencyProperty.RegisterAttached("Note", typeof(EmptyNote), typeof(Table), new PropertyMetadata(null));
 
     static void Attach(DataGrid g)
     {
-        g.Loaded += (_, _) => { Headings(g); Fit(g); Refresh(g); };
+        g.Loaded += (_, _) => { Headings(g); Fit(g); Refresh(g); Arrows(g); };
+        g.Sorting += (_, e) => Sort(g, e);
         g.SizeChanged += (_, e) => { if (e.WidthChanged) Fit(g); };
         g.GotKeyboardFocus += (_, e) => g.SetCurrentValue(TypingProperty, e.NewFocus is TextBoxBase or ComboBox or ComboBoxItem);
         g.LostKeyboardFocus += (_, _) => { if (!g.IsKeyboardFocusWithin) g.SetCurrentValue(TypingProperty, false); };
@@ -104,14 +123,26 @@ public static class Table
 
     static double Need(DataGridColumn c) => Math.Max(c.MinWidth, c.Width.IsAbsolute ? c.Width.Value : c.MinWidth);
 
+    static void Widen(DataGrid g)
+    {
+        foreach (var c in g.Columns.Where(c => c.Visibility == Visibility.Visible && c.Width.IsAbsolute && c.ActualWidth < c.Width.Value - 1).ToList())
+        {
+            double width = c.Width.Value;
+            c.Width = DataGridLength.Auto;
+            c.Width = new DataGridLength(width);
+        }
+    }
+
     static void Fit(DataGrid g)
     {
-        double room = g.ActualWidth - 4;
+        double room = g.ActualWidth - g.Padding.Left - g.Padding.Right - 4;
         if (room < 50) return;
         var shown = g.Columns.Where(c => c.GetValue(ChoiceProperty) is not false).ToList();
         foreach (var c in g.Columns.Where(c => c.GetValue(ChoiceProperty) is null && GetDrop(c) > 0).OrderByDescending(GetDrop).ThenByDescending(c => c.DisplayIndex))
             if (shown.Sum(Need) > room) shown.Remove(c);
         foreach (var c in g.Columns) { var v = shown.Contains(c) ? Visibility.Visible : Visibility.Collapsed; if (c.Visibility != v) c.Visibility = v; }
+        // WPF squeezes columns that find no room, and does not give the width back once others have left. It does so after this, so look again then.
+        if (shown.Sum(Need) <= room) g.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Widen(g));
     }
 
     static ContextMenu Menu(DataGrid g)

@@ -21,6 +21,7 @@ public partial class App : System.Windows.Application
     Forms.NotifyIcon? _tray;
     AskVm? _ask;
     AskWindow? _askWindow;
+    SpeedBar.SpeedBarControl? _bar;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -34,6 +35,7 @@ public partial class App : System.Windows.Application
         if (!first) { _show.Set(); Shutdown(); return; }
         DispatcherUnhandledException += (_, x) => { x.Handled = true; Trace.TraceError(x.Exception.ToString()); if (_shell is not null) _shell.Current.Error = x.Exception.Message; };
 
+        if (Arg(e, "--prefs") is { } folder) UiPrefs.Folder = System.IO.Path.GetFullPath(folder); // A trial keeps the look of this user as it is.
         var prefs = UiPrefs.Load();
         if (Arg(e, "--lang") is { } lang) prefs = prefs with { Arabic = lang == "ar" };
         if (Arg(e, "--theme") is { } theme) prefs = prefs with { Theme = theme == "light" ? ThemeChoice.Light : ThemeChoice.Dark };
@@ -41,13 +43,16 @@ public partial class App : System.Windows.Application
         if (Portable.Active && !StartPortable()) { Shutdown(); return; }
         _client = new NexusClient(pipe, allowOwnUser: Arg(e, "--pipe") is not null);
         _client.Notified += n => Dispatcher.BeginInvoke(() => Toast(n));
-        _client.Snapshot += s => Dispatcher.BeginInvoke(() => { if (s.Update?.Stage == UpdateStage.Installing) { CloseForUpdate(); return; } _quiet = s.Situation?.Quiet == true; Ask(s.Questions); });
-        _client.ConnectionChanged += on => { if (!on) Dispatcher.BeginInvoke(() => Ask([])); };
+        _client.Snapshot += s => Dispatcher.BeginInvoke(() => { if (s.Update?.Stage == UpdateStage.Installing) { CloseForUpdate(); return; } _quiet = s.Situation?.Quiet == true; Ask(s.Questions); _bar?.Update(s); });
+        _client.ConnectionChanged += on => { if (!on) Dispatcher.BeginInvoke(() => { Ask([]); _bar?.Update(null); }); };
         _client.Start();
         int page = Enum.TryParse<PageId>(Arg(e, "--page"), true, out var p) ? (int)p : 0; // A name or a number.
         if (prefs.Browser) _browser.TryTurnOn();
         BuildTray();
         Open(prefs, page, show: !e.Args.Contains("--tray"));
+        _bar = new SpeedBar.SpeedBarControl(() => _shell!.Prefs.Speed, p => _shell!.SetBar(p), OpenAt, FillLock);
+        _bar.NoteChanged += n => _shell!.BarNote = n;
+        _bar.Refresh();
         if (Portable.Active) Starting();
         if (e.Args.Contains("--updated")) _shell!.Current.Info = Loc.T("NEXUS was updated. Your settings and rules are still there.");
         if (e.Args.Contains("--not-updated")) _shell!.Current.Error = Loc.T("NEXUS could not be updated. The version before still works.");
@@ -109,6 +114,8 @@ public partial class App : System.Windows.Application
         _shell = new ShellVm(_client!, _browser, prefs, page) { Restart = Portable.Active ? StartAgain : null, HelpOpen = before?.HelpOpen == true };
         _shell.Starting = before?.Starting ?? Portable.Active;
         _shell.LookChanged += () => Dispatcher.BeginInvoke(() => { if (_shell.Prefs.Arabic == Loc.IsArabic) Recolour(); else Open(_shell.Prefs, Array.IndexOf(_shell.Pages.ToArray(), _shell.Current), true); });
+        _shell.BarChanged += () => _bar?.Refresh();
+        _shell.BarNote = _bar?.Note;
         _window = new MainWindow(_shell);
         if (old is not null) { (_window.Left, _window.Top, _window.Width, _window.Height, _window.WindowStartupLocation) = (old.Left, old.Top, old.Width, old.Height, WindowStartupLocation.Manual); }
         MainWindow = _window;
@@ -149,6 +156,14 @@ public partial class App : System.Windows.Application
         t.Start();
     }
 
+    /// <summary>From the speed on the taskbar. The settings open at its own rows.</summary>
+    void OpenAt(PageId? page)
+    {
+        if (page is { } p) _shell!.OpenPage(p);
+        if (page == PageId.Settings && _shell!.Current is SettingsVm s) s.Show(s.All.First(r => r.Id == "bartaskbar"));
+        ShowWindow();
+    }
+
     void ShowWindow() { _window!.Show(); if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal; _window.Activate(); }
 
     void BuildTray()
@@ -170,19 +185,24 @@ public partial class App : System.Windows.Application
         if (_client!.Connected && _shell is { } s)
         {
             items.Add(new Forms.ToolStripSeparator());
-            if (s.LockOn) items.Add(Loc.T("Turn the internet on"), null, (_, _) => _ = s.ToggleLockCommand.ExecuteAsync(null));
-            else
-            {
-                var stop = new Forms.ToolStripMenuItem(Loc.T("Lock the internet"));
-                foreach (var (text, minutes) in new (string, double?)[] { ("For 5 minutes", 5), ("For 15 minutes", 15), ("For one hour", 60), ("Until I turn it on again", null) }) stop.DropDownItems.Add(Loc.T(text), null, (_, _) => _ = s.LockAsync(minutes));
-                items.Add(stop);
-            }
+            FillLock(items);
             if (s.CanInstall) items.Add(Loc.T("Update NEXUS…"), null, (_, _) => { ShowWindow(); _ = s.InstallUpdateCommand.ExecuteAsync(null); });
             if (s.QuestionCount > 0) items.Add(Loc.T("Show the question"), null, (_, _) => s.ShowQuestionsCommand.Execute(null));
             items.Add($"{Loc.T("Modes")}: {s.SituationText}", null, (_, _) => { s.OpenPage(PageId.Modes); ShowWindow(); });
             items.Add(new Forms.ToolStripSeparator());
         }
+        SpeedBar.SpeedBarControl.AddSwitches(items, _shell!.Prefs.Speed, _shell.SetBar);
+        items.Add(new Forms.ToolStripSeparator());
         items.Add(Loc.T("Exit"), null, (_, _) => Shutdown());
+    }
+
+    void FillLock(Forms.ToolStripItemCollection items)
+    {
+        if (!_client!.Connected || _shell is not { } s) return;
+        if (s.LockOn) { items.Add(Loc.T("Turn the internet on"), null, (_, _) => _ = s.ToggleLockCommand.ExecuteAsync(null)); return; }
+        var stop = new Forms.ToolStripMenuItem(Loc.T("Lock the internet"));
+        foreach (var (text, minutes) in new (string, double?)[] { ("For 5 minutes", 5), ("For 15 minutes", 15), ("For one hour", 60), ("Until I turn it on again", null) }) stop.DropDownItems.Add(Loc.T(text), null, (_, _) => _ = s.LockAsync(minutes));
+        items.Add(stop);
     }
 
     /// <summary>The files are about to be replaced. Chrome must not start the bridge meanwhile; the next start of NEXUS registers it again.</summary>
@@ -195,7 +215,7 @@ public partial class App : System.Windows.Application
     {
         // Nothing of the portable copy stays behind: its other part gives the network back and ends.
         if (Portable.Active && _client is { } c) try { Task.Run(() => c.DoAsync(Portable.ExitCommand, null, 4)).Wait(); } catch (AggregateException x) { Trace.TraceWarning(x.InnerException?.Message); }
-        _tray?.Dispose(); _client?.Dispose(); _browser.Dispose();
+        _bar?.Dispose(); _tray?.Dispose(); _client?.Dispose(); _browser.Dispose();
         base.OnExit(e);
     }
 }

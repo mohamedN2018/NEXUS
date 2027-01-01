@@ -9,15 +9,29 @@ using Nexus.Engine.Browser;
 namespace Nexus.App;
 
 public enum SpeedUnit { Mbit, Megabyte, Kilobyte }
-public enum ActivityZone { All, Internet, Local }
-public enum ActivityOrder { Data, Speed, Name }
+public enum ActivityZone { All, Internet, Local, Rules, Idle }
 
-/// <summary>Speeds in the unit that the user chose, for reading and for typing.</summary>
+/// <summary>
+/// Speeds in the unit that the user chose, for reading and for typing. For reading it is where the scale begins: a number that
+/// grows too long goes on in the next unit, KB/s in MB/s and MB/s in GB/s. A limit is typed and shown in the chosen unit itself.
+/// </summary>
 public static class SpeedText
 {
     static double Bits(SpeedUnit u) => u switch { SpeedUnit.Megabyte => 8 * 1024 * 1024, SpeedUnit.Kilobyte => 8 * 1024, _ => 1e6 };
+    static string[] Scale(SpeedUnit u) => u switch { SpeedUnit.Megabyte => ["MB/s", "GB/s"], SpeedUnit.Kilobyte => ["KB/s", "MB/s", "GB/s"], _ => ["Mbit/s", "Gbit/s"] };
+    /// <summary>The number and its unit apart, for places that set them under each other. An unknown speed is a dash.</summary>
+    public static (string Value, string Unit) Split(double? bps, SpeedUnit u)
+    {
+        var units = Scale(u);
+        if (bps is not { } b) return ("—", units[0]);
+        double v = b / Bits(u);
+        int i = 0;
+        // 999.5 would be written as 1000.
+        while (v >= 999.5 && i < units.Length - 1) { v /= u == SpeedUnit.Mbit ? 1000 : 1024; i++; }
+        return ((b < 1 ? 0 : v).ToString(b < 1 || v >= 99.95 ? "0" : v < 0.995 ? "0.00" : "0.0", CultureInfo.InvariantCulture), units[i]);
+    }
     public static string Name(SpeedUnit u) => u switch { SpeedUnit.Megabyte => "MB/s", SpeedUnit.Kilobyte => "KB/s", _ => "Mbit/s" };
-    public static string Show(double? bps, SpeedUnit u) => bps is not { } b ? "—" : b < 1 ? "0" : (b / Bits(u)) switch { < 10 and var x => x.ToString("0.0#", CultureInfo.InvariantCulture), < 100 and var x => x.ToString("0.#", CultureInfo.InvariantCulture), var x => x.ToString("0", CultureInfo.InvariantCulture) };
+    public static string Show(double? bps, SpeedUnit u) => bps is null ? "—" : Split(bps, u) is var (v, unit) ? v + " " + unit : "";
     /// <summary>What was typed must come back as the same number.</summary>
     public static string Text(long? bps, SpeedUnit u) => bps is { } b ? (b / Bits(u)).ToString("0.###", CultureInfo.InvariantCulture) : "";
     public static long? Parse(string text, SpeedUnit u) => Input.Number(text, "Enter a speed as a number, for example 5 or 0.5.") is { } v ? (long)Math.Round(v * Bits(u)) : null;
@@ -25,7 +39,12 @@ public static class SpeedText
 
 public sealed record UnitChoice(SpeedUnit Value) { public override string ToString() => SpeedText.Name(Value); }
 
-/// <summary>A program, or one of its connections below it. The numbers and ticks in it are its speed rule.</summary>
+/// <summary>How a kind of rule stands for a row: none, written down only, in force, slowing down now, or keeping it from the internet.</summary>
+public enum SignState { None, Waiting, On, Busy, Blocked }
+/// <summary>One of the fixed places in the column "Rules". An empty place is a dot, so the same kind always stands in the same place.</summary>
+public sealed record RuleSign(string Glyph, SignState State, string? Tip);
+
+/// <summary>This PC, a program, or one of its connections below it. The numbers and ticks in it are its speed rule.</summary>
 public sealed partial class ActivityRow(string key, bool program, Func<ActivityRow, string, Task> save) : ObservableObject
 {
     bool _reading;
@@ -34,7 +53,12 @@ public sealed partial class ActivityRow(string key, bool program, Func<ActivityR
 
     public string Key => key;
     public bool IsProgram => program;
+    /// <summary>The first row: everything together, with the limits of the whole PC.</summary>
+    public bool IsPc { get; init; }
     public static PriorityChoice[] Priorities { get; } = [new(null), new(TrafficPriority.Critical), new(TrafficPriority.High), new(TrafficPriority.Normal), new(TrafficPriority.Low)];
+
+    /// <summary>The arrow of a closed row points to where its text begins to go.</summary>
+    public static string Closed => Loc.IsArabic ? "\uE76B" : "\uE76C";
 
     public string Name { get; init; } = "";
     public string? Path { get; init; }
@@ -44,16 +68,24 @@ public sealed partial class ActivityRow(string key, bool program, Func<ActivityR
     [ObservableProperty] string? _hint;
     [ObservableProperty] bool _open;
     [ObservableProperty] int _count;
-    [ObservableProperty] string _down = "", _up = "", _data = "";
+    [ObservableProperty] string _down = "", _up = "", _received = "", _sent = "";
+    [ObservableProperty] bool _downMoves, _upMoves, _online;
+    [ObservableProperty] IReadOnlyList<RuleSign> _signs = [];
+    /// <summary>The signs in words, for the tip and for screen readers.</summary>
+    [ObservableProperty] string _signsText = "";
     [ObservableProperty] bool _downOn, _upOn;
-    [ObservableProperty] string _downLimit = "", _upLimit = "";
+    [ObservableProperty] string _downLimit = "", _upLimit = "", _limitUnit = "";
     [ObservableProperty] PriorityChoice _priority = Priorities[0];
     [ObservableProperty] bool _slowed;
     [ObservableProperty] bool _blocked;
-    public double Speed { get; private set; }
-    public double Bytes { get; private set; }
+    public double Speed => DownBps + UpBps;
+    public double Bytes => BytesIn + BytesOut;
+    public double DownBps { get; private set; }
+    public double UpBps { get; private set; }
+    public double BytesIn { get; private set; }
+    public double BytesOut { get; private set; }
     /// <summary>Without a file there is nothing that a rule could name, the engine carries IPv4 only, and the service refuses to limit NEXUS itself.</summary>
-    public bool CanLimit => Path is not null && !Own && (Connection is not { } c || !Local(c) && !c.RemoteAddress.Contains(':'));
+    public bool CanLimit => IsPc || Path is not null && !Own && (Connection is not { } c || !Local(c) && !c.RemoteAddress.Contains(':'));
     bool Own => System.IO.Path.GetFileName(Path)?.ToLowerInvariant() is "nexus.exe" or "nexus.service.exe" or "nexus.browserbridge.exe";
     public static bool Local(ConnectionInfo c) => GeoIp.Default.Find(c.RemoteAddress)?.Local != false;
 
@@ -63,15 +95,35 @@ public sealed partial class ActivityRow(string key, bool program, Func<ActivityR
         try
         {
             (Connection, Rule, Slowed) = (connection, rule, slowed);
-            (Speed, Bytes) = ((down ?? 0) + (up ?? 0), (double)(received ?? 0) + (sent ?? 0));
-            (Down, Up, Data) = (SpeedText.Show(down, unit), SpeedText.Show(up, unit), received is null && sent is null ? "—" : Ui.Bytes(Bytes));
+            (DownBps, UpBps, BytesIn, BytesOut) = (down ?? 0, up ?? 0, received ?? 0, sent ?? 0);
+            (Down, Up, Received, Sent) = (SpeedText.Show(down, unit), SpeedText.Show(up, unit), Ui.Bytes(received), Ui.Bytes(sent));
+            (DownMoves, UpMoves) = (DownBps >= 1, UpBps >= 1);
             (DownOn, UpOn, Priority) = (rule?.LimitDown is not null, rule?.LimitUp is not null, Priorities.First(p => p.Value == rule?.Priority));
             // A number that is being typed stays until the rule really changed.
             if (rule?.DownBps != _shownDown || unit != _unit) (_shownDown, DownLimit) = (rule?.DownBps, SpeedText.Text(rule?.DownBps, unit));
             if (rule?.UpBps != _shownUp || unit != _unit) (_shownUp, UpLimit) = (rule?.UpBps, SpeedText.Text(rule?.UpBps, unit));
-            _unit = unit;
+            (_unit, LimitUnit) = (unit, SpeedText.Name(unit));
         }
         finally { _reading = false; }
+    }
+    /// <param name="running">The limiter works. Without it every rule of speed only waits.</param>
+    public void Sign(bool running, QuotaStatus? allowance, AppAccess access)
+    {
+        SignState State(bool set, bool off) => !set ? SignState.None : off || !running ? SignState.Waiting : Slowed ? SignState.Busy : SignState.On;
+        string Limit(string name, long? bps, bool off) => $"{Loc.T(name)}: {SpeedText.Show(bps, _unit)}{(off ? $" ({Loc.T("switched off")})" : "")}";
+        var r = Rule;
+        RuleSign[] now =
+        [
+            new("\uE74B", State(r?.DownBps is not null, r?.DownOff == true), r?.DownBps is { } d ? Limit("Download limit", d, r.DownOff) : null),
+            new("\uE74A", State(r?.UpBps is not null, r?.UpOff == true), r?.UpBps is { } u ? Limit("Upload limit", u, r.UpOff) : null),
+            new("\uE735", r?.Priority is null ? SignState.None : running ? SignState.On : SignState.Waiting, r?.Priority is { } p ? Loc.Name(p) : null),
+            new("\uE945", r?.Exempt != true ? SignState.None : running ? SignState.On : SignState.Waiting, r?.Exempt == true ? Loc.T("Full speed, no limits") : null),
+            new("\uE9F9", allowance is null ? SignState.None : allowance.Reached ? SignState.Busy : SignState.On, allowance is null ? null : $"{Loc.T("Allowance")}: {Ui.Bytes(allowance.Used)} / {Ui.Bytes(allowance.Policy.LimitBytes)}"),
+            new("\uE72E", access == AppAccess.Allowed ? SignState.None : SignState.Blocked, access == AppAccess.Allowed ? null : Loc.Name(access)),
+        ];
+        if (now.SequenceEqual(Signs)) return;
+        Signs = now;
+        SignsText = string.Join("\n", now.Where(s => s.Tip is not null).Select(s => s.Tip)) is { Length: > 0 } text ? text : Loc.T("No rule");
     }
     /// <summary>After a refusal the fields show the stored rule again.</summary>
     public void Reset() => (_shownDown, _shownUp) = (-1, -1);
@@ -94,14 +146,18 @@ public sealed partial class ActivityVm : PageVm
     readonly SemaphoreSlim _saving = new(1);
     List<AppTraffic> _apps = [];
     List<ConnectionInfo> _connections = [];
+    List<QuotaStatus> _quotas = [];
+    DateTime _quotasAt;
+    bool _shown;
+    const string Pc = "pc";
 
     public ObservableCollection<ActivityRow> Rows { get; } = [];
     public UnitChoice[] Units { get; } = [.. Enum.GetValues<SpeedUnit>().Select(u => new UnitChoice(u))];
     public ActivityZone[] Zones { get; } = Enum.GetValues<ActivityZone>();
-    public ActivityOrder[] Orders { get; } = Enum.GetValues<ActivityOrder>();
     [ObservableProperty] UnitChoice _unit;
     [ObservableProperty] ActivityZone _zone;
-    [ObservableProperty] ActivityOrder _order;
+    /// <summary>The name of the column and its direction: "Received-" shows the largest first.</summary>
+    [ObservableProperty] string _sortedBy = "Received-";
     [ObservableProperty] string _search = "";
     [ObservableProperty] ActivityRow? _selected;
     [ObservableProperty] TrafficStatus? _status;
@@ -119,9 +175,9 @@ public sealed partial class ActivityVm : PageVm
 
     partial void OnUnitChanged(UnitChoice value) { if (value is null) return; Shell.SetUnit(value.Value); OnPropertyChanged(nameof(ChartUnit)); Arrange(); }
     partial void OnZoneChanged(ActivityZone value) => Arrange();
-    partial void OnOrderChanged(ActivityOrder value) => Arrange();
+    partial void OnSortedByChanged(string value) => Arrange();
     partial void OnSearchChanged(string value) => Arrange();
-    partial void OnSelectedChanged(ActivityRow? value) => Draw();
+    partial void OnSelectedChanged(ActivityRow? value) { Describe(); Draw(); }
 
     public override Task LoadAsync() => TickAsync();
     public override async Task TickAsync()
@@ -129,12 +185,17 @@ public sealed partial class ActivityVm : PageVm
         _apps = await Api.GetAsync<List<AppTraffic>>("apps");
         _connections = await Api.GetAsync<List<ConnectionInfo>>("connections");
         Status = await Api.GetAsync<TrafficStatus>("traffic");
+        if (DateTime.UtcNow >= _quotasAt) (_quotas, _quotasAt) = (await Api.GetAsync<List<QuotaStatus>>("quotas"), DateTime.UtcNow.AddSeconds(15));
         OnPropertyChanged(nameof(Waiting));
         var now = DateTime.Now;
+        Remember(Pc, now, _apps.Sum(a => a.DownloadBps ?? 0), _apps.Sum(a => a.UploadBps ?? 0));
         foreach (var a in _apps) Remember(a.Key, now, a.DownloadBps, a.UploadBps);
         foreach (var g in _connections.GroupBy(Id)) Remember(g.Key, now, g.Sum(c => c.DownloadBps ?? 0), g.Sum(c => c.UploadBps ?? 0));
         foreach (var k in _past.Where(p => (now - p.Value.Last().At).TotalSeconds > 30).Select(p => p.Key).ToList()) { _past.Remove(k); _known.Remove(k); }
         Arrange();
+        if (!_shown && Shell.Wide && Selected is null) Selected = Rows.FirstOrDefault(r => r.IsPc);
+        _shown = true;
+        Describe();
         Draw();
     }
     void Remember(string key, DateTime at, double? down, double? up)
@@ -149,6 +210,9 @@ public sealed partial class ActivityVm : PageVm
     ActivityRow Get(string key, bool program, string name, string? path) => _known.TryGetValue(key, out var r) ? r : _known[key] = new ActivityRow(key, program, SaveAsync) { Name = name, Path = path };
 
     /// <summary>The rule that the fields of a row stand for. Rules with ports or a protocol are changed on the page of the rules.</summary>
+    TrafficPolicyStatus? RuleFor(ActivityRow r) => r.IsPc ? PcRule : RuleFor(r.Path, r.Connection);
+    TrafficPolicyStatus? PcRule => Status?.Policies.FirstOrDefault(s => s.Policy is { Source: PolicySource.User, Target: TrafficTarget.Device, Filtered: false });
+    QuotaStatus? Allowance(string? path) => _quotas.FirstOrDefault(q => q.Policy.Enabled && (path is null ? q.Policy.Target == TrafficTarget.Device : q.Policy.Target == TrafficTarget.Application && string.Equals(q.Policy.Path, path, StringComparison.OrdinalIgnoreCase)));
     TrafficPolicyStatus? RuleFor(string? path, ConnectionInfo? c) => path is null ? null : Status?.Policies.FirstOrDefault(s => s.Policy is { Source: PolicySource.User, Target: TrafficTarget.Application, Ports: null, Protocol: null } p && string.Equals(p.Path, path, StringComparison.OrdinalIgnoreCase) &&
         (c is null ? !p.Filtered : c.Domain is { } d ? p.Addresses.Count == 0 && p.Hosts.Count == 1 && p.Hosts[0].Equals(d, StringComparison.OrdinalIgnoreCase) : p.Hosts.Count == 0 && p.Addresses.Count == 1 && p.Addresses[0] == c.RemoteAddress));
 
@@ -156,7 +220,7 @@ public sealed partial class ActivityVm : PageVm
     {
         var unit = Unit.Value;
         string q = Search.Trim();
-        bool InZone(ConnectionInfo c) => Zone == ActivityZone.All || ActivityRow.Local(c) == (Zone == ActivityZone.Local);
+        bool InZone(ConnectionInfo c) => Zone is ActivityZone.All or ActivityZone.Rules or ActivityZone.Idle || ActivityRow.Local(c) == (Zone == ActivityZone.Local);
         bool Found(ConnectionInfo c) => q.Length == 0 || Has(c.Domain, q) || Has(c.RemoteAddress, q) || c.RemotePort.ToString(CultureInfo.InvariantCulture) == q;
         var byApp = _connections.Where(InZone).GroupBy(Owner, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
         var programs = new List<(ActivityRow Row, List<ConnectionInfo> Below)>();
@@ -164,19 +228,37 @@ public sealed partial class ActivityVm : PageVm
         {
             var below = byApp.GetValueOrDefault(a.ExecutablePath ?? a.Name) ?? byApp.GetValueOrDefault(a.Key) ?? [];
             var rule = RuleFor(a.ExecutablePath, null);
-            if (below.Count == 0 && (Zone != ActivityZone.All || a.ActiveConnections == 0 && (a.DownloadBps ?? 0) + (a.UploadBps ?? 0) < 1 && rule is null)) continue;
+            var allowance = a.ExecutablePath is { } file ? Allowance(file) : null;
+            bool idle = below.Count == 0 && a.ActiveConnections == 0 && (a.DownloadBps ?? 0) + (a.UploadBps ?? 0) < 1, ruled = rule is not null || allowance is not null || a.Access != AppAccess.Allowed;
+            if (Zone switch { ActivityZone.All => idle && !ruled, ActivityZone.Rules => !ruled, ActivityZone.Idle => !idle, _ => below.Count == 0 }) continue;
             bool named = q.Length == 0 || Has(a.Name, q) || Has(a.ExecutablePath, q);
             if (!named) { below = [.. below.Where(Found)]; if (below.Count == 0) continue; }
             var r = Get(a.Key, true, a.Name, a.ExecutablePath);
             (r.Title, r.Hint, r.Count, r.Blocked) = (a.Name, a.ExecutablePath, below.Count, a.Access != AppAccess.Allowed);
+            r.Online = !idle;
             r.Show(unit, a.DownloadBps, a.UploadBps, a.BytesReceived, a.BytesSent, rule?.Policy, rule?.Limiting == true);
+            r.Sign(Status?.EngineRunning == true, allowance, a.Access);
             programs.Add((r, below));
         }
         IEnumerable<(ActivityRow Row, List<ConnectionInfo> Below)> sorted = programs;
         // While somebody types, a row that jumps would take the field away.
         if (Typing) { var place = Rows.Select((r, i) => (r.Key, i)).ToDictionary(x => x.Key, x => x.i); sorted = programs.OrderBy(p => place.GetValueOrDefault(p.Row.Key, int.MaxValue)); }
-        else sorted = Order switch { ActivityOrder.Name => programs.OrderBy(p => p.Row.Title, StringComparer.CurrentCultureIgnoreCase), ActivityOrder.Speed => programs.OrderByDescending(p => p.Row.Speed).ThenByDescending(p => p.Row.Bytes), _ => programs.OrderByDescending(p => p.Row.Bytes) };
+        else
+        {
+            Func<ActivityRow, double> by = SortedBy[..^1] switch { "Sent" => r => r.BytesOut, "Down" => r => r.DownBps, "Up" => r => r.UpBps, _ => r => r.BytesIn };
+            bool falling = SortedBy[^1] == '-';
+            sorted = SortedBy.StartsWith("Name", StringComparison.Ordinal) ? falling ? programs.OrderByDescending(p => p.Row.Title, StringComparer.CurrentCultureIgnoreCase) : programs.OrderBy(p => p.Row.Title, StringComparer.CurrentCultureIgnoreCase)
+                : falling ? programs.OrderByDescending(p => by(p.Row)).ThenByDescending(p => p.Row.Bytes) : programs.OrderBy(p => by(p.Row)).ThenByDescending(p => p.Row.Bytes);
+        }
         var wanted = new List<ActivityRow>();
+        if (Zone == ActivityZone.All && q.Length == 0 && _past.ContainsKey(Pc))
+        {
+            if (!_known.TryGetValue(Pc, out var pc)) _known[Pc] = pc = new ActivityRow(Pc, false, SaveAsync) { Name = Loc.T("This PC"), IsPc = true, Title = Loc.T("This PC"), Hint = Loc.T("All programs") };
+            (pc.Count, pc.Online) = (_connections.Count, _connections.Count > 0);
+            pc.Show(unit, _apps.Sum(a => a.DownloadBps ?? 0), _apps.Sum(a => a.UploadBps ?? 0), _apps.Sum(a => a.BytesReceived ?? 0), _apps.Sum(a => a.BytesSent ?? 0), PcRule?.Policy, PcRule?.Limiting == true);
+            pc.Sign(Status?.EngineRunning == true, Allowance(null), AppAccess.Allowed);
+            wanted.Add(pc);
+        }
         foreach (var (row, below) in sorted)
         {
             wanted.Add(row);
@@ -186,7 +268,9 @@ public sealed partial class ActivityVm : PageVm
                 var r = Get(Id(c), false, row.Name, c.ExecutablePath);
                 var rule = RuleFor(c.ExecutablePath, c);
                 (r.Title, r.Hint) = (c.Domain ?? c.RemoteAddress, $"{c.RemoteAddress}:{c.RemotePort} {c.Protocol.ToString().ToUpperInvariant()}");
+                r.Online = true;
                 r.Show(unit, c.DownloadBps, c.UploadBps, c.BytesReceived, c.BytesSent, rule?.Policy, rule?.Limiting == true, c);
+                r.Sign(Status?.EngineRunning == true, null, AppAccess.Allowed);
                 wanted.Add(r);
             }
         }
@@ -203,13 +287,14 @@ public sealed partial class ActivityVm : PageVm
     {
         if (Selected is { } r && !_past.ContainsKey(r.Key)) Selected = null;
         var points = Selected is { } s ? _past[s.Key].ToList() : [.. _past.Where(p => _apps.Any(a => a.Key == p.Key)).SelectMany(p => p.Value).GroupBy(p => p.At).OrderBy(g => g.Key).Select(g => (g.Key, g.Sum(x => x.Down), g.Sum(x => x.Up)))];
-        ChartTitle = Selected switch { null => Loc.T("All programs"), { IsProgram: true } p => p.Title, { } c => $"{c.Name} · {c.Title}" };
+        ChartTitle = Selected switch { null => Loc.T("All programs"), { IsProgram: true } or { IsPc: true } => Selected.Title, { } c => $"{c.Name} · {c.Title}" };
         Chart = [new(Loc.T("Download"), "NxDown", [.. points.Select(p => new ChartPoint(p.At, p.Down))]), new(Loc.T("Upload"), "NxUp", [.. points.Select(p => new ChartPoint(p.At, p.Up))])];
         About = Selected switch
         {
             null => null,
             { Connection: { } c } => string.Join("  ·  ", new[] { Loc.Ltr($"{c.RemoteAddress}:{c.RemotePort}"), Place(c), GeoIp.Default.Find(c.RemoteAddress)?.Owner, Loc.T($"Process {c.ProcessId}"), Loc.T(c.State) }.Where(x => !string.IsNullOrEmpty(x))),
             { Path: { } p } => Loc.Ltr(p),
+            { IsPc: true } => null,
             _ => Loc.T("Windows does not tell where this program is, so it cannot get a rule."),
         };
     }
@@ -226,8 +311,8 @@ public sealed partial class ActivityVm : PageVm
             if (!row.CanLimit) throw new NexusException(Loc.T("Only internet connections over IPv4 of a program with a known file can be limited."));
             // The stored rule is read again: another field of this row may have been saved a moment ago.
             Status = await Api.GetAsync<TrafficStatus>("traffic");
-            var old = RuleFor(row.Path, row.Connection)?.Policy;
-            var p = old ?? new TrafficPolicy { Name = System.IO.Path.GetFileName(row.Path!), Path = row.Path, Hosts = row.Connection?.Domain is { } d ? [d] : [], Addresses = row.Connection is { Domain: null } c ? [c.RemoteAddress] : [] };
+            var old = RuleFor(row)?.Policy;
+            var p = old ?? (row.IsPc ? new TrafficPolicy { Name = Loc.T("This PC"), Target = TrafficTarget.Device } : null) ?? new TrafficPolicy { Name = System.IO.Path.GetFileName(row.Path!), Path = row.Path, Hosts = row.Connection?.Domain is { } d ? [d] : [], Addresses = row.Connection is { Domain: null } c ? [c.RemoteAddress] : [] };
             const string first = "Type the speed beside the tick first.";
             p = what switch
             {
@@ -268,5 +353,5 @@ public sealed partial class ActivityVm : PageVm
         await TickAsync();
     });
     [RelayCommand] Task Full() => Run(() => SaveAsync(Chosen, "full"));
-    [RelayCommand] void Details() { try { var r = Chosen; Shell.EditRule(r.Rule, r.Path!, r.Connection); } catch (NexusException e) { Error = e.Message; } }
+    [RelayCommand] void Details() { if (Selected is { IsPc: true } pc) { if (pc.Rule is { } whole) Shell.EditRule(whole, "", null); else Shell.OpenPage(PageId.Traffic); return; } try { var r = Chosen; Shell.EditRule(r.Rule, r.Path!, r.Connection); } catch (NexusException e) { Error = e.Message; } }
 }

@@ -29,17 +29,19 @@ Unpack `NEXUS-Portable.zip` anywhere on your PC and open `NEXUS.exe`. Do not ope
 
 | Section | What is there |
 |---|---|
-| Home | State of the connection, four switches, live chart |
+| Home | State of the connection, speed now with its chart, four switches, busiest programs, devices |
 | Programs | Applications, firewall, who talks to whom, live connections, VPN-only |
 | Privacy | Blocklists, privacy report, Chrome requests, DNS, VPN |
 | Protection | Security status and alerts, countries and addresses, network exposure, devices |
 | Speed | Speed limits, games, Route Lab, recommendations |
 | Usage | Data usage and allowances, history |
-| Tools | Website checks and repair |
-| Settings | All settings, and modes |
+| Tools | Ping, route, ports and addresses, website checks and repair |
+| Settings | All settings, modes, and About NEXUS |
+
+To explain NEXUS to somebody, click the logo: the page says what it does, who benefits and what comes next. **Copy this explanation** puts it into the clipboard as text.
 
 - **At the first start** three short steps show what NEXUS found on this PC. They turn nothing on by themselves. You find them again under **Settings → First steps**.
-- **Ctrl+K** finds every page and setting, in English and Arabic.
+- **Ctrl+K** finds every page and setting, in English and Arabic. **Ctrl+1** to **Ctrl+8** open the sections of the menu. All keys are at the end of the settings.
 - **Text size:** Settings → Text size, from 80 % to 200 %. Or hold Ctrl and press + or −, or turn the mouse wheel. **Ctrl+0** goes back to 100 %. In a small window the text grows only as far as everything still fits.
 - **F1** explains the open page: what it does, what it needs, its risks, and how to turn it off again.
 - Before a change that cuts connections or blocks something, NEXUS shows what will happen and how you undo it.
@@ -105,11 +107,24 @@ It blocks everything outside the tunnel, also while NEXUS reconnects. If the NEX
 
 NEXUS checks every change and undoes it if it does not help. Active changes are listed on the same page, with **Restore original**.
 
+## Test the network yourself
+
+**Tools → Network tools** works with any name or address. Nothing is sent before you press a button.
+
+| Button | What you learn |
+|---|---|
+| Ping | How fast the address answers, once a second until you stop, and how many answers are missing |
+| Trace the route | Each router on the way, with its country and owner |
+| Look up | The addresses of a name |
+| Test this port | Whether a program answers there, for example 3389 for Remote Desktop |
+
+To find out where a fault is, click the router under **Networks of this PC** and choose **Ping**, then do the same with `1.1.1.1`. If only the second one fails, the fault is behind your router. Test only devices that are yours or that you may test.
+
 ## Firewall
 
 Everything here is under **Programs**.
 
-- **Applications → Block** stops one program. **Pause** blocks it for a while.
+- **Applications:** choose a program to see its speed, its destinations and its rules, and to act on it. **Block** stops it. **Pause** blocks it for a while.
 - **Firewall → New rule** combines program, address, port and protocol. Fill in minutes for a temporary rule, or two times for a daily one.
 - A domain rule stands alone. It works through NEXUS DNS, so it needs Private DNS or a tunnel mode.
 - **Policy** decides about programs without a rule: allow everything, ask, or only programs on the list.
@@ -117,11 +132,15 @@ Everything here is under **Programs**.
 
 ## Limit speed
 
-1. Open **Speed → Live speed**. Every program shows its speed now. The plus sign opens its connections.
+1. Open **Speed → Live speed**. Every program shows its speed now, and the first row is the whole PC. The arrow opens the connections of a program.
 2. Type a number under **Download limit** or **Upload limit** and press Enter. In the row of a connection it counts for that site only.
 3. Choose **Turn the limiter on**. Open downloads and calls are cut once. Later changes cut nothing.
 
 To pause a limit, remove its tick. The number stays.
+
+The signs under **Rules** have fixed places: download limit, upload limit, priority, full speed, allowance, blocked. Red means in force, orange that it slows the program down now, and grey that it is written down but does not work now. Hold the mouse over them for the details.
+
+Click a row to see its properties and change its rules beside the table. Click a heading to sort. The buttons above show only the internet, the local network, programs with rules, or those that are offline.
 
 **Speed → Traffic Management** has the full form: folders, the whole PC, certain sites, addresses and ports, a limit for each connection, full speed, hours and days.
 
@@ -146,7 +165,11 @@ Open **Speed → Gaming**. NEXUS notices games from Steam, Epic Games and many k
 
 ## Data usage and allowances
 
-**Usage → Data Usage** shows what each program used per day, week or month. Select a program to see only its chart.
+**Usage → Data Usage** shows what each program used per day, week or month. Select a program to see only its chart. **At the end, at this rate** estimates the whole week or month from the days until now.
+
+**Calendar** shows every day of a month: the more data, the stronger the colour. A click on a day shows its hours and programs above. **Year** shows twelve months. NEXUS keeps one year. An empty day was not recorded, which is not the same as zero.
+
+If you used TrafficMonitor before, **Import from TrafficMonitor…** reads its file `history_traffic.dat`. Imported days have a dot. They count the whole network adapter, also the local network, so they can be higher than the days of NEXUS. They do not count for allowances, and **Remove the imported days** takes them away again.
 
 Under **New allowance** you set how much may be used. NEXUS warns you at 50, 80, 90 and 100 percent, and then does what you chose:
 
@@ -157,6 +180,20 @@ Under **New allowance** you set how much may be used. NEXUS warns you at 50, 80,
 | Block internet | Blocks the internet, but not the local network, until the period ends |
 
 **Allow 1 more hour** opens a used-up allowance for a while. Your provider's figure is usually a few percent higher, so set the allowance a little below your real one.
+
+## The speed beside the clock
+
+Turn it on in the menu of the NEXUS icon beside the clock with **Speed on the taskbar**, or in **Settings → Speed on the taskbar**. **Speed in a small window** shows the same figures in a window that you can drag anywhere. Both can be on together.
+
+- Move the mouse over it for the speed of every adapter, the internet data of today and the program with the most traffic.
+- Double-click: the page with the live speed. Right-click: unit, network adapter, internet lock and settings.
+- The speed moves to the next unit by itself, for example from KB/s to MB/s. The unit in the settings is the smallest one that is shown.
+- The settings also have the size, the colour, which direction stands above, a small chart, and the place: beside the clock or beside Start. **Move it by** shifts it by some pixels.
+- It shows all traffic of the network adapter, also with devices in your own network. The data of today counts only the internet.
+- A dash means that the speed is not known: the service does not run, or the chosen adapter is not connected.
+- If another program, for example TrafficMonitor, already shows something beside the clock, the speed stands next to it.
+- If Windows lets no window into the taskbar, the speed stands above it, and the settings say so. NEXUS tries again by itself.
+- It appears on the main screen only.
 
 ## Who talks to whom
 
@@ -175,7 +212,7 @@ Choose a level under **Privacy → Blocklists**. The lists need Private DNS.
 | Strict | Longer lists. Some sites or apps may stop working |
 | Aggressive | The longest lists, and windows with ads. More sites may stop working |
 
-If a site does not work, choose **Pause 10 min** and load it again. If it works then, add it under **Always reachable**. If your browser uses its own encrypted DNS ("Secure DNS" in Chrome), turn that off, or the lists do not work there. The lists count for the whole PC, not for single programs.
+If a site does not work, choose **Pause 10 min** and load it again. If it works then, add it under **Always reachable**. If your browser uses its own encrypted DNS ("Secure DNS" in Chrome), turn that off, or the lists do not work there. NEXUS tells you at the top of the page when it finds this. The lists count for the whole PC, not for single programs.
 
 ## Countries and dangerous addresses
 
@@ -185,7 +222,7 @@ Under **Protection → Countries and addresses** you choose countries that one p
 
 **Privacy → Privacy report** lists who can see what at this moment: your provider, the operator of your tunnel, your DNS provider, websites and the local network. **Test your browser** opens a page that shows what websites can read from it.
 
-**Protection → Security status** shows problems first, then tips. An alert names something unusual and the reason, for example:
+**Protection → Security status** shows problems first, then tips. **The last 7 days** sums up what was blocked and what was new. An alert names something unusual and the reason, for example:
 
 - a new device in your network,
 - another router address or DNS server than before,
@@ -234,7 +271,7 @@ Turn it on once:
 
 1. Choose **Turn on**.
 2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
-3. Choose **Load unpacked** and select the folder that NEXUS shows.
+3. Choose **Load unpacked** and select the folder that NEXUS shows. In Microsoft Edge the address is `edge://extensions`, and the folder is the same.
 4. Open or reload a page.
 
 Its icon in Chrome shows how much was blocked, and turns the blocker off for one site or everywhere. Ads that look like normal posts often stay, and YouTube can bring its ads back at any time. [More](BROWSER_EXTENSION.md#what-it-cannot-do)
@@ -283,5 +320,6 @@ NEXUS contacts these servers:
 | Private DNS is on, but a browser ignores domain rules | Turn off secure DNS in the browser, so that it uses Windows DNS |
 | A site or app stopped working after you turned on a list | **Privacy → Blocklists → Pause 10 min**. If it works then, add the site under **Always reachable** |
 | Some sites stop opening while Private DNS is on | Your line may not reach the addresses that public providers return. Go back to **Standard**, so that the DNS server of your network is used again |
+| A new block or permission works some seconds late | Another security program, such as Avast, can slow down the filters of Windows. Wait a moment and open the program again. Check important blocks once after you set them |
 
 Logs are in the folder `logs` beside the data.

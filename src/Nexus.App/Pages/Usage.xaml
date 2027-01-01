@@ -23,6 +23,10 @@
                 <StackPanel Orientation="Horizontal"><Rectangle Width="9" Height="9" Fill="{DynamicResource NxUp}" Margin="0,0,6,3"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'Upload'}"/></StackPanel>
                 <TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Report.Up, Converter={StaticResource F}, ConverterParameter=bytes, FallbackValue=—}"/>
               </StackPanel>
+              <StackPanel Style="{StaticResource Stat}" Visibility="{Binding Forecast, Converter={StaticResource F}, ConverterParameter=vis}">
+                <TextBlock Style="{StaticResource Small}" Text="{l:T 'At the end, at this rate'}" ToolTip="{l:T 'An estimate: the average until now goes on until the period ends.'}"/>
+                <TextBlock Style="{StaticResource Value}" FlowDirection="LeftToRight" HorizontalAlignment="Left"><Run Text="≈ "/><Run Text="{Binding Forecast, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=bytes}"/></TextBlock>
+              </StackPanel>
             </WrapPanel>
             <DockPanel Margin="0,10,0,4">
               <TextBlock DockPanel.Dock="Right" Margin="10,0,0,0" Visibility="{Binding SelectedApp, Converter={StaticResource F}, ConverterParameter=vis}"><Hyperlink Command="{Binding AllAppsCommand}"><Run Text="{l:T 'Show all programs'}"/></Hyperlink></TextBlock>
@@ -35,18 +39,37 @@
         </Border>
         <Border Style="{StaticResource Card}">
           <StackPanel>
+            <TextBlock Style="{StaticResource Head}" Text="{l:T 'Calendar'}"/>
+            <WrapPanel Margin="0,0,0,8">
+              <RadioButton GroupName="Sheet" Content="{l:T 'Month'}" IsChecked="{Binding Year, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=not}" Margin="0,0,14,4"/>
+              <RadioButton GroupName="Sheet" Content="{l:T 'Year'}" IsChecked="{Binding Year}" Margin="0,0,18,4"/>
+              <Button Content="{l:T 'Earlier'}" Command="{Binding SheetOlderCommand}" IsEnabled="{Binding CanGoBack}" Margin="0,0,8,4" AutomationProperties.Name="{l:T 'Earlier month or year'}"/>
+              <Button Content="{l:T 'Later'}" Command="{Binding SheetNewerCommand}" IsEnabled="{Binding CanComeBack}" Margin="0,0,12,4" AutomationProperties.Name="{l:T 'Later month or year'}"/>
+              <TextBlock Text="{Binding Sheet}" FlowDirection="LeftToRight" VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold" Margin="0,0,18,4"/>
+              <TextBlock VerticalAlignment="Center" FlowDirection="LeftToRight" Margin="0,0,0,4"><Run Text="↓ "/><Run Text="{Binding SheetDown, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=bytes}"/><Run Text="    ↑ "/><Run Text="{Binding SheetUp, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=bytes}"/></TextBlock>
+            </WrapPanel>
+            <l:MonthMap Data="{Binding Month}" Open="{Binding ShowDayCommand}" Height="330" AutomationProperties.Name="{l:T 'Data used on each day'}" Visibility="{Binding Year, Converter={StaticResource F}, ConverterParameter=gone}"/>
+            <l:BarChart Items="{Binding Months}" Height="210" AutomationProperties.Name="{l:T 'Data used in each month'}" Visibility="{Binding Year, Converter={StaticResource Vis}}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{Binding SheetNote}" Visibility="{Binding SheetNote, Converter={StaticResource F}, ConverterParameter=vis}"/>
+            <TextBlock Style="{StaticResource Note}" Text="{l:T 'The stronger the colour, the more data was used. An empty day was not recorded. Click a day for its hours and programs. NEXUS keeps one year.'}"/>
+            <WrapPanel Margin="0,6,0,0">
+              <Button Content="{l:T 'Import from TrafficMonitor…'}" Command="{Binding ImportDaysCommand}" Margin="0,0,8,4"/>
+              <Button Content="{l:T 'Remove the imported days'}" Command="{Binding ForgetDaysCommand}" Margin="0,0,8,4" Visibility="{Binding Imported, Converter={StaticResource F}, ConverterParameter=vis}"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'By program'}"/>
             <DataGrid l:Table.Empty="{l:T 'No program used the internet in this period.'}" ItemsSource="{Binding Apps}" SelectedItem="{Binding SelectedApp}" MaxHeight="330">
               <DataGrid.Columns>
-                <DataGridTemplateColumn Header="{l:T 'Program'}" SortMemberPath="Data.Name" Width="*" MinWidth="130">
-                  <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Style="{StaticResource Cell}" Text="{Binding Data.Name}" ToolTip="{Binding Data.Path}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="{l:T 'Program'}" SortMemberPath="Data.Name" Width="*" MinWidth="150"><DataGridTemplateColumn.CellTemplate><DataTemplate><DockPanel Margin="8,0"><l:AppIcon DockPanel.Dock="Left" Margin="0,0,10,0" Path="{Binding Data.Path}" Label="{Binding Data.Name}"/><TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Data.Name}" ToolTip="{Binding Data.Path}"/></DockPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
                 <DataGridTemplateColumn Header="{l:T 'Share'}" l:Table.Drop="3" SortMemberPath="Data.Percent" Width="190">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <DockPanel Margin="8,0">
                         <TextBlock DockPanel.Dock="Right" Width="46" Margin="8,0" TextAlignment="{l:LtrStart}" FlowDirection="LeftToRight" VerticalAlignment="Center" Text="{Binding Data.Percent, Converter={StaticResource F}, ConverterParameter=pct}"/>
-                        <ProgressBar Value="{Binding Data.Percent, Mode=OneWay}" Maximum="100" Height="4" VerticalAlignment="Center" Foreground="{DynamicResource NxDown}"/>
+                        <l:ShareBar Value="{Binding Data.Percent, Mode=OneWay}" Maximum="100" Height="6" VerticalAlignment="Center"/>
                       </DockPanel>
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>

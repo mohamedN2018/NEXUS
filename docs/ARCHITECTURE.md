@@ -103,6 +103,14 @@ The service pins its own sockets to the physical adapter (`IP_UNICAST_IF`) so th
 
 ETW reports the bytes of each process, up to a second late. Windows also reports the file of every program that starts, so that traffic of programs that have already ended still gets the right name. Command lines are not read, and starts are kept in memory only. Only internet addresses count. Traffic that the service or WireGuard carries for other programs is left out, because it was counted at the program already. Totals are stored per hour and program, and allowances use local time, including days without a midnight when the clock changes.
 
+The calendar adds days from `imported-usage` only where NEXUS has none itself. Allowances never see them.
+
+## The speed on the taskbar
+
+`Nexus.App/SpeedBar` draws what the service sends anyway once a second, so there is no second measurement. `TaskbarHost` puts a child window into `Shell_TrayWnd`, before the corner with the clock. Windows joins the input of parent and child window, so a frozen child would freeze the taskbar. Therefore this window has a thread of its own, which never waits for the window of NEXUS. It gets finished frames (`BarFrame`) and answers only with events.
+
+Twice a second it compares the place of the taskbar, the clock and the buttons, and creates its window again after a restart of Explorer or another scaling. If Windows refuses the child window, a window above the taskbar takes its place, and NEXUS tries again after 2, 8, 32 and then every 120 seconds. `SpeedBarPlace` in `Nexus.Domain` calculates the place and is tested without a taskbar.
+
 ## DNS
 
 Queries go to the first healthy provider. Providers are contacted by fixed IP with normal certificate validation, so no plain DNS lookup is needed. Names of the local network, private reverse zones and single-label names go only to the network's own DNS servers. Answers are cached for their TTL.
@@ -143,6 +151,7 @@ Windows keeps DNS settings across a restart, but nothing starts the portable cop
 
 **Privacy**
 - The kill switch fails open. If the service crashes, Windows lifts the block and traffic uses the normal connection until the service is back.
+- Other security software can slow down the filter engine of Windows. On a PC with Avast Antivirus, Windows logged about 55 late filter changes a minute, and a new rule sometimes took effect a second later, once not within 15 seconds. While Avast was paused, all of 614 changes worked at once. NEXUS cannot see this delay and shows the rule as active. To check: event 1030 in the log `Microsoft-Windows-WFP/Operational`.
 - With *Keep access to the local network* on, programs can still use the DNS server of the local network. Maximum Privacy blocks that.
 - Private DNS uses the addresses that the public provider returns. On some internet lines a few of them cannot be reached, although the DNS server of the network returns others that work. NEXUS does not notice this by itself.
 - Without a tunnel, your provider still sees IP addresses and usually site names.

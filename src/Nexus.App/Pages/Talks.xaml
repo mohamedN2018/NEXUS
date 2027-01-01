@@ -28,9 +28,9 @@
         </WrapPanel>
         <TextBlock Style="{StaticResource Note}" Margin="0,4,0,0" Text="{l:T 'From the history on this PC. Country and owner are estimates from data that ships with NEXUS, and what is a tracker comes from a short built-in list. The content of a connection is never read.'}"/>
       </StackPanel>
-      <DataGrid l:Table.Empty="{l:T 'Nothing in this period. The history fills while programs use the internet.'}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
+      <DataGrid Style="{StaticResource MainTable}" l:Table.Empty="{l:T 'Nothing in this period. The history fills while programs use the internet.'}" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
         <DataGrid.Columns>
-          <DataGridTextColumn Header="{l:T 'Program'}" Binding="{Binding Program}" SortMemberPath="Program" Width="130" ElementStyle="{StaticResource Cell}"/>
+          <DataGridTemplateColumn Header="{l:T 'Program'}" SortMemberPath="Program" Width="155"><DataGridTemplateColumn.CellTemplate><DataTemplate><DockPanel Margin="8,0"><l:AppIcon DockPanel.Dock="Left" Margin="0,0,10,0" Path="{Binding Path}" Label="{Binding Program}"/><TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Program}" ToolTip="{Binding Path}"/></DockPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
           <DataGridTextColumn Header="{l:T 'Destination'}" Binding="{Binding Target}" SortMemberPath="Target" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
           <DataGridTextColumn Header="{l:T 'Country'}" l:Table.Drop="2" Binding="{Binding Country}" SortMemberPath="Country" Width="110" ElementStyle="{StaticResource Cell}"/>
           <DataGridTextColumn Header="{l:T 'Owner'}" l:Table.Drop="4" Binding="{Binding Owner}" SortMemberPath="Owner" Width="130" ElementStyle="{StaticResource Ltr}"/>

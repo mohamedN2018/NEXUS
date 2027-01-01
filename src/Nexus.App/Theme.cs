@@ -16,22 +16,24 @@ public static class Theme
 
     public static readonly IReadOnlyList<Token> Tokens =
     [
-        // Surfaces, from back to front.
-        new("NxPage", "#1b1b1e", "#f3f3f5", () => SystemColors.WindowColor), new("NxNav", "#1b1b1e", "#f3f3f5", () => SystemColors.WindowColor),
-        new("NxCard", "#26262a", "#ffffff", () => SystemColors.WindowColor), new("NxRaised", "#303036", "#f0f0f3", () => SystemColors.ControlColor),
-        new("NxLine", "#38383f", "#e2e2e8", () => SystemColors.WindowTextColor), new("NxSel", "#34343b", "#e3e3e9", () => SystemColors.HighlightColor),
-        // Text.
-        new("NxInk", "#f2f2f4", "#19191d", () => SystemColors.WindowTextColor), new("NxMuted", "#b2b2bc", "#5a5a65", () => SystemColors.WindowTextColor),
-        // The one main button of a card: the strongest neutral colour. A red button would look like a danger.
-        new("NxAccent", "#f0f0f3", "#2a2a31", () => SystemColors.HighlightColor), new("NxAccentHover", "#d6d6dc", "#474751", () => SystemColors.HighlightColor), new("NxOnAccent", "#1b1b1e", "#ffffff", () => SystemColors.HighlightTextColor),
-        // The red of the logo marks the open place. Never a state.
+        // Surfaces, from back to front: the black of the logo, without a tint, so that its red is the only colour.
+        new("NxNav", "#0b0b0c", "#e9e9eb", () => SystemColors.WindowColor), new("NxPage", "#121214", "#f4f4f5", () => SystemColors.WindowColor),
+        new("NxCard", "#1b1b1e", "#ffffff", () => SystemColors.WindowColor), new("NxRaised", "#2a2a2e", "#eeeef0", () => SystemColors.ControlColor),
+        new("NxLine", "#37373c", "#d8d8dc", () => SystemColors.WindowTextColor), new("NxSel", "#4a171b", "#fadadc", () => SystemColors.HighlightColor),
+        // Text: the silver of the logo. A link is silver too and underlined, because red text is a problem.
+        new("NxInk", "#f5f5f6", "#18181b", () => SystemColors.WindowTextColor), new("NxMuted", "#b6b6bd", "#55555d", () => SystemColors.WindowTextColor), new("NxLink", "#e6e6ea", "#2b2b30", () => SystemColors.HotTrackColor),
+        // The red of the logo: the one main button of a card, and everything that is switched on. A state never has a red surface.
+        new("NxAccent", "#d0131d", "#c8101a", () => SystemColors.HighlightColor), new("NxAccentHover", "#ad0e17", "#a30c15", () => SystemColors.HighlightColor), new("NxOnAccent", "#ffffff", "#ffffff", () => SystemColors.HighlightTextColor),
+        new("NxOn", "#e3202b", "#c8101a", () => SystemColors.HighlightColor),
+        // The open place in the menu.
         new("NxMark", "#ff4b54", "#c8101a", () => SystemColors.HighlightColor),
-        // Switched on: the silver of the logo. On is not the same as good, so it is not green.
-        new("NxOn", "#d6d6dc", "#3c3c46", () => SystemColors.HighlightColor),
-        // Two series of a chart.
-        new("NxDown", "#338ced", "#257de0", () => SystemColors.HotTrackColor), new("NxUp", "#e76624", "#f47230", () => SystemColors.WindowTextColor),
+        // Two series of a chart: red and silver, far apart in brightness too, for people who do not see red.
+        new("NxDown", "#f5323d", "#d3121b", () => SystemColors.HotTrackColor), new("NxUp", "#c9cad0", "#8b8e97", () => SystemColors.WindowTextColor),
         // States. Always together with a symbol and a word.
-        new("NxGood", "#2fbf4a", "#007a15", () => SystemColors.WindowTextColor), new("NxWarn", "#fbb315", "#8f5e00", () => SystemColors.WindowTextColor), new("NxBad", "#ff7a7b", "#b3261e", () => SystemColors.WindowTextColor),
+        new("NxGood", "#3ccb74", "#0b7434", () => SystemColors.WindowTextColor), new("NxWarn", "#fbbd45", "#875800", () => SystemColors.WindowTextColor), new("NxBad", "#ff8385", "#b3261e", () => SystemColors.WindowTextColor),
+        // Ground of a symbol, and of the letter of a program without a picture. The open section has the metal red of the logo instead (NxBrand).
+        new("NxTile", "#34343a", "#3b3b42", () => SystemColors.HighlightColor), new("NxTile2", "#9c121b", "#9c121b", () => SystemColors.HighlightColor), new("NxTile3", "#5d5d67", "#5d5d67", () => SystemColors.HighlightColor), new("NxTile4", "#6b1a20", "#6b1a20", () => SystemColors.HighlightColor), new("NxTile5", "#85272e", "#85272e", () => SystemColors.HighlightColor),
+        new("NxOnTile", "#ffffff", "#ffffff", () => SystemColors.HighlightTextColor),
     ];
 
     /// <summary>Names inside the Windows theme of WPF that would otherwise show the accent colour of Windows.</summary>
@@ -43,33 +45,35 @@ public static class Theme
         ("NxOn", ["CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundFillCheckedPressed", "CheckBoxCheckBackgroundStrokeChecked", "CheckBoxCheckBackgroundStrokeCheckedPointerOver", "CheckBoxCheckBackgroundStrokeCheckedPressed",
             "RadioButtonOuterEllipseCheckedFill", "RadioButtonOuterEllipseCheckedStroke", "RadioButtonOuterEllipseCheckedStrokePointerOver", "RadioButtonCheckOuterEllipseCheckedFillPointerOver", "RadioButtonCheckOuterEllipseCheckedFillPressed", "RadioButtonCheckOuterEllipseCheckedStrokePressed",
             "ToggleButtonBackgroundChecked", "ToggleButtonBackgroundCheckedPointerOver", "ToggleButtonBackgroundCheckedPressed", "TextControlFocusedBorderBrush", "ComboBoxBorderBrushFocused"]),
+        ("NxRaised", ["ButtonBackground", "ComboBoxBackground", "TextControlBackground", "TextControlBackgroundPointerOver", "ToggleButtonBackground", "ComboBoxDropDownBackground", "ContextMenuBackground", "FlyoutBackground", "ToolTipBackground", "ToolTipBackgroundBrush"]),
+        ("NxSel", ["ButtonBackgroundPointerOver", "ButtonBackgroundPressed", "ComboBoxBackgroundPointerOver", "ComboBoxBackgroundPressed", "ComboBoxDropDownBackgroundPointerOver", "ComboBoxItemBackgroundSelected", "ToggleButtonBackgroundPointerOver"]),
+        ("NxLine", ["ButtonBorderBrush", "ButtonBorderBrushPointerOver", "ButtonBorderBrushPressed", "ComboBoxBorderBrush", "ComboBoxBorderBrushPointerOver", "ComboBoxBorderBrushPressed", "ComboBoxDropDownBorderBrush", "ContextMenuBorderBrush", "FlyoutBorderBrush", "ToolTipBorderBrush",
+            "TextControlBorderBrush", "TextControlBorderBrushPointerOver", "TextControlElevationBorderBrush", "ProgressBarBackground"]),
+        ("NxCard", ["TextControlBackgroundFocused", "ExpanderHeaderBackground", "ExpanderContentBackground"]),
+        ("NxOn", ["ComboBoxItemPillFillBrush", "TextControlBorderBrushFocused", "TextControlElevationBorderFocusedBrush"]),
         ("NxInk", ["AccentTextFillColorPrimaryBrush", "AccentTextFillColorSecondaryBrush", "AccentTextFillColorTertiaryBrush", "ListBoxItemSelectedForegroundThemeBrush"]),
         ("NxSel", ["ListBoxItemSelectedBackgroundThemeBrush", "ListBoxItemSelectedBackgroundPointerOverThemeBrush", "ListBoxItemSelectedBackgroundPressedThemeBrush", "ListBoxItemBackgroundSelectedPressedThemeBrush"]),
-        ("NxPage", ["CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver", "CheckBoxCheckGlyphForegroundCheckedPressed", "ToggleButtonForegroundChecked", "ToggleButtonForegroundCheckedPressed"]),
+        ("NxOnAccent", ["CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver", "CheckBoxCheckGlyphForegroundCheckedPressed", "ToggleButtonForegroundChecked", "ToggleButtonForegroundCheckedPressed"]),
     ];
 
-    /// <summary>The wallpaper shines softly through the window (Mica). Off with a contrast theme, or when Windows shows no transparency. Tests switch it off to compare colours.</summary>
-    public static bool Mica { get; set; } = true;
-    static bool ShowsMica => Mica && !SystemParameters.HighContrast && Environment.OSVersion.Version.Build >= 22621 && Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1) is not 0;
+    /// <summary>A page comes in softly. Tests switch it off to compare colours.</summary>
+    public static bool Motion { get; set; } = true;
 
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
-    [DllImport("dwmapi.dll")] static extern int DwmExtendFrameIntoClientArea(IntPtr window, int[] margins);
     [DllImport("uxtheme.dll")] static extern int SetWindowThemeAttribute(IntPtr window, int kind, uint[] options, uint size);
 
-    /// <summary>The frame of the window and its title bar belong to the page: same colour, or Mica behind both. Without support Windows ignores it.</summary>
+    /// <summary>The title bar has the colour of the menu. Without support Windows ignores it.</summary>
     public static void Frame(Window w, bool light)
     {
         if (PresentationSource.FromVisual(w) is not HwndSource { CompositionTarget: { } target } source) return;
-        bool mica = ShowsMica;
         void Set(int attribute, int value) => _ = DwmSetWindowAttribute(source.Handle, attribute, ref value, 4);
-        int margin = mica ? -1 : 0;
-        var page = SystemParameters.HighContrast ? SystemColors.WindowColor : Of(Tokens[0], light);
-        if (mica) w.Background = Brushes.Transparent; else w.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "NxPage");
-        target.BackgroundColor = mica ? Colors.Transparent : page;
-        _ = DwmExtendFrameIntoClientArea(source.Handle, [margin, margin, margin, margin]);
+        Color Colour(string key) => SystemParameters.HighContrast ? SystemColors.WindowColor : Of(Tokens.Single(t => t.Key == key), light);
+        w.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "NxPage");
+        target.BackgroundColor = Colour("NxPage");
+        var bar = Colour("NxNav");
         Set(20, light ? 0 : 1); // DWMWA_USE_IMMERSIVE_DARK_MODE
-        Set(38, mica ? 2 : 1); // DWMWA_SYSTEMBACKDROP_TYPE: Mica or none
-        Set(35, mica || SystemParameters.HighContrast ? -1 : page.R | page.G << 8 | page.B << 16); // DWMWA_CAPTION_COLOR
+        Set(38, 1); // DWMWA_SYSTEMBACKDROP_TYPE: none
+        Set(35, SystemParameters.HighContrast ? -1 : bar.R | bar.G << 8 | bar.B << 16); // DWMWA_CAPTION_COLOR
         _ = SetWindowThemeAttribute(source.Handle, 1, [3, 3], 8); // The menu shows the name and the logo already: WTNCA_NODRAWCAPTION and WTNCA_NODRAWICON.
     }
 
@@ -80,6 +84,21 @@ public static class Theme
 
     public static Color Of(Token t, bool light) => (Color)ColorConverter.ConvertFromString(light ? t.Light : t.Dark);
 
+    /// <summary>It belongs to the program and not to Styles.xaml, because a style of a page does not reach links inside its templates.</summary>
+    static readonly Lazy<Style> Link = new(() =>
+    {
+        var s = new Style(typeof(System.Windows.Documents.Hyperlink));
+        s.Setters.Add(new Setter(System.Windows.Documents.TextElement.ForegroundProperty, new DynamicResourceExtension("NxLink")));
+        s.Setters.Add(new Setter(System.Windows.Documents.Inline.TextDecorationsProperty, TextDecorations.Underline));
+        foreach (var state in new[] { ContentElement.IsMouseOverProperty, ContentElement.IsKeyboardFocusedProperty })
+        {
+            var t = new Trigger { Property = state, Value = true };
+            t.Setters.Add(new Setter(System.Windows.Documents.TextElement.ForegroundProperty, new DynamicResourceExtension("NxMark")));
+            s.Triggers.Add(t);
+        }
+        return s;
+    });
+
     public static void Apply(System.Windows.Application app, bool light)
     {
         IsLight = light;
@@ -87,6 +106,11 @@ public static class Theme
         // Whoever uses a contrast theme of Windows needs exactly its colours.
         bool contrast = SystemParameters.HighContrast;
         foreach (var t in Tokens) Set(t.Key, contrast ? t.Contrast() : Of(t, light));
+        var brand = contrast ? new LinearGradientBrush(SystemColors.HighlightColor, SystemColors.HighlightColor, 45) : new LinearGradientBrush(Color.FromRgb(0xee, 0x22, 0x2d), Color.FromRgb(0x96, 0x0b, 0x13), 55);
+        brand.Freeze();
+        app.Resources["NxBrand"] = brand;
+        (app.Resources["ControlCornerRadius"], app.Resources["PopupCornerRadius"]) = (new CornerRadius(8), new CornerRadius(8));
+        app.Resources[typeof(System.Windows.Documents.Hyperlink)] = Link.Value;
         foreach (var (token, keys) in Windows)
             foreach (var k in keys)
                 if (contrast) app.Resources.Remove(k); else app.Resources[k] = app.Resources[token];

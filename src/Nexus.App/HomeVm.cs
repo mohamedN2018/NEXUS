@@ -114,6 +114,9 @@ public sealed partial class ShellVm
     }
 }
 
+/// <summary>A program with its speed now. <paramref name="Most"/> is the speed of the fastest one, for the length of the bars.</summary>
+public sealed record BusyProgram(AppTraffic Data, double Most) { public string Rate => Ui.Rate((Data.DownloadBps ?? 0) + (Data.UploadBps ?? 0)); }
+
 public enum HomeState { Loading, Locked, Questions, Offline, Unprotected, Problems, Fine }
 
 /// <summary>Home: one sentence that says how things are, one button for the next step, and the four switches.</summary>
@@ -121,7 +124,10 @@ public sealed partial class DashboardVm : PageVm
 {
     public DashboardVm(ShellVm s) : base(s, "Dashboard", "\uE80F") => s.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(ShellVm.Snap) or nameof(ShellVm.Connected)) Judge(); };
 
-    public ObservableCollection<Row<AppTraffic>> TopApps { get; } = [];
+    [ObservableProperty] IReadOnlyList<BusyProgram> _topApps = [];
+    [ObservableProperty] IReadOnlyList<LanDevice>? _devices;
+    [ObservableProperty] int? _devicesOnline, _devicesNew;
+    [ObservableProperty] string? _devicesNote;
     [ObservableProperty] IReadOnlyList<ChartSeries>? _chart;
     [ObservableProperty] IReadOnlyList<Notification>? _events;
     /// <summary>True: none. False: some. Null: not checked yet.</summary>
@@ -136,11 +142,26 @@ public sealed partial class DashboardVm : PageVm
     {
         var p = await Api.GetAsync<List<ThroughputSample>>("samples");
         Chart = [new(Loc.T("Download"), "NxDown", p.Select(x => new ChartPoint(x.At.LocalDateTime, x.DownloadBps)).ToList()), new(Loc.T("Upload"), "NxUp", p.Select(x => new ChartPoint(x.At.LocalDateTime, x.UploadBps)).ToList())];
-        var apps = (await Api.GetAsync<List<AppTraffic>>("apps")).Where(a => a.ActiveConnections > 0).Take(6).ToList();
-        TopApps.Clear();
-        foreach (var a in apps) TopApps.Add(new(a));
+        var apps = (await Api.GetAsync<List<AppTraffic>>("apps")).Where(a => a.ActiveConnections > 0).OrderByDescending(Speed).ThenByDescending(a => a.BytesReceived + a.BytesSent).Take(5).ToList();
+        TopApps = [.. apps.Select(a => new BusyProgram(a, Math.Max(1, apps.Max(Speed))))];
+        ShowDevices(await Api.GetAsync<List<LanDevice>>("lan.devices"));
         Events = await Api.GetAsync<List<Notification>>("history.notifications", new LimitRequest(6));
         ShowSecurity(await Api.GetAsync<SecurityStatus>("security"));
+    }
+
+    static double Speed(AppTraffic a) => (a.DownloadBps ?? 0) + (a.UploadBps ?? 0);
+
+    /// <summary>What the last scan found. Home scans nothing by itself, and without a scan it says so instead of showing zero.</summary>
+    void ShowDevices(List<LanDevice> all)
+    {
+        var online = all.Where(d => d.IsOnline).ToList();
+        bool known = all.Count > 0;
+        // On the first day every device is new, which tells nothing.
+        bool compare = known && all.Min(d => d.FirstSeen) < DateTimeOffset.Now.AddDays(-1);
+        DevicesOnline = known ? online.Count : null;
+        DevicesNew = compare ? all.Count(d => d.FirstSeen > DateTimeOffset.Now.AddDays(-7)) : null;
+        DevicesNote = known ? null : Loc.T("Nothing is known yet. Scan the network to see its devices.");
+        Devices = [.. online.OrderByDescending(d => d.IsGateway).ThenByDescending(d => d.IsThisPc).ThenByDescending(d => d.FirstSeen).Take(4)];
     }
 
     void ShowSecurity(SecurityStatus x)
@@ -184,5 +205,6 @@ public sealed partial class DashboardVm : PageVm
         return Task.CompletedTask;
     }
     [RelayCommand] void OpenPage(string page) => Shell.OpenPage(Enum.Parse<PageId>(page));
+    [RelayCommand] void OpenProgram(string key) => Shell.OpenProgram(key);
     [RelayCommand] Task RefreshIp() => Run(async () => { if (await Api.GetAsync<string?>("publicip.refresh") is null) throw new NexusException(Loc.T("The public address could not be read.")); });
 }

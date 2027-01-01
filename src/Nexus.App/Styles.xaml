@@ -3,23 +3,37 @@
     <Setter Property="Background" Value="{DynamicResource NxCard}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource NxLine}"/>
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="CornerRadius" Value="8"/>
-    <Setter Property="Padding" Value="18,14"/>
-    <Setter Property="Margin" Value="0,0,10,10"/>
+    <Setter Property="CornerRadius" Value="14"/>
+    <Setter Property="Padding" Value="20,16"/>
+    <Setter Property="Margin" Value="0,0,12,12"/>
+  </Style>
+  <!-- The symbol of a card in a tile of its own. The ground is the colour of the section, or quiet without one. -->
+  <Style x:Key="Tile" TargetType="Border">
+    <Setter Property="Width" Value="38"/>
+    <Setter Property="Height" Value="38"/>
+    <Setter Property="CornerRadius" Value="11"/>
+    <Setter Property="Background" Value="{DynamicResource NxRaised}"/>
+    <Setter Property="VerticalAlignment" Value="Top"/>
+  </Style>
+  <Style x:Key="TileIcon" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+    <Setter Property="FontSize" Value="18"/>
+    <Setter Property="HorizontalAlignment" Value="Center"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
   </Style>
   <!-- A message above the page. The coloured edge repeats what its symbol and its words say. -->
   <Style x:Key="Banner" TargetType="Border" BasedOn="{StaticResource Card}">
     <Setter Property="BorderBrush" Value="{DynamicResource NxWarn}"/>
-    <Setter Property="BorderThickness" Value="3,0,0,0"/>
-    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="BorderThickness" Value="4,0,0,0"/>
+    <Setter Property="CornerRadius" Value="10"/>
     <Setter Property="Margin" Value="0,0,12,10"/>
     <Setter Property="Padding" Value="14,8"/>
   </Style>
   <!-- A part of a card that is set apart from the rest, for example figures in a dialog. -->
   <Style x:Key="Inset" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource NxRaised}"/>
-    <Setter Property="CornerRadius" Value="6"/>
-    <Setter Property="Padding" Value="12,8"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="14,10"/>
     <Setter Property="Margin" Value="0,0,0,10"/>
   </Style>
   <Style x:Key="Title" TargetType="TextBlock">
@@ -47,10 +61,16 @@
     <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
   </Style>
   <Style x:Key="Value" TargetType="TextBlock">
-    <Setter Property="FontSize" Value="20"/>
+    <Setter Property="FontSize" Value="22"/>
+    <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+  </Style>
+  <!-- The two figures that matter most on a page -->
+  <Style x:Key="Big" TargetType="TextBlock" BasedOn="{StaticResource Value}">
+    <Setter Property="FontSize" Value="34"/>
+    <Setter Property="FontWeight" Value="Bold"/>
   </Style>
   <Style x:Key="Icon" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
@@ -66,28 +86,66 @@
     <Setter Property="FlowDirection" Value="LeftToRight"/>
     <Setter Property="TextAlignment" Value="{l:LtrStart}"/>
   </Style>
-  <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
-    <Style.Triggers>
-      <Trigger Property="IsSelected" Value="True">
-        <Setter Property="Background" Value="{DynamicResource NxSel}"/>
-        <Setter Property="Foreground" Value="{DynamicResource NxInk}"/>
-      </Trigger>
-    </Style.Triggers>
+  <!-- Headings are quiet, without lines between them. The place where a column is made wider is still there. -->
+  <Style x:Key="Gripper" TargetType="Thumb">
+    <Setter Property="Width" Value="8"/>
+    <Setter Property="Cursor" Value="SizeWE"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter>
   </Style>
-  <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+  <Style TargetType="DataGridColumnHeader">
+    <Setter Property="Foreground" Value="{DynamicResource NxMuted}"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Height" Value="38"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridColumnHeader">
+      <Grid>
+        <Border x:Name="B" Background="Transparent" BorderBrush="{DynamicResource NxLine}" BorderThickness="0,0,0,1" Padding="8,0">
+          <DockPanel><TextBlock x:Name="S" DockPanel.Dock="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9" VerticalAlignment="Center" Visibility="Collapsed" Text="&#xE70E;" Foreground="{DynamicResource NxLink}"/><ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="False"/></DockPanel>
+        </Border>
+        <Thumb x:Name="PART_LeftHeaderGripper" HorizontalAlignment="Left" Style="{StaticResource Gripper}"/>
+        <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Style="{StaticResource Gripper}"/>
+      </Grid>
+      <ControlTemplate.Triggers>
+        <MultiTrigger><MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="CanUserSort" Value="True"/></MultiTrigger.Conditions><Setter Property="Foreground" Value="{DynamicResource NxInk}"/></MultiTrigger>
+        <Trigger Property="SortDirection" Value="Ascending"><Setter TargetName="S" Property="Visibility" Value="Visible"/><Setter Property="Foreground" Value="{DynamicResource NxInk}"/></Trigger>
+        <Trigger Property="SortDirection" Value="Descending"><Setter TargetName="S" Property="Visibility" Value="Visible"/><Setter TargetName="S" Property="Text" Value="&#xE70D;"/><Setter Property="Foreground" Value="{DynamicResource NxInk}"/></Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <!-- The mark is painted inside the template: the table writes its own colour over the background of a row, and the theme paints on cells. -->
+  <Style x:Key="TableRow" TargetType="DataGridRow">
+    <Setter Property="Foreground" Value="{DynamicResource NxInk}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridRow">
+      <Border x:Name="DGR_Border" Background="Transparent" CornerRadius="7" SnapsToDevicePixels="True">
+        <SelectiveScrollingGrid>
+          <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <DataGridCellsPresenter ItemsPanel="{TemplateBinding ItemsPanel}"/>
+          <DataGridDetailsPresenter Grid.Row="1" Visibility="{TemplateBinding DetailsVisibility}"/>
+        </SelectiveScrollingGrid>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource NxRaised}"/></Trigger>
+        <Trigger Property="IsSelected" Value="True"><Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource NxSel}"/></Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <!-- The whole row is marked, without a frame around each cell. Only the keyboard shows the cell that it is in. -->
+  <Style TargetType="DataGridCell">
+    <Setter Property="Foreground" Value="{DynamicResource NxInk}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell"><Border x:Name="B" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="6"><ContentPresenter VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource NxOn}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     <Style.Triggers>
-      <Trigger Property="IsSelected" Value="True">
-        <Setter Property="Background" Value="{DynamicResource NxSel}"/>
-        <Setter Property="Foreground" Value="{DynamicResource NxInk}"/>
-      </Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource NxMuted}"/></Trigger>
     </Style.Triggers>
   </Style>
   <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
     <Setter Property="AutoGenerateColumns" Value="False"/>
     <Setter Property="IsReadOnly" Value="True"/>
     <Setter Property="HeadersVisibility" Value="Column"/>
-    <Setter Property="RowHeight" Value="34"/>
+    <Setter Property="RowHeight" Value="42"/>
+    <!-- Named here, because the theme names its own one and that wins over a style for every row. -->
+    <Setter Property="RowStyle" Value="{StaticResource TableRow}"/>
     <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+    <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource NxLine}"/>
     <Setter Property="SelectionMode" Value="Single"/>
     <Setter Property="CanUserResizeRows" Value="False"/>
     <Setter Property="EnableRowVirtualization" Value="True"/>
@@ -96,6 +154,14 @@
     <Setter Property="l:Table.Smart" Value="True"/>
     <Setter Property="l:Table.Empty" Value="{l:T 'Nothing to show yet.'}"/>
   </Style>
+  <!-- A table that fills a page is a card itself. -->
+  <Style x:Key="MainTable" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+    <Setter Property="Background" Value="{DynamicResource NxCard}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource NxLine}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Border.CornerRadius" Value="14"/>
+    <Setter Property="Padding" Value="10,4,10,10"/>
+  </Style>
   <!-- On and off, as in the settings of Windows 11. The place of the knob tells the state, not only the colour. -->
   <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
     <Setter Property="Foreground" Value="{DynamicResource NxInk}"/>
@@ -103,15 +169,15 @@
     <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
       <DockPanel Background="Transparent">
-        <Border x:Name="Track" Width="40" Height="20" CornerRadius="10" BorderThickness="1" VerticalAlignment="Center" BorderBrush="{DynamicResource NxMuted}" Background="Transparent">
+        <Border x:Name="Track" Width="42" Height="22" CornerRadius="11" BorderThickness="1.5" VerticalAlignment="Center" BorderBrush="{DynamicResource NxMuted}" Background="Transparent">
           <Ellipse x:Name="Knob" Width="12" Height="12" Margin="3,0" HorizontalAlignment="Left" Fill="{DynamicResource NxMuted}"/>
         </Border>
         <ContentPresenter Margin="12,0,0,0" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True"><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style></ContentPresenter.Resources></ContentPresenter>
       </DockPanel>
       <ControlTemplate.Triggers>
         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="Background" Value="{DynamicResource NxRaised}"/></Trigger>
-        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Track" Property="Background" Value="{DynamicResource NxOn}"/><Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource NxOn}"/><Setter TargetName="Knob" Property="Fill" Value="{DynamicResource NxPage}"/><Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/></Trigger>
-        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Knob" Property="Width" Value="15"/></Trigger>
+        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Track" Property="Background" Value="{DynamicResource NxOn}"/><Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource NxOn}"/><Setter TargetName="Knob" Property="Fill" Value="{DynamicResource NxOnAccent}"/><Setter TargetName="Knob" Property="Width" Value="14"/><Setter TargetName="Knob" Property="Height" Value="14"/><Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Knob" Property="Width" Value="17"/></Trigger>
         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
@@ -130,36 +196,64 @@
     <Setter Property="Height" Value="32"/>
     <Setter Property="ToolTip" Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource Self}}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonBase">
-      <Border x:Name="B" CornerRadius="6" Background="Transparent" Padding="8,0"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
+      <Border x:Name="B" CornerRadius="8" Background="Transparent" Padding="8,0"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
       <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NxSel}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NxRaised}"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <!-- A whole line that can be opened -->
+  <Style x:Key="RowButton" TargetType="Button">
+    <Setter Property="Foreground" Value="{DynamicResource NxInk}"/>
+    <Setter Property="Margin" Value="-8,0"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+      <Border x:Name="B" CornerRadius="9" Background="Transparent" Padding="8,7"><ContentPresenter/></Border>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NxRaised}"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <!-- The main answer where red would read as "no" -->
+  <Style x:Key="SilverButton" TargetType="Button">
+    <Setter Property="Foreground" Value="{DynamicResource NxPage}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+      <Border x:Name="B" CornerRadius="8" Background="{DynamicResource NxInk}" Padding="12,4"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NxMuted}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <!-- Looks like a field, opens the search -->
   <Style x:Key="SearchButton" TargetType="Button">
     <Setter Property="Foreground" Value="{DynamicResource NxInk}"/>
-    <Setter Property="Height" Value="34"/>
+    <Setter Property="Height" Value="38"/>
     <Setter Property="ToolTip" Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource Self}}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-      <Border x:Name="B" CornerRadius="6" Background="{DynamicResource NxCard}" BorderBrush="{DynamicResource NxLine}" BorderThickness="1" Padding="12,0,8,0"><ContentPresenter VerticalAlignment="Center"/></Border>
+      <Border x:Name="B" CornerRadius="10" Background="{DynamicResource NxCard}" BorderBrush="{DynamicResource NxLine}" BorderThickness="1" Padding="12,0,8,0"><ContentPresenter VerticalAlignment="Center"/></Border>
       <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NxRaised}"/></Trigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <!-- One entry of the menu: the open one has a red mark and stronger text, not only another colour. -->
+  <Style TargetType="ListBoxItem">
+    <Setter Property="Foreground" Value="{DynamicResource NxInk}"/>
+    <Setter Property="Padding" Value="8,5"/>
+    <Setter Property="Margin" Value="0,1"/>
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+      <Border x:Name="B" CornerRadius="9" Background="Transparent" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NxRaised}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NxSel}"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
   <Style x:Key="MenuEntry" TargetType="ListBoxItem">
     <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
     <Setter Property="ToolTip" Value="{Binding Title}"/>
     <Setter Property="ToolTipService.Placement" Value="Right"/>
     <Setter Property="ToolTipService.IsEnabled" Value="{Binding DataContext.Narrow, RelativeSource={RelativeSource AncestorType=Window}}"/>
-    <Setter Property="Margin" Value="0,1"/>
+    <Setter Property="Margin" Value="0,2"/>
     <Setter Property="Foreground" Value="{DynamicResource NxInk}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
       <Grid Background="Transparent">
-        <Border x:Name="B" CornerRadius="6"/>
-        <Border x:Name="M" Width="3" CornerRadius="1.5" Margin="0,7" HorizontalAlignment="Left" Background="{DynamicResource NxMark}" Visibility="Hidden"/>
-        <ContentPresenter x:Name="C" Margin="12,9,8,9" VerticalAlignment="Center"/>
+        <Border x:Name="B" CornerRadius="10"/>
+        <Border x:Name="M" Width="3" CornerRadius="1.5" Margin="0,10" HorizontalAlignment="Left" Background="{DynamicResource NxMark}" Visibility="Hidden"/>
+        <ContentPresenter x:Name="C" Margin="9,6,8,6" VerticalAlignment="Center"/>
       </Grid>
       <ControlTemplate.Triggers>
-        <DataTrigger Binding="{Binding DataContext.Low, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter TargetName="C" Property="Margin" Value="12,4,8,4"/></DataTrigger>
+        <DataTrigger Binding="{Binding DataContext.Low, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter TargetName="C" Property="Margin" Value="9,2,8,2"/></DataTrigger>
         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NxRaised}"/></Trigger>
         <Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NxSel}"/><Setter TargetName="M" Property="Visibility" Value="Visible"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
       </ControlTemplate.Triggers>
@@ -168,15 +262,16 @@
   <DataTemplate x:Key="MenuItemView">
     <DockPanel>
       <Grid DockPanel.Dock="Left">
-        <TextBlock x:Name="Glyph" Style="{StaticResource Icon}" Text="{Binding Glyph}" FontSize="16" FontWeight="Normal" MinWidth="16" Margin="0,0,12,0"/>
-        <TextBlock x:Name="Dot" Style="{StaticResource Icon}" FontSize="10" FontWeight="Normal" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,-4,1,0" Visibility="Collapsed" Text="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=glyph, FallbackValue=''}" Foreground="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=status, FallbackValue={x:Null}}"/>
+        <Border x:Name="Glyph" Width="28" Height="28" CornerRadius="8" Margin="0,0,11,0" Background="{DynamicResource NxTile}"><TextBlock Style="{StaticResource TileIcon}" Text="{Binding Glyph}" FontSize="14" FontWeight="Normal" Foreground="{DynamicResource NxOnTile}"/></Border>
+        <TextBlock x:Name="Dot" Style="{StaticResource Icon}" FontSize="10" FontWeight="Normal" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,-4,-2,0" Visibility="Collapsed" Text="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=glyph, FallbackValue=''}" Foreground="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=status, FallbackValue={x:Null}}"/>
       </Grid>
       <TextBlock x:Name="Alert" DockPanel.Dock="Right" Style="{StaticResource Icon}" FontSize="12" FontWeight="Normal" ToolTip="{Binding Status.Reason, Converter={StaticResource F}, ConverterParameter=tip, FallbackValue={x:Null}}" Text="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=glyph, FallbackValue=''}" Foreground="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=status, FallbackValue={x:Null}}" Visibility="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=alert, FallbackValue=Collapsed}"/>
       <TextBlock x:Name="Text" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
     </DockPanel>
     <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter TargetName="Glyph" Property="Background" Value="{DynamicResource NxBrand}"/></DataTrigger>
       <DataTrigger Binding="{Binding DataContext.Narrow, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-        <Setter TargetName="Glyph" Property="Margin" Value="0,0,4,0"/><Setter TargetName="Text" Property="Visibility" Value="Collapsed"/><Setter TargetName="Alert" Property="Visibility" Value="Collapsed"/><Setter TargetName="Dot" Property="Visibility" Value="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=alert, FallbackValue=Collapsed}"/>
+        <Setter TargetName="Glyph" Property="Margin" Value="0"/><Setter TargetName="Text" Property="Visibility" Value="Collapsed"/><Setter TargetName="Alert" Property="Visibility" Value="Collapsed"/><Setter TargetName="Dot" Property="Visibility" Value="{Binding Status.State, Converter={StaticResource F}, ConverterParameter=alert, FallbackValue=Collapsed}"/>
       </DataTrigger>
     </DataTemplate.Triggers>
   </DataTemplate>
@@ -185,8 +280,52 @@
     <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
     <Setter Property="Foreground" Value="{DynamicResource NxMuted}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-      <Border x:Name="B" BorderThickness="0,0,0,2" BorderBrush="Transparent" Background="Transparent" Padding="2,6,2,7" Margin="0,0,24,0"><ContentPresenter/></Border>
-      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource NxInk}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource NxMark}"/><Setter Property="Foreground" Value="{DynamicResource NxInk}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger></ControlTemplate.Triggers>
+      <Border x:Name="B" CornerRadius="9" BorderThickness="1" BorderBrush="Transparent" Background="Transparent" Padding="14,7,14,8" Margin="0,0,4,0"><ContentPresenter/></Border>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource NxInk}"/><Setter TargetName="B" Property="Background" Value="{DynamicResource NxCard}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NxSel}"/><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource NxOn}"/><Setter Property="Foreground" Value="{DynamicResource NxInk}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <!-- A few filters beside each other. One is always chosen -->
+  <Style x:Key="PillEntry" TargetType="ListBoxItem" BasedOn="{StaticResource TabEntry}">
+    <Setter Property="AutomationProperties.Name" Value="{Binding Converter={StaticResource F}, ConverterParameter=loc}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+      <Border x:Name="B" CornerRadius="7" Background="Transparent" Padding="11,5,11,6" Margin="0,0,2,0"><ContentPresenter/></Border>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource NxInk}"/><Setter TargetName="B" Property="Background" Value="{DynamicResource NxRaised}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource NxAccent}"/><Setter Property="Foreground" Value="{DynamicResource NxOnAccent}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <!-- A tick for a dense table -->
+  <Style x:Key="Tick" TargetType="CheckBox">
+    <Setter Property="Foreground" Value="{DynamicResource NxInk}"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+      <Grid Background="Transparent" Width="24" Height="26">
+        <Border x:Name="Box" Width="17" Height="17" CornerRadius="4" BorderThickness="1.5" BorderBrush="{DynamicResource NxMuted}" Background="Transparent"><TextBlock x:Name="Mark" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" FontWeight="Bold" Text="&#xE73E;" Foreground="{DynamicResource NxOnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden"/></Border>
+      </Grid>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource NxInk}"/></Trigger>
+        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource NxOn}"/><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource NxOn}"/><Setter TargetName="Mark" Property="Visibility" Value="Visible"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35"/></Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <!-- A number in a dense table. Its frame appears when the mouse or the keyboard is on it -->
+  <Style x:Key="CellBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+    <Setter Property="Foreground" Value="{DynamicResource NxInk}"/>
+    <Setter Property="CaretBrush" Value="{DynamicResource NxInk}"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="FlowDirection" Value="LeftToRight"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="l:Focus.SaveOnEnter" Value="True"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+      <Border x:Name="B" Height="26" CornerRadius="5" BorderThickness="1" BorderBrush="Transparent" Background="Transparent" Padding="4,0">
+        <Grid><TextBlock x:Name="Empty" Text="{l:T 'None'}" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Margin="2,0" Visibility="Collapsed"/><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/></Grid>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="Text" Value=""><Setter TargetName="Empty" Property="Visibility" Value="Visible"/></Trigger>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource NxMuted}"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource NxOn}"/><Setter TargetName="B" Property="Background" Value="{DynamicResource NxPage}"/><Setter TargetName="Empty" Property="Visibility" Value="Collapsed"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+      </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <!-- Questions and answers, in the help and in the preview of a change -->

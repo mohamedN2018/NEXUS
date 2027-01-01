@@ -48,7 +48,7 @@ static class Program
             app.Resources["F"] = new FormatConverter();
             app.Resources["Vis"] = new BooleanToVisibilityConverter();
             UiPrefs.Folder = data;
-            Theme.Mica = args.Contains("--mica");
+            Theme.Motion = false;
             if (Arg("--scale") is { } scale) Layout.Scale = double.Parse(scale, System.Globalization.CultureInfo.InvariantCulture);
             Theme.Apply(app, light);
             Loc.IsArabic = arabic;
@@ -60,8 +60,9 @@ static class Program
             Wait(() => client.Connected, 30);
             if (!sample) Wait(Task.Run(() => Sample.Fill(client)));
 
+            if (sample) { NetToolsVm.ReadAdapters = () => SampleService.Adapters; Browsers.WithOwnDns = () => ["Edge"]; }
             var shell = new ShellVm(client, new BrowserRecorder(), new UiPrefs(arabic, light, Welcomed: true, Level: SettingLevel.Expert), 0);
-            var window = new MainWindow(shell) { WindowStartupLocation = WindowStartupLocation.Manual, Left = args.Contains("--mica") ? 60 : -20000, Top = args.Contains("--mica") ? 60 : 0, ShowActivated = false, ShowInTaskbar = false };
+            var window = new MainWindow(shell) { WindowStartupLocation = WindowStartupLocation.Manual, Left = args.Contains("--screen") ? 60 : -20000, Top = args.Contains("--screen") ? 60 : 0, ShowActivated = false, ShowInTaskbar = false };
             window.Show();
             shell.Visible = true;
             if (Arg("--zoom") is { } zoom) shell.Zoom = int.Parse(zoom, System.Globalization.CultureInfo.InvariantCulture);
@@ -76,18 +77,31 @@ static class Program
                     if (pages?.Contains(i) == false) continue;
                     shell.OpenPage((PageId)i);
                     Pump(sample ? 1500 : size == sizes[0] ? 450 : 120);
-                    if (sample && shell.Current is TalksVm) shell.Current.Info = null; if (shell.Current is ActivityVm { Rows.Count: > 0 } live && live.Rows.FirstOrDefault(r => r is { IsProgram: true, Count: > 1, Open: false }) is { } first) { live.ExpandCommand.Execute(first); live.Selected = first; Pump(300); }
+                    if (sample && shell.Current is TalksVm) shell.Current.Info = null;
+                    if (sample && shell.Current is UsageVm { Back: 0 } usage) { usage.SheetOlderCommand.Execute(null); Pump(300); } // A whole month.
+                    if (shell.Current is AppsVm && args.Contains("--details")) { shell.OpenProgram(((Row<AppTraffic>)((AppsVm)shell.Current).Rows.Cast<object>().First()).Data.Key); Pump(900); }
+                    if (sample && shell.Current is NetToolsVm tools) { SampleService.Fill(tools); Pump(300); }
+                    if (shell.Current is ActivityVm { Rows.Count: > 0 } live && live.Rows.FirstOrDefault(r => r is { IsProgram: true, Count: > 1, Open: false }) is { } first) { live.ExpandCommand.Execute(first); live.Selected = first; Pump(300); }
                     if (shell.Current is null) { failures.Add($"page {i}: opening it from another page shows nothing"); shell.Section = shell.Sections[0]; shell.Current = shell.Pages[i]; Pump(300); if (shell.Current is null) continue; }
                     string where = $"{size.Width}x{size.Height} page {i} {shell.Current.GetType().Name}";
                     foreach (var f in Layout.Problems(window)) failures.Add($"{where}: {f}");
+                    if (shell.Current is AppsVm { Selected: null } list && list.Rows.Cast<Row<AppTraffic>>().FirstOrDefault() is { } some)
+                    {
+                        // Again with the details of a program beside the table.
+                        list.Selected = some;
+                        Pump(250);
+                        foreach (var f in Layout.Problems(window)) failures.Add($"{where} with details: {f}");
+                        list.Selected = null;
+                        Pump(50);
+                    }
                     var marked = Layout.Marked(window).ToHashSet();
                     if (!marked.SetEquals(shell.Section.HasTabs ? [shell.Section, shell.Current] : [shell.Section])) failures.Add($"{where}: marked are {string.Join(", ", marked.Select(x => x is PageVm p ? p.Title : ((SectionVm)x).Title))}");
                     if (shots is not null) Layout.Save(window, Path.Combine(shots, $"{i:00}-{size.Width}x{size.Height}-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
                 }
             }
-            if (args.Contains("--mica") && shots is not null)
+            if (args.Contains("--screen") && shots is not null)
             {
-                // Mica exists only on the screen, so this one picture is taken from there, of this window alone.
+                // The title bar exists only on the screen, so this one picture is taken from there, of this window alone.
                 (window.Width, window.Height, window.Topmost) = (1280, 760, true);
                 shell.OpenPage((PageId)(pages?.First() ?? 0));
                 Pump(1200);
@@ -96,6 +110,27 @@ static class Program
                 using (var g = System.Drawing.Graphics.FromImage(shot)) g.CopyFromScreen((int)(window.Left * dpi.DpiScaleX), (int)(window.Top * dpi.DpiScaleY), 0, 0, shot.Size);
                 shot.Save(Path.Combine(shots, $"screen-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
             }
+            if (Arg("--bar") is { } live2) foreach (var f in SpeedTest.OnTaskbar(shell, client, int.Parse(live2), shots)) failures.Add("taskbar: " + f);
+            if (args.Contains("--internet"))
+            {
+                // The tools against the real internet. By hand only, because the result depends on the line.
+                shell.OpenPage(PageId.NetTools);
+                var t = shell.Pages.OfType<NetToolsVm>().Single();
+                t.Host = "example.com";
+                t.LookUpCommand.Execute(null); Wait(() => !t.Busy, 20);
+                t.TestPortCommand.Execute(null); Wait(() => !t.Busy, 20);
+                Console.WriteLine($"{t.LookupNote} {t.PortResult} {t.Error}");
+                foreach (var a in t.Addresses ?? []) Console.WriteLine($"  {a.Address} {a.Kind} {a.Country} {a.Owner}");
+                t.Host = "1.1.1.1";
+                t.PingCommand.Execute(null); Pump(6000); Console.WriteLine(t.PingResult);
+                var watch = Stopwatch.StartNew();
+                t.TraceCommand.Execute(null); Wait(() => !t.Tracing, 90);
+                Console.WriteLine($"{watch.Elapsed.TotalSeconds:0.0} s, {t.Hops?.Count} steps {t.Error} {t.Info}");
+                foreach (var h in t.Hops ?? []) Console.WriteLine($"  {h.Number} {(h.Address is null ? "-" : h.Number is 1 or 2 ? "(near)" : h.Address)} {h.Ms:0} ms {h.Country} {h.Owner}");
+                if (t.PingResult is not { Lost: < 3 } || t.Hops is not { Count: > 1 } || t.PortOpen != true) failures.Add("internet: a tool found nothing");
+            }
+            if (args.Contains("--explorer")) foreach (var f in SpeedTest.WithExplorer(shell, client)) failures.Add("taskbar: " + f);
+            if (pages is null || args.Contains("--dialogs")) foreach (var f in SpeedTest.Small(shell, shots, $"{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}")) failures.Add("speed: " + f);
             if (!sample && (pages is null || args.Contains("--dialogs"))) foreach (var f in Behaviour.Broken(shell, window, client, light)) failures.Add("behaviour: " + f);
             // Questions, first steps, search and help, in the smallest window and in a common one.
             if (pages is null || args.Contains("--dialogs"))
@@ -220,7 +255,7 @@ static class Rules
         [
             ("NxInk", ["NxPage", "NxNav", "NxCard", "NxRaised", "NxSel"], 4.5), ("NxMuted", ["NxPage", "NxNav", "NxCard", "NxRaised", "NxSel"], 4.5),
             ("NxGood", ["NxPage", "NxNav", "NxCard", "NxRaised"], 4.5), ("NxWarn", ["NxPage", "NxNav", "NxCard", "NxRaised"], 4.5), ("NxBad", ["NxPage", "NxNav", "NxCard", "NxRaised"], 4.5),
-            ("NxOnAccent", ["NxAccent", "NxAccentHover"], 4.5), ("NxMark", ["NxNav", "NxPage", "NxSel"], 3), ("NxOn", ["NxPage", "NxCard"], 3), ("NxDown", ["NxCard"], 3), ("NxUp", ["NxCard"], 2.7),
+            ("NxOnAccent", ["NxAccent", "NxAccentHover"], 4.5), ("NxLink", ["NxPage", "NxCard", "NxRaised"], 4.5), ("NxOnTile", ["NxTile", "NxTile2", "NxTile3", "NxTile4", "NxTile5"], 4.5), ("NxDown", ["NxUp"], 1.25), ("NxOnAccent", ["NxOn"], 3), ("NxMark", ["NxNav", "NxPage", "NxSel"], 3), ("NxOn", ["NxPage", "NxCard"], 3), ("NxDown", ["NxCard"], 3), ("NxUp", ["NxCard"], 3),
         ];
         Color Of(string key, bool light) => Theme.Of(Theme.Tokens.Single(t => t.Key == key), light);
         foreach (bool light in new[] { false, true })
@@ -284,6 +319,72 @@ static class Behaviour
         Expect(Row<ToggleSetting>("menu").Value == shell.NarrowMenu, "the row for the narrow menu is out of date");
         shell.NarrowMenu = !shell.NarrowMenu;
 
+        // A group shows its rows only, and a search looks everywhere again.
+        int whole = page.Rows.Cast<object>().Count();
+        page.Group = page.Groups[2];
+        Expect(page.Rows.Cast<SettingVm>().All(r => r.Group == page.Groups[2]) && page.Rows.Cast<object>().Count() is > 0 and var part && part < whole, "a group of settings shows other rows");
+        page.Show(Row<ToggleSetting>("history"));
+        Expect(page.Group == page.Groups[0] && page.Rows.Cast<SettingVm>().Any(r => r.Id == "history"), "a setting from the search stays hidden behind a group");
+        // Ctrl and a number opens a section.
+        shell.OpenSectionCommand.Execute("2");
+        Expect(shell.Section == shell.Sections[1] && shell.Sections[1].Pages.Contains(shell.Current), "Ctrl+2 does not open the second section");
+        shell.OpenAboutCommand.Execute(null);
+        if (shell.Current is AboutVm about)
+        {
+            foreach (var card in about.Does.Concat(about.Who))
+            {
+                about.OpenCommand.Execute(card);
+                Expect(shell.Current == shell.Pages[(int)card.Page!] && shell.Current.Title == card.PageTitle, $"the card {card.Title} does not open {card.PageTitle}");
+            }
+            string text = about.AsText();
+            Expect(about.Who.Concat(about.Next).All(c => text.Contains(c.Title) && text.Contains(c.Text)) && text.Contains(about.Headline), "the explanation to copy is not complete");
+        }
+        else Expect(false, "the logo does not open About NEXUS");
+        shell.OpenPage(PageId.Apps);
+
+        // The details belong to the chosen program, and the button for closing them closes them.
+        var programs = (AppsVm)shell.Current;
+        Program.Wait(() => programs.Rows.Cast<object>().Any(), 20);
+        string key = ((Row<AppTraffic>)programs.Rows.Cast<object>().First()).Data.Key;
+        shell.OpenProgram(key);
+        Program.Wait(() => programs.Selected?.Data.Key == key && programs.Destinations is not null, 20);
+        Expect(programs.Chart?.Count == 2 && programs.RulesOf is not null && programs.Error is null, $"the details of a program are missing ({programs.Error})");
+        programs.CloseDetailsCommand.Execute(null);
+        Expect(programs.Selected is null, "the details of a program stay open");
+
+        // The tools, against this PC itself: nothing leaves it.
+        shell.OpenPage(PageId.NetTools);
+        var tools = (NetToolsVm)shell.Current;
+        tools.Host = "no name!";
+        tools.PingCommand.Execute(null);
+        Expect(tools is { Pinging: false, Error: not null }, "a wrong name is not refused");
+        tools.Host = "127.0.0.1";
+        tools.PingCommand.Execute(null);
+        Program.Wait(() => tools.PingResult?.Sent >= 2, 15);
+        Expect(tools is { Pinging: true, Error: null, PingResult: { Lost: 0, Average: < 50 } }, $"pinging this PC fails: {tools.PingResult}");
+        shell.OpenPage(PageId.Smart);
+        Program.Wait(() => !tools.Pinging, 5);
+        int sent = tools.PingResult!.Sent;
+        Program.Pump(1300);
+        Expect(tools.PingResult!.Sent == sent, "pings go on after the page was left");
+        shell.OpenPage(PageId.NetTools);
+        tools.TraceCommand.Execute(null);
+        Program.Wait(() => !tools.Tracing, 30);
+        Expect(tools.Hops is [{ Number: 1, Address: "127.0.0.1" }] && tools.Error is null, $"the way to this PC has {tools.Hops?.Count} steps ({tools.Error})");
+        var door = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        door.Start();
+        int number = ((System.Net.IPEndPoint)door.LocalEndpoint).Port;
+        bool? Try(string port) { tools.Port = port; tools.TestPortCommand.Execute(null); Program.Wait(() => !tools.Busy, 15); return tools.PortOpen; }
+        Expect(Try(number.ToString()) == true, "an open port is reported as closed");
+        door.Stop();
+        Expect(Try(number.ToString()) == false && tools.PortResult is not null, "a closed port is reported as open");
+        Expect(Try("70000") is null && tools.Error is not null, "a port that does not exist is tested");
+        tools.LookUpCommand.Execute(null);
+        Program.Wait(() => !tools.Busy, 20);
+        Expect(tools.Addresses is [{ Address: "127.0.0.1", Kind: "IPv4" }], "looking up an address fails");
+        Expect(tools.Adapters is { Count: > 0 }, "no network of this PC is shown");
+        (tools.Error, tools.Host) = (null, "");
+
         // Whatever cuts the tunnel is explained first, and what changes nothing now is not.
         bool Asks(Task<bool> t) { bool asks = shell.Dialog is not null; shell.Dialog?.No(); Program.Wait(() => t.IsCompleted, 5); return asks; }
         NexusSettings plain = new(), tunnel = new() { Mode = PrivacyMode.Tunnel }, strict = tunnel with { KillSwitch = true };
@@ -300,7 +401,7 @@ static class Behaviour
         {
             bool Becomes(Func<TrafficPolicy?, bool> f) { for (int i = 0; i < 100; i++) { Program.Pump(100); if (f(row!.Rule)) return true; } return false; }
             row.DownLimit = "5";
-            Expect(Becomes(r => r is { DownBps: 5_000_000, LimitDown: 5_000_000, Filtered: false }) && row.DownOn, $"a typed limit is not saved for {row!.Name}, still listed: {live.Rows.Contains(row)}, error: {live.Error}");
+            Expect(Becomes(r => r is { DownBps: 5_000_000, LimitDown: 5_000_000, Filtered: false }) && row.DownOn && row.Signs is [{ State: not SignState.None, Tip: not null }, { State: SignState.None }, ..], $"a typed limit is not saved for {row!.Name}, still listed: {live.Rows.Contains(row)}, error: {live.Error}");
             row.DownOn = false;
             Expect(Becomes(r => r is { DownBps: 5_000_000, DownOff: true }) && row.DownLimit == "5", "a limit that is switched off loses its number");
             row.DownOn = true;
@@ -319,6 +420,23 @@ static class Behaviour
             Expect(Becomes(r => r is { DownBps: null, Priority: TrafficPriority.Critical }), "an emptied limit stays");
             row.Priority = ActivityRow.Priorities[0];
             Expect(Becomes(r => r is null), "a rule that says nothing stays");
+            // The first row is the whole PC. It stays first in every order, and its limit is no limit of a program.
+            row = live.Rows[0];
+            live.Selected = row;
+            row.UpLimit = "7";
+            Expect(row.IsPc && Becomes(r => r is { Target: TrafficTarget.Device, Path: null, UpBps: 7_000_000 }), $"the limit of the whole PC is not saved, error: {live.Error}");
+            live.SortedBy = "Name+";
+            var names = live.Rows.Where(r => r.IsProgram).Select(r => r.Title).ToList();
+            Expect(live.Rows[0].IsPc && names.SequenceEqual(names.Order(StringComparer.CurrentCultureIgnoreCase)), "a click on the heading of the names does not sort them");
+            live.SortedBy = "Received-";
+            live.Zone = ActivityZone.Rules;
+            Expect(live.Rows.All(r => !r.IsPc && (r.Signs.Any(x => x.State != SignState.None) || !r.IsProgram)), "the filter for rules shows programs without one");
+            live.Zone = ActivityZone.All;
+            row = live.Rows[0];
+            row.UpLimit = "";
+            Expect(row.IsPc && Becomes(r => r is null), "the limit of the whole PC stays");
+            live.Selected = live.Rows.FirstOrDefault(r => r is { IsProgram: true, Path: not null });
+            Expect(live.Facts.Any(f => f.Value == live.Selected?.Path), "the information does not name the file");
         }
 
         // Another server can be chosen while a tunnel is on.
@@ -420,6 +538,12 @@ static class Layout
     /// <summary>Texts and controls that WPF cut off, or that lie outside the window. Shortened texts with "…" and a tooltip are fine.</summary>
     public static IEnumerable<string> Problems(Window w)
     {
+        foreach (var g in Visible((FrameworkElement)w.Content).OfType<DataGrid>())
+        {
+            if (g.SelectedItem is { } chosen && g.ItemContainerGenerator.ContainerFromItem(chosen) is DataGridRow row && !SystemParameters.HighContrast && (row.Template.FindName("DGR_Border", row) as Border)?.Background != w.TryFindResource("NxSel")) yield return "the chosen row of a table is not marked";
+            var columns = g.Columns.Where(c => c.Visibility == Visibility.Visible).ToList();
+            if (columns.Sum(c => c.ActualWidth) < g.ActualWidth - 60 && columns.FirstOrDefault(c => c.Width.IsAbsolute && c.ActualWidth < c.Width.Value - 1) is { } thin) yield return $"column {thin.Header} is {thin.ActualWidth:0} of {thin.Width.Value:0} wide although there is room";
+        }
         var root = (FrameworkElement)w.Content;
         foreach (var e in Visible(root).OfType<FrameworkElement>())
         {

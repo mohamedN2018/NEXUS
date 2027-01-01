@@ -20,6 +20,7 @@
           <WrapPanel><TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,6" Text="{l:T '1. Open this address in Chrome and turn on “Developer mode”:'}"/><TextBlock Text="chrome://extensions" FlowDirection="LeftToRight" FontFamily="Consolas" VerticalAlignment="Center" Margin="0,0,10,6"/><Button Content="{l:T 'Copy address'}" Command="{Binding CopyExtensionsPageCommand}" Margin="0,0,0,6"/></WrapPanel>
           <WrapPanel><TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,6" Text="{l:T '2. Choose “Load unpacked” and select this folder:'}"/><Button Content="{l:T 'Copy folder path'}" Command="{Binding CopyFolderCommand}" Margin="0,0,8,6"/><Button Content="{l:T 'Show folder'}" Command="{Binding OpenFolderCommand}" Margin="0,0,0,6"/></WrapPanel>
           <TextBlock Text="{Binding Folder}" FlowDirection="LeftToRight" HorizontalAlignment="Left" FontFamily="Consolas" TextTrimming="CharacterEllipsis" Margin="0,0,0,8" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+          <TextBlock Style="{StaticResource Note}" Text="{l:T 'Microsoft Edge takes the same folder. Its address is edge://extensions.'}"/>
           <TextBlock Style="{StaticResource Note}" Text="{l:T '3. Open or reload any page. The requests appear here within a few seconds.'}"/>
           <Button Content="{l:T 'Turn off'}" Command="{Binding TurnOffCommand}" HorizontalAlignment="Left"/>
         </StackPanel>

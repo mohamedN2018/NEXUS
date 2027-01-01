@@ -15,6 +15,7 @@
           <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
           <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,2,0,0" Text="{Binding About}"/>
           <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,2,0,0" Visibility="{Binding Effect, Converter={StaticResource F}, ConverterParameter=vis}"><Run Text="{l:T 'Effect'}" FontWeight="SemiBold"/><Run Text=": "/><Run Text="{Binding Effect, Mode=OneWay}"/></TextBlock>
+          <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource NxWarn}" Text="{Binding Note}" Visibility="{Binding Note, Converter={StaticResource F}, ConverterParameter=vis}"/>
           <WrapPanel Visibility="{Binding IsStandard, Converter={StaticResource F}, ConverterParameter=gone}" Margin="0,3,0,0">
             <TextBlock Style="{StaticResource Small}" Margin="0,0,10,0"><Run Text="{l:T 'Standard value'}"/><Run Text=": "/><Run Text="{Binding StandardText, Mode=OneWay}"/></TextBlock>
             <TextBlock FontSize="12"><Hyperlink Command="{Binding DataContext.ResetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"><Run Text="{l:T 'Set back'}"/></Hyperlink></TextBlock>
@@ -32,14 +33,26 @@
         <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="260" Margin="0,0,16,4" AutomationProperties.Name="{l:T 'Search settings'}" ToolTip="{l:T 'Search settings'}"/>
         <TextBlock Text="{l:T 'Show'}" VerticalAlignment="Center" Margin="0,0,8,4" Foreground="{DynamicResource NxMuted}"/>
         <ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding Level}" Width="130" Margin="0,0,10,4" ToolTip="{l:T 'Basic shows what most people need. Expert shows everything. The search always looks everywhere.'}"/>
+        <ComboBox ItemsSource="{Binding Groups}" SelectedItem="{Binding Group}" Width="190" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Groups of settings'}"><ComboBox.Style><Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding DataContext.Small, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></ComboBox.Style></ComboBox>
         <TextBlock Text="{l:T 'Changes are saved at once.'}" VerticalAlignment="Center" Margin="0,0,0,4" Foreground="{DynamicResource NxMuted}"/>
       </WrapPanel>
+      <ListBox DockPanel.Dock="Left" Width="190" Margin="0,8,18,0" Padding="0" Background="Transparent" BorderThickness="0" ItemsSource="{Binding Groups}" SelectedItem="{Binding Group}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{l:T 'Groups of settings'}">
+        <ListBox.Style><Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}"><Style.Triggers><DataTrigger Binding="{Binding DataContext.Small, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></ListBox.Style>
+        <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="4,5"/></DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
       <ScrollViewer VerticalScrollBarVisibility="Auto" l:Focus.Marked="True">
         <StackPanel Margin="0,0,2,0">
           <TextBlock Style="{StaticResource Note}" Margin="0,8" Text="{l:T 'No setting has this word. Try another one.'}" Visibility="{Binding Nothing, Converter={StaticResource Vis}}"/>
           <ItemsControl Focusable="False" ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource SettingRow}">
             <ItemsControl.GroupStyle><GroupStyle><GroupStyle.HeaderTemplate><DataTemplate><TextBlock Style="{StaticResource Head}" Margin="2,12,0,8" Text="{Binding Name}"/></DataTemplate></GroupStyle.HeaderTemplate><GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><StackPanel><ContentPresenter/><ItemsPresenter/></StackPanel></ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle></GroupStyle></ItemsControl.GroupStyle>
           </ItemsControl>
+          <StackPanel Visibility="{Binding AtEnd, Converter={StaticResource Vis}}">
+          <TextBlock Style="{StaticResource Head}" Margin="2,12,0,8" Text="{l:T 'Keyboard'}"/>
+          <Border Style="{StaticResource Card}">
+            <ItemsControl ItemsSource="{Binding Keys}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+              <DockPanel Margin="0,4"><Border DockPanel.Dock="Left" Background="{DynamicResource NxRaised}" BorderBrush="{DynamicResource NxLine}" BorderThickness="1" CornerRadius="6" Padding="9,3" MinWidth="150" Margin="0,0,16,0"><TextBlock Text="{Binding Keys}" FlowDirection="LeftToRight" TextAlignment="Center" FontSize="12" FontWeight="SemiBold"/></Border><TextBlock Text="{Binding About}" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          </Border>
           <TextBlock Style="{StaticResource Head}" Margin="2,12,0,8" Text="{l:T 'About'}"/>
           <Border Style="{StaticResource Card}">
             <DockPanel>
@@ -51,6 +64,7 @@
               </StackPanel>
             </DockPanel>
           </Border>
+          </StackPanel>
         </StackPanel>
       </ScrollViewer>
     </DockPanel>

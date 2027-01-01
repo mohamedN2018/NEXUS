@@ -13,8 +13,15 @@
           <Button Content="{l:T 'Scan this network'}" Command="{Binding ScanCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,4"/>
         </StackPanel>
       </WrapPanel>
+      <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="20,12">
+        <WrapPanel>
+          <StackPanel Style="{StaticResource Stat}" Margin="0,0,44,0"><TextBlock Style="{StaticResource Value}" FontSize="26" Text="{Binding Online}"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'seen at the last scan'}"/></StackPanel>
+          <StackPanel Style="{StaticResource Stat}" Margin="0,0,44,0"><TextBlock Style="{StaticResource Value}" FontSize="26" Text="{Binding Known}"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'known devices'}"/></StackPanel>
+          <StackPanel Style="{StaticResource Stat}" Margin="0"><TextBlock Style="{StaticResource Value}" FontSize="26" Text="{Binding Fresh}"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'first seen in the last 7 days'}"/></StackPanel>
+        </WrapPanel>
+      </Border>
       <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Note}" Text="{l:T 'Traffic shown is only between this PC and each device. Traffic of other devices does not pass through this PC and cannot be seen from here.'}"/>
-      <DataGrid l:Table.Empty="{l:T 'No device yet. Scan the network that you are in.'}" ItemsSource="{Binding Rows}">
+      <DataGrid Style="{StaticResource MainTable}" l:Table.Empty="{l:T 'No device yet. Scan the network that you are in.'}" ItemsSource="{Binding Rows}">
         <DataGrid.Columns>
           <DataGridTemplateColumn Header="{l:T 'Online'}" SortMemberPath="Data.IsOnline" Width="100">
             <DataGridTemplateColumn.CellTemplate>
@@ -27,11 +34,12 @@
             </DataGridTemplateColumn.CellTemplate>
           </DataGridTemplateColumn>
           <DataGridTextColumn Header="{l:T 'IP address'}" Binding="{Binding Data.IpAddress}" SortMemberPath="Data.IpAddress" Width="130" ElementStyle="{StaticResource Ltr}"/>
-          <DataGridTextColumn Header="{l:T 'Name'}" Binding="{Binding Data.HostName, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.HostName" Width="*" MinWidth="130" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTemplateColumn Header="{l:T 'Name'}" SortMemberPath="Data.HostName" Width="*" MinWidth="170"><DataGridTemplateColumn.CellTemplate><DataTemplate><DockPanel Margin="8,0"><Border DockPanel.Dock="Left" Style="{StaticResource Tile}" Width="26" Height="26" CornerRadius="7" VerticalAlignment="Center" Margin="0,0,10,0"><TextBlock Style="{StaticResource TileIcon}" FontSize="13" Text="{Binding Data, Converter={StaticResource F}, ConverterParameter=device}"/></Border><TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Data, Converter={StaticResource F}, ConverterParameter=devicename}" ToolTip="{Binding Data.HostName}"/></DockPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
           <DataGridTextColumn Header="{l:T 'Manufacturer'}" l:Table.Drop="3" Binding="{Binding Data.Manufacturer, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.Manufacturer" Width="200" ElementStyle="{StaticResource Cell}"/>
           <DataGridTextColumn Header="{l:T 'MAC address'}" l:Table.Drop="5" Binding="{Binding Data.MacAddress, Converter={StaticResource F}, ConverterParameter=dash}" SortMemberPath="Data.MacAddress" Width="150" ElementStyle="{StaticResource Ltr}"/>
           <DataGridTextColumn Header="{l:T 'Sent'}" l:Table.Drop="3" Binding="{Binding Data.BytesSentFromThisPc, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesSentFromThisPc" Width="80" ElementStyle="{StaticResource Ltr}"/>
           <DataGridTextColumn Header="{l:T 'Received'}" l:Table.Drop="3" Binding="{Binding Data.BytesReceivedByThisPc, Converter={StaticResource F}, ConverterParameter=bytes}" SortMemberPath="Data.BytesReceivedByThisPc" Width="80" ElementStyle="{StaticResource Ltr}"/>
+          <DataGridTextColumn Header="{l:T 'First seen'}" l:Table.Drop="7" Binding="{Binding Data.FirstSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.FirstSeen" Width="110" ElementStyle="{StaticResource Cell}"/>
           <DataGridTextColumn Header="{l:T 'Last seen'}" l:Table.Drop="6" Binding="{Binding Data.LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSeen" Width="110" ElementStyle="{StaticResource Cell}"/>
         </DataGrid.Columns>
       </DataGrid>

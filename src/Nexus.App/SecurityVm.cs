@@ -43,8 +43,26 @@ public sealed partial class SecurityVm(ShellVm s) : PageVm(s, "Security status",
     [ObservableProperty] Row<SecurityAlert>? _selected;
     [ObservableProperty] string _summary = Loc.T("Loading…");
     [ObservableProperty] bool _showKnown;
+    [ObservableProperty] int _bad, _tips, _fine;
+    [ObservableProperty] bool? _good;
+    [ObservableProperty] WeekReport? _week;
+    DateTime _weekNext;
 
-    public override Task LoadAsync() => TickAsync();
+    public override async Task LoadAsync() { await TickAsync(); await WeekAsync(); }
+
+    /// <summary>The last seven days, from what this PC recorded anyway.</summary>
+    async Task WeekAsync()
+    {
+        if (DateTime.UtcNow < _weekNext) return;
+        var now = DateTimeOffset.Now;
+        var today = DateOnly.FromDateTime(now.LocalDateTime);
+        var blocked = await Api.GetAsync<List<BlockedConnection>>("history.blocked", new HistoryQuery(Since: now.AddDays(-7), Limit: WeekReport.Most));
+        var days = (await Api.GetAsync<UsageDaysReport>("usage.days", new UsageDaysRequest(today.AddDays(-6), today))).Days;
+        Week = WeekReport.Of(now, blocked, _status?.Alerts ?? [], await Api.GetAsync<List<LanDevice>>("lan.devices"), days);
+        _weekNext = DateTime.UtcNow.AddMinutes(1);
+    }
+    SecurityStatus? _status;
+
     public override async Task TickAsync() => Show(await Api.GetAsync<SecurityStatus>("security"));
     void Show(SecurityStatus x)
     {
@@ -53,7 +71,9 @@ public sealed partial class SecurityVm(ShellVm s) : PageVm(s, "Security status",
         if (!checks.Select(c => c.Id).SequenceEqual(Checks.Select(r => r.Data.Id))) Checks.Clear();
         Checks.Sync(checks, c => c.Id);
         Alerts.Sync(x.Alerts.Where(a => ShowKnown || !a.Known), a => a.Id);
+        _status = x;
         int bad = checks.Count(c => c.Level == CheckLevel.Warning), tips = checks.Count(c => c.Level == CheckLevel.Advice);
+        (Bad, Tips, Fine, Good) = (bad, tips, checks.Count(c => c.Level == CheckLevel.Good), x.ScannedAt is null ? null : bad == 0);
         Summary = x.ScannedAt is null ? Loc.T("The first check is running…")
             : Loc.T("{0} problems, {1} tips, {2} checks. Last look: {3}").Replace("{0}", bad.ToString(CultureInfo.InvariantCulture)).Replace("{1}", tips.ToString(CultureInfo.InvariantCulture)).Replace("{2}", checks.Count.ToString(CultureInfo.InvariantCulture)).Replace("{3}", x.ScannedAt.Value.LocalDateTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
     }
@@ -95,6 +115,28 @@ public sealed partial class ExposureVm(ShellVm s) : PageVm(s, "Network exposure"
     [RelayCommand] void Export() => Ui.ExportCsv("nexus-open-ports", ["Port", "Usual use", "Program", "File"], Listeners.Select(l => l.Data).Select(l => new object?[] { l.Port, l.Service, l.Program, l.Path }));
 }
 
+/// <summary>Reads one setting of the browsers of this user, and nothing else of them.</summary>
+public static class Browsers
+{
+    /// <summary>Replaced for pictures with sample data.</summary>
+    public static Func<IReadOnlyList<string>> WithOwnDns { get; set; } = Find;
+    static IReadOnlyList<string> Find()
+    {
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), firefox = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Mozilla", "Firefox", "Profiles");
+        List<string> found = [];
+        foreach (var (name, folder) in new[] { ("Chrome", @"Google\Chrome"), ("Edge", @"Microsoft\Edge"), ("Brave", @"BraveSoftware\Brave-Browser") })
+            if (Text(Path.Combine(local, folder, "User Data", "Local State")) is { } t && BrowserDns.ChromiumBypasses(t)) found.Add(name);
+        try { if (Directory.Exists(firefox) && Directory.EnumerateDirectories(firefox).Any(d => Text(Path.Combine(d, "prefs.js")) is { } t && BrowserDns.FirefoxBypasses(t))) found.Add("Firefox"); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return found;
+    }
+    /// <summary>The browser may be writing the file.</summary>
+    static string? Text(string file)
+    {
+        try { if (!File.Exists(file)) return null; using var s = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); if (s.Length > 20_000_000) return null; using var r = new StreamReader(s); return r.ReadToEnd(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+}
+
 public sealed partial class BlocklistVm(ShellVm s) : PageVm(s, "Blocklists", "\uE8F8")
 {
     public ObservableCollection<Row<BlocklistStatus>> Lists { get; } = [];
@@ -128,10 +170,14 @@ public sealed partial class BlocklistVm(ShellVm s) : PageVm(s, "Blocklists", "\u
     public override async Task TickAsync()
     {
         Ads = Shell.Browser.Ads;
+        if (DateTime.UtcNow >= _look) { _look = DateTime.UtcNow.AddSeconds(30); var own = await Task.Run(Browsers.WithOwnDns); Bypass = own.Count == 0 ? null : Loc.T("The lists do not reach {0}: it asks an encrypted DNS of its own.").Replace("{0}", string.Join(Loc.IsArabic ? "، " : ", ", own.Select(Loc.Ltr))); }
         Status = await Api.GetAsync<SecurityStatus>("security");
         Lists.Sync(Status.Lists, l => l.Id);
         ShowLevel(false);
     }
+    DateTime _look;
+    /// <summary>Browsers of this user that go past the lists. Null when there is none.</summary>
+    [ObservableProperty] string? _bypass;
     /// <summary>The blocker inside Chrome reaches what a list of names cannot, so its state stands here too.</summary>
     [ObservableProperty] AdState? _ads;
     [RelayCommand] void OpenRequests() => Shell.OpenPage(PageId.Requests);

@@ -16,6 +16,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         FlowDirection = Loc.IsArabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         DataContext = _vm = vm;
+        // As wide as the information beside the live speed needs, where the screen has the room.
+        var screen = SystemParameters.WorkArea;
+        (Width, Height) = (Math.Max(Width, Math.Min(1440 * vm.Zoom / 100.0, screen.Width * 0.9)), Math.Max(Height, Math.Min(900 * vm.Zoom / 100.0, screen.Height * 0.9)));
         SourceInitialized += (_, _) => Theme.Frame(this, Theme.IsLight);
         IsVisibleChanged += (_, _) => vm.Visible = IsVisible && WindowState != WindowState.Minimized;
         SizeChanged += (_, _) => Fit();
@@ -25,7 +28,7 @@ public partial class MainWindow : Window
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ShellVm.Zoom)) Fit();
-            if (e.PropertyName == nameof(ShellVm.Current) && SystemParameters.ClientAreaAnimation && Theme.Mica) PageHost.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0.2, 1, TimeSpan.FromMilliseconds(130)));
+            if (e.PropertyName == nameof(ShellVm.Current) && SystemParameters.ClientAreaAnimation && Theme.Motion) PageHost.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0.2, 1, TimeSpan.FromMilliseconds(130)));
             // When the tabs change, the list already has the open page as its selected item but at no position, and marks nothing.
             if (e.PropertyName == nameof(ShellVm.Section)) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => Tabs.SelectedIndex = vm.Section.Pages.ToList().IndexOf(vm.Current));
             if (e.PropertyName != nameof(ShellVm.Dialog)) return;
@@ -45,7 +48,7 @@ public partial class MainWindow : Window
     {
         double z = Math.Min(_vm.Zoom / 100.0, Math.Max(1, Math.Min(ActualWidth / MinWidth, ActualHeight / MinHeight)));
         Scaled.LayoutTransform = z == 1 ? Transform.Identity : new ScaleTransform(z, z);
-        (_vm.Small, _vm.Low) = (ActualWidth / z < 1080, ActualHeight / z < 720);
+        (_vm.Small, _vm.Low, _vm.Wide) = (ActualWidth / z < 1080, ActualHeight / z < 720, ActualWidth / z >= 1400);
     }
 
     static MainWindow()

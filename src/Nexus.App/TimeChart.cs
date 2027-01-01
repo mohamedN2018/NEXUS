@@ -81,9 +81,38 @@ public sealed class TimeChart : FrameworkElement
                 }
             }
             g.Freeze();
-            dc.DrawGeometry(null, new Pen(Ui.Brush(s.BrushKey), 2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, g);
+            dc.DrawGeometry(Shade(s.BrushKey), null, Ground(s, X, Y, top + ph));
+            dc.DrawGeometry(null, new Pen(Ui.Brush(s.BrushKey), 2.2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, g);
         }
         if (_mouse is { } m && m.X >= left && m.X <= w - right) DrawReadout(dc, m, X, Y, w);
+    }
+
+    /// <summary>The colour of the line, fading down to the axis.</summary>
+    static Brush Shade(string key)
+    {
+        var c = ((SolidColorBrush)Ui.Brush(key)).Color;
+        var b = new LinearGradientBrush(Color.FromArgb(70, c.R, c.G, c.B), Color.FromArgb(0, c.R, c.G, c.B), 90);
+        b.Freeze();
+        return b;
+    }
+    static StreamGeometry Ground(ChartSeries s, Func<DateTime, double> x, Func<double, double> y, double foot)
+    {
+        var g = new StreamGeometry();
+        using (var c = g.Open())
+        {
+            double? last = null;
+            foreach (var p in s.Points)
+            {
+                if (p.Value is not { } v) { if (last is { } end) c.LineTo(new Point(end, foot), false, false); last = null; continue; }
+                double at = x(p.At);
+                if (last is null) c.BeginFigure(new Point(at, foot), true, true);
+                c.LineTo(new Point(at, y(v)), false, false);
+                last = at;
+            }
+            if (last is { } e) c.LineTo(new Point(e, foot), false, false);
+        }
+        g.Freeze();
+        return g;
     }
 
     void DrawReadout(DrawingContext dc, Point m, Func<DateTime, double> x, Func<double, double> y, double w)
