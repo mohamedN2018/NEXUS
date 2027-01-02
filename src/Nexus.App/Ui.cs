@@ -96,9 +96,13 @@ public sealed class FormatConverter : IValueConverter
             "invis" => v is null or false or "" or 0 ? Visibility.Visible : Visibility.Collapsed,
             "not" => v is not true,
             "has" => v is not null,
-            "device" => v is LanDevice d1 ? d1.IsGateway ? "\uE704" : d1.IsThisPc ? "\uE977" : "\uE703" : "",
-            "devicename" => v is LanDevice d2 ? d2.IsThisPc ? Loc.T("This PC") : d2.IsGateway ? Loc.T("Router") : d2.HostName is { Length: > 0 } host ? Loc.Data(host) : d2.Manufacturer is { Length: > 0 } maker ? Loc.Data(maker) : Loc.T("Unknown device") : "—",
-            "event" => v switch { NotificationKind.NewApplication => "\uE71D", NotificationKind.WebsiteDown or NotificationKind.WebsiteRecovered => "\uE774", NotificationKind.TunnelDown or NotificationKind.TunnelUp => "\uE705", NotificationKind.QuotaWarning or NotificationKind.QuotaReached => "\uE9F9", NotificationKind.SecurityAlert => "\uE7BA", NotificationKind.Automation => "\uE945", NotificationKind.Error => "\uEA39", _ => "\uE946" },
+            "device" => v is LanDevice d1 ? d1.Kind switch
+            {
+                DeviceKind.Phone => "\uE8EA", DeviceKind.Tablet => "\uE70A", DeviceKind.Computer => "\uE977", DeviceKind.Laptop => "\uE7F8", DeviceKind.Television => "\uE7F4", DeviceKind.GameConsole => "\uE7FC", DeviceKind.Printer => "\uE749",
+                DeviceKind.Camera => "\uE722", DeviceKind.Speaker => "\uE7F5", DeviceKind.SmartHome => "\uE80F", DeviceKind.Storage => "\uEDA2", DeviceKind.NetworkDevice => "\uE704", _ => d1.IsGateway ? "\uE704" : d1.IsThisPc ? "\uE977" : "\uE703",
+            } : "",
+            "devicename" => v is LanDevice d2 ? d2.OwnName is { Length: > 0 } own ? own : d2.IsThisPc ? Loc.T("This PC") : d2.IsGateway ? Loc.T("Router") : d2.HostName is { Length: > 0 } host ? Loc.Data(host) : d2.Manufacturer is { Length: > 0 } maker ? Loc.Data(maker) : Loc.T("Unknown device") : "—",
+            "event" => v switch { NotificationKind.NewApplication => "\uE71D", NotificationKind.WebsiteDown or NotificationKind.WebsiteRecovered => "\uE774", NotificationKind.TunnelDown or NotificationKind.TunnelUp => "\uE705", NotificationKind.QuotaWarning or NotificationKind.QuotaReached => "\uE9F9", NotificationKind.SecurityAlert => "\uE7BA", NotificationKind.Device => "\uE703", NotificationKind.Automation => "\uE945", NotificationKind.Error => "\uEA39", _ => "\uE946" },
             // A shield with a check, with an exclamation mark, or empty.
             "shield" => v switch { true => "\uEA18", false => "\uE7BA", _ => "\uE7B3" },
             "country" => Place(v as GeoInfo ?? GeoIp.Default.Find(v as string)),
@@ -110,6 +114,8 @@ public sealed class FormatConverter : IValueConverter
             // The large sign on Home: only red when something is wrong would frighten, so everything that needs the user is a warning.
             "mood" => Ui.Brush(v switch { true => "NxGood", false => "NxWarn", _ => "NxMuted" }),
             "own" => v is PrivacyLevel.Own ? Visibility.Visible : Visibility.Collapsed,
+            "none" => v is null ? Visibility.Visible : Visibility.Collapsed,
+            "half" => v is double h ? h / 2 : double.PositiveInfinity,
             "gone" => v is true ? Visibility.Collapsed : Visibility.Visible,
             "tip" => v is string { Length: > 0 } r ? Loc.T(r) : null,
             "alert" => v is FeatureState.Attention or FeatureState.Error ? Visibility.Visible : Visibility.Collapsed,
@@ -129,6 +135,6 @@ public sealed class FormatConverter : IValueConverter
             _ => v,
         };
     }
-    static string Place(GeoInfo? g) => g switch { { Local: true } => Loc.T("Local network"), { Country: { } c } => GeoIp.Name(c, Loc.IsArabic), _ => "—" };
+    static string Place(GeoInfo? g) => g switch { { Local: true } => Loc.T("Local network"), { Country: { } c } => Loc.Country(c), _ => "—" };
     public object ConvertBack(object? v, Type t, object? p, CultureInfo c) => (string?)p == "not" ? v is not true : Binding.DoNothing;
 }

@@ -111,6 +111,7 @@ s.AddSingleton<IServiceModule>(p => p.GetRequiredService<WatchModule>());
 s.AddSingleton<SituationModule>();
 s.AddSingleton<IServiceModule>(p => p.GetRequiredService<SituationModule>());
 s.AddSingleton<IServiceModule, BackupModule>();
+s.AddSingleton<IServiceModule, LanModule>();
 s.AddSingleton<IntelligenceModule>();
 s.AddSingleton<IServiceModule>(p => p.GetRequiredService<IntelligenceModule>());
 if (portable) s.AddSingleton<IServiceModule, PortableModule>();

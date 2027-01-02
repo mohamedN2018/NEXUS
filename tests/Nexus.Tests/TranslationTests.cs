@@ -136,4 +136,31 @@ public class TranslationTests
             !all.Contains(k) && !templates.Contains(Regex.Replace(k, @"\{\d\}", "{}")) && !names.Contains(k)).ToList();
         Assert.True(unused.Count == 0, "Not used:\n" + string.Join("\n", unused));
     }
+
+    public static TheoryData<string> Others => new(Regex.Matches(File.ReadAllText(Path.Combine(App(), "Loc.cs")), @"new\(""([a-z]{2})"", ""[^""]+"", ""[a-z]{2}-[A-Z]{2}""").Select(m => m.Groups[1].Value).Where(c => c is not ("en" or "ar")));
+
+    /// <summary>The other languages hold the same texts as Arabic, with the same values and button names in them.</summary>
+    [Theory, MemberData(nameof(Others))]
+    public void Every_language_is_complete(string code)
+    {
+        static string Marks(string s) => string.Join("|", Regex.Matches(s, @"\{[^{}]*\}").Select(m => m.Value).Distinct().Order(StringComparer.Ordinal));
+        using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(App(), "Assets", "lang", code + ".json")));
+        Dictionary<string, string> Part(string name) => file.RootElement.GetProperty(name).Deserialize<Dictionary<string, string>>()!;
+        var (ui, guide) = (Part("ui"), Part("guide"));
+        var wrong = new List<string>();
+        foreach (var key in Arabic.Keys) if (!ui.TryGetValue(key, out var v) || v.Length == 0) wrong.Add("missing: " + key); else if (Marks(key) != Marks(v)) wrong.Add($"values differ: {key} | {v}");
+        wrong.AddRange(ui.Keys.Where(k => !Arabic.ContainsKey(k)).Select(k => "not used: " + k));
+        var all = new HashSet<string>();
+        foreach (var part in JsonDocument.Parse(File.ReadAllText(Path.Combine(App(), "Assets", "guide.json"))).RootElement.EnumerateObject())
+            foreach (var entry in part.Value.EnumerateObject())
+                foreach (var (text, i) in entry.Value.EnumerateArray().Select((p, i) => (p[0].GetString()!, i)))
+                {
+                    if (text.Length == 0) continue;
+                    string id = $"{part.Name}/{entry.Name}/{i}";
+                    all.Add(id);
+                    if (!guide.TryGetValue(id, out var v) || v.Length == 0) wrong.Add("missing: " + id); else if (Marks(text) != Marks(v)) wrong.Add($"names differ: {id} | {v}");
+                }
+        wrong.AddRange(guide.Keys.Where(k => !all.Contains(k)).Select(k => "not used: " + k));
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong.Take(40)));
+    }
 }

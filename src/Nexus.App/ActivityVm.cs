@@ -58,7 +58,7 @@ public sealed partial class ActivityRow(string key, bool program, Func<ActivityR
     public static PriorityChoice[] Priorities { get; } = [new(null), new(TrafficPriority.Critical), new(TrafficPriority.High), new(TrafficPriority.Normal), new(TrafficPriority.Low)];
 
     /// <summary>The arrow of a closed row points to where its text begins to go.</summary>
-    public static string Closed => Loc.IsArabic ? "\uE76B" : "\uE76C";
+    public static string Closed => Loc.Rtl ? "\uE76B" : "\uE76C";
 
     public string Name { get; init; } = "";
     public string? Path { get; init; }
@@ -298,7 +298,7 @@ public sealed partial class ActivityVm : PageVm
             _ => Loc.T("Windows does not tell where this program is, so it cannot get a rule."),
         };
     }
-    static string? Place(ConnectionInfo c) => GeoIp.Default.Find(c.RemoteAddress) switch { { Local: true } => Loc.T("Local network"), { Country: { } x } => GeoIp.Name(x, Loc.IsArabic), _ => null };
+    static string? Place(ConnectionInfo c) => GeoIp.Default.Find(c.RemoteAddress) switch { { Local: true } => Loc.T("Local network"), { Country: { } x } => Loc.Country(x), _ => null };
 
     /// <summary>Writes one changed field into the rule of the row. A rule that says nothing any more is removed.</summary>
     async Task SaveAsync(ActivityRow row, string what)

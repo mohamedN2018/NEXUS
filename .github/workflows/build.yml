@@ -1,0 +1,39 @@
+# Builds NEXUS from the source alone, on a fresh computer of GitHub: checks the parts, runs the unit tests and makes both packages.
+# Packages of the main branch get a signed record of where they come from: gh attestation verify NEXUS-Setup.exe --repo mohamedN2018/NEXUS
+# They are for checking. The files of a release come with the signed update file (docs/BUILDING.md), whose key is not on GitHub.
+name: Build
+on:
+  push: { branches: [main, 'v*'] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "build-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions: { contents: read, id-token: write, attestations: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false } # build\security.ps1 also searches the history for secrets.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { global-json-file: global.json }
+      - name: Inno Setup
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\Languages\Arabic.isl")) { choco upgrade innosetup --no-progress -y }
+      - name: Build, test and package
+        shell: powershell
+        run: .\build\build.ps1
+      - name: Record of origin
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with: { subject-path: "dist/NEXUS-Setup.exe, dist/NEXUS-Portable.zip" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: NEXUS
+          path: |
+            dist/NEXUS-Setup.exe
+            dist/NEXUS-Portable.zip
+            dist/NEXUS-sbom.json
+          if-no-files-found: error
+          retention-days: 30

@@ -6,7 +6,7 @@
     <DockPanel Margin="0,0,12,0">
       <WrapPanel DockPanel.Dock="Top">
         <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Program'}"/><ComboBox ItemsSource="{Binding Programs}" SelectedItem="{Binding Program}" Width="220"/></StackPanel>
-        <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Period'}"/><ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" Width="150"/></StackPanel>
+        <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Period'}"/><ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" MinWidth="150"/></StackPanel>
         <CheckBox Content="{l:T 'Only trackers and ads'}" IsChecked="{Binding TrackersOnly}" VerticalAlignment="Bottom" Margin="0,0,16,10"/>
         <Button Content="{l:T 'Read again'}" Command="{Binding RefreshCommand}" VerticalAlignment="Bottom" Margin="0,0,8,8"/>
         <Button Content="{l:T 'Export CSV'}" Command="{Binding ExportCommand}" VerticalAlignment="Bottom" Margin="0,0,8,8"/>

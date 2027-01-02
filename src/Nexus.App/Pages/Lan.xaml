@@ -3,7 +3,7 @@
     <ResourceDictionary Source="../Styles.xaml"/>
   </ResourceDictionary.MergedDictionaries>
   <DataTemplate DataType="{x:Type l:LanVm}">
-    <DockPanel Margin="0,0,12,0">
+    <DockPanel x:Name="Page" Margin="0,0,12,0">
       <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
         <StackPanel Margin="0,0,10,8">
           <TextBlock Style="{StaticResource Small}" Text="{l:T 'Network'}"/>
@@ -12,16 +12,67 @@
         <StackPanel VerticalAlignment="Bottom" Margin="0,0,0,4">
           <Button Content="{l:T 'Scan this network'}" Command="{Binding ScanCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,4"/>
         </StackPanel>
+        <CheckBox Content="{l:T 'Show as a map'}" IsChecked="{Binding Map}" VerticalAlignment="Bottom" Margin="8,0,0,12"/>
       </WrapPanel>
-      <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="20,12">
+      <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,12" Padding="20,12" Visibility="{Binding Selected, Converter={StaticResource F}, ConverterParameter=none}">
         <WrapPanel>
           <StackPanel Style="{StaticResource Stat}" Margin="0,0,44,0"><TextBlock Style="{StaticResource Value}" FontSize="26" Text="{Binding Online}"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'seen at the last scan'}"/></StackPanel>
           <StackPanel Style="{StaticResource Stat}" Margin="0,0,44,0"><TextBlock Style="{StaticResource Value}" FontSize="26" Text="{Binding Known}"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'known devices'}"/></StackPanel>
           <StackPanel Style="{StaticResource Stat}" Margin="0"><TextBlock Style="{StaticResource Value}" FontSize="26" Text="{Binding Fresh}"/><TextBlock Style="{StaticResource Small}" Text="{l:T 'first seen in the last 7 days'}"/></StackPanel>
         </WrapPanel>
       </Border>
-      <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Note}" Text="{l:T 'Traffic shown is only between this PC and each device. Traffic of other devices does not pass through this PC and cannot be seen from here.'}"/>
-      <DataGrid Style="{StaticResource MainTable}" l:Table.Empty="{l:T 'No device yet. Scan the network that you are in.'}" ItemsSource="{Binding Rows}">
+      <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Note}" Visibility="{Binding Selected, Converter={StaticResource F}, ConverterParameter=none}" Text="{l:T 'Traffic shown is only between this PC and each device. Traffic of other devices does not pass through this PC and cannot be seen from here.'}"/>
+      <Border x:Name="Details" DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="0,10,0,0" Visibility="{Binding Selected, Converter={StaticResource F}, ConverterParameter=vis}" Padding="20,12" MaxHeight="{Binding ActualHeight, ElementName=Page, Converter={StaticResource F}, ConverterParameter=half}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" VerticalAlignment="Top" Command="{Binding CloseDetailsCommand}" AutomationProperties.Name="{l:T 'Close the details'}"><TextBlock Text="&#xE711;" FontSize="11"/></Button>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel>
+          <WrapPanel>
+            <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Your name for it'}"/><TextBox Width="220" MaxLength="60" Text="{Binding OwnName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{l:T 'Your name for it'}"/></StackPanel>
+            <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Kind of device'}"/><ComboBox Width="180" ItemsSource="{Binding AllKinds}" SelectedItem="{Binding Kind}" AutomationProperties.Name="{l:T 'Kind of device'}"/></StackPanel>
+            <CheckBox Content="{l:T 'Tell me when it comes or leaves'}" ToolTip="{l:T 'NEXUS asks this device every half minute whether it is there. It counts as gone after five silent minutes.'}" IsChecked="{Binding Watched}" IsEnabled="{Binding CanWatch}" VerticalAlignment="Bottom" Margin="0,0,16,10"/>
+          </WrapPanel>
+          <WrapPanel>
+            <Button Content="{l:T 'Save'}" Command="{Binding SaveDeviceCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,4"/>
+            <Button Content="{l:T 'Wake it up'}" ToolTip="{l:T 'Wakes a sleeping computer that allows this in its settings.'}" Command="{Binding WakeCommand}" IsEnabled="{Binding CanWatch}" Margin="0,0,8,4"/>
+            <Button Content="{l:T 'Ping and ports…'}" Command="{Binding TestDeviceCommand}" Margin="0,0,8,4"/>
+          </WrapPanel>
+          <ItemsControl Focusable="False" ItemsSource="{Binding Visits}" MaxHeight="110" Margin="0,4,0,0">
+            <ItemsControl.Template><ControlTemplate TargetType="ItemsControl"><ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><ItemsPresenter/></ScrollViewer></ControlTemplate></ItemsControl.Template>
+            <ItemsControl.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal" Margin="0,2"><TextBlock Style="{StaticResource Icon}" Text="{Binding Online, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Online, Converter={StaticResource F}, ConverterParameter=status}"/><TextBlock Margin="8,0" Text="{Binding What}"/><TextBlock Foreground="{DynamicResource NxMuted}" FlowDirection="LeftToRight" Text="{Binding At, Converter={StaticResource F}, ConverterParameter=time}"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        </ScrollViewer>
+        </DockPanel>
+      </Border>
+      <Grid>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Map, Converter={StaticResource Vis}}">
+        <ItemsControl Focusable="False" ItemsSource="{Binding Networks}">
+          <ItemsControl.Resources>
+            <DataTemplate DataType="{x:Type l:MapDevice}">
+              <Button Margin="0,0,10,10" Padding="10,8" Width="184" HorizontalContentAlignment="Stretch" Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Data, Converter={StaticResource F}, ConverterParameter=devicename}">
+                <DockPanel>
+                  <Border DockPanel.Dock="Left" Style="{StaticResource Tile}" Width="34" Height="34" Margin="0,0,10,0"><TextBlock Style="{StaticResource TileIcon}" Text="{Binding Data, Converter={StaticResource F}, ConverterParameter=device}"/></Border>
+                  <TextBlock DockPanel.Dock="Right" Style="{StaticResource Icon}" VerticalAlignment="Center" FontSize="12" Text="{Binding Data.IsOnline, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding Data.IsOnline, Converter={StaticResource F}, ConverterParameter=status}"/>
+                  <StackPanel><TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding Data, Converter={StaticResource F}, ConverterParameter=devicename}" ToolTip="{Binding Data, Converter={StaticResource F}, ConverterParameter=devicename}"/><TextBlock Style="{StaticResource Small}" FlowDirection="LeftToRight" HorizontalAlignment="Left" Text="{Binding Data.IpAddress}"/></StackPanel>
+                </DockPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.Resources>
+          <ItemsControl.ItemTemplate><DataTemplate>
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+              <StackPanel>
+                <TextBlock Style="{StaticResource Small}" FlowDirection="LeftToRight" HorizontalAlignment="Center" Margin="0,0,0,8" Text="{Binding Net}"/>
+                <ContentControl Focusable="False" HorizontalAlignment="Center" Content="{Binding Router}"/>
+                <Rectangle Width="2" Height="18" Margin="0,-10,0,0" Fill="{DynamicResource NxMark}" HorizontalAlignment="Center"/>
+                <Rectangle Height="2" Fill="{DynamicResource NxMark}" Margin="0,0,0,14"/>
+                <ItemsControl Focusable="False" ItemsSource="{Binding Devices}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel HorizontalAlignment="Center"/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
+              </StackPanel>
+            </Border>
+          </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+      <DataGrid Visibility="{Binding Map, Converter={StaticResource F}, ConverterParameter=gone}" SelectedItem="{Binding Selected}" Style="{StaticResource MainTable}" l:Table.Empty="{l:T 'No device yet. Scan the network that you are in.'}" ItemsSource="{Binding Rows}">
         <DataGrid.Columns>
           <DataGridTemplateColumn Header="{l:T 'Online'}" SortMemberPath="Data.IsOnline" Width="100">
             <DataGridTemplateColumn.CellTemplate>
@@ -43,6 +94,7 @@
           <DataGridTextColumn Header="{l:T 'Last seen'}" l:Table.Drop="6" Binding="{Binding Data.LastSeen, Converter={StaticResource F}, ConverterParameter=time}" SortMemberPath="Data.LastSeen" Width="110" ElementStyle="{StaticResource Cell}"/>
         </DataGrid.Columns>
       </DataGrid>
+      </Grid>
     </DockPanel>
   </DataTemplate>
 </ResourceDictionary>

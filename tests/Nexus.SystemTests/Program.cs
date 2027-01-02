@@ -125,6 +125,41 @@ await Test("firewall rules", async s =>
     Check(CurlOk(Ip1), "filters disappear when the service is killed");
 });
 
+await Test("change delay", async s =>
+{
+    // The program says when Windows acts on firewall changes late. That must work, and it must not cry wolf.
+    var all = new List<double>();
+    for (int i = 0; i < 12; i++)
+    {
+        await s.Do("app.access", new SetAccessRequest(curl, i % 2 == 0 ? AppAccess.Blocked : AppAccess.Allowed, null));
+        FirewallStatus? f = null;
+        var t = Stopwatch.StartNew();
+        do { await Task.Delay(100); f = (await s.Get<DashboardSnapshot>("snapshot")).Firewall; } while (f.WaitingMs is not null && t.Elapsed.TotalSeconds < 40);
+        if (i == 0) Say($"    {f}");
+        Check(f is { WaitingMs: null, LastDelayMs: not null }, $"change {i + 1} is seen to work, after {f.LastDelayMs:0} ms");
+        all.Add(f.LastDelayMs!.Value);
+    }
+    bool late = (await s.Get<DashboardSnapshot>("snapshot")).Firewall.LateRecently;
+    Say($"    median {all.Order().ElementAt(6):0} ms, longest {all.Max():0} ms, late {late}");
+    Check(late || all.Max() < 2000, "a late change is said, a quick one is not");
+});
+
+await Test("watched device", async s =>
+{
+    var found = await s.Get<List<LanDevice>>("lan.scan", new LanScanRequest(null), 120);
+    var router = found.FirstOrDefault(d => d.IsGateway && d.MacAddress is not null) ?? throw new SkippedException("no router with a hardware address in the network");
+    Check(await Refused("lan.edit", new EditDeviceRequest("no such device", "x", DeviceKind.Phone, false)), "an unknown device is refused");
+    await s.Do("lan.edit", new EditDeviceRequest(router.Key, "  The router  ", DeviceKind.NetworkDevice, true));
+    LanDevice? now = null;
+    async Task<bool> Is(Func<LanDevice, bool> f) => (now = (await s.Get<List<LanDevice>>("lan.devices")).FirstOrDefault(d => d.Key == router.Key)) is not null && f(now);
+    Check(await Is(d => d is { OwnName: "The router", Kind: DeviceKind.NetworkDevice, Watched: true }), "name, kind and watching are stored");
+    var seen = now!.LastSeen;
+    await Eventually(() => Is(d => d.IsOnline && d.LastSeen > seen), "the watched device is asked again by itself", 45);
+    await s.Get<List<LanDevice>>("lan.scan", new LanScanRequest(null), 120);
+    Check(await Is(d => d is { OwnName: "The router", Watched: true }), "a new scan keeps the name");
+    async Task<bool> Refused(string method, object body) { try { await s.Do(method, body); return false; } catch (NexusException e) { Say($"      refused: {e.Message}"); return true; } }
+});
+
 await Test("ask first", async s =>
 {
     string fresh = Path.Combine(outDir, "never-seen.exe");

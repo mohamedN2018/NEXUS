@@ -14,7 +14,7 @@ public partial class AskWindow : Window
     public AskWindow(AskVm vm, Func<double>? zoom = null)
     {
         InitializeComponent();
-        FlowDirection = Loc.IsArabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        FlowDirection = Loc.Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         DataContext = _vm = vm;
         SourceInitialized += (_, _) => { int round = 2; _ = DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 33, ref round, 4); }; // Round corners, as for messages of Windows 11.
         _zoom = zoom ?? (() => 1);
@@ -31,7 +31,7 @@ public partial class AskWindow : Window
     }
 
     /// <summary>The corner beside the clock.</summary>
-    void Place() { if (Left < -10_000) return; var a = SystemParameters.WorkArea; (Left, Top) = (Loc.IsArabic && System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? a.Left + 12 : a.Right - ActualWidth - 12, a.Bottom - ActualHeight - 12); }
+    void Place() { if (Left < -10_000) return; var a = SystemParameters.WorkArea; (Left, Top) = (Loc.Rtl && System.Globalization.CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? a.Left + 12 : a.Right - ActualWidth - 12, a.Bottom - ActualHeight - 12); }
 
     /// <summary>Shows or hides itself by whether there is a question and the screen is free for one.</summary>
     public void Follow()

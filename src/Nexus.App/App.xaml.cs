@@ -37,9 +37,9 @@ public partial class App : System.Windows.Application
 
         if (Arg(e, "--prefs") is { } folder) UiPrefs.Folder = System.IO.Path.GetFullPath(folder); // A trial keeps the look of this user as it is.
         var prefs = UiPrefs.Load();
-        if (Arg(e, "--lang") is { } lang) prefs = prefs with { Arabic = lang == "ar" };
+        if (Arg(e, "--lang") is { } lang) prefs = prefs with { Language = lang };
         if (Arg(e, "--theme") is { } theme) prefs = prefs with { Theme = theme == "light" ? ThemeChoice.Light : ThemeChoice.Dark };
-        Loc.IsArabic = prefs.Arabic;
+        Loc.Language = prefs.Lang;
         if (Portable.Active && !StartPortable()) { Shutdown(); return; }
         _client = new NexusClient(pipe, allowOwnUser: Arg(e, "--pipe") is not null);
         _client.Notified += n => Dispatcher.BeginInvoke(() => Toast(n));
@@ -79,7 +79,7 @@ public partial class App : System.Windows.Application
             catch (System.ComponentModel.Win32Exception x)
             {
                 string why = x.NativeErrorCode == 1223 ? Loc.T("NEXUS needs administrator rights to watch and protect the network. Ask Windows again?") : Loc.T("Windows could not start NEXUS. Try again?") + "\n\n" + x.Message;
-                if (MessageBox.Show(why, "NEXUS", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.Yes, Loc.IsArabic ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : 0) != MessageBoxResult.Yes) return false;
+                if (MessageBox.Show(why, "NEXUS", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.Yes, Loc.Rtl ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : 0) != MessageBoxResult.Yes) return false;
             }
         }
         return true;
@@ -106,14 +106,14 @@ public partial class App : System.Windows.Application
     /// <summary>The language changes by building the window again, so every text is consistent.</summary>
     void Open(UiPrefs prefs, int page, bool show)
     {
-        Loc.IsArabic = prefs.Arabic;
+        Loc.Language = prefs.Lang;
         _look = (prefs.IsLight, SystemParameters.HighContrast);
         Theme.Apply(this, prefs.IsLight);
         var old = _window;
         var before = _shell;
         _shell = new ShellVm(_client!, _browser, prefs, page) { Restart = Portable.Active ? StartAgain : null, HelpOpen = before?.HelpOpen == true };
         _shell.Starting = before?.Starting ?? Portable.Active;
-        _shell.LookChanged += () => Dispatcher.BeginInvoke(() => { if (_shell.Prefs.Arabic == Loc.IsArabic) Recolour(); else Open(_shell.Prefs, Array.IndexOf(_shell.Pages.ToArray(), _shell.Current), true); });
+        _shell.LookChanged += () => Dispatcher.BeginInvoke(() => { if (_shell.Prefs.Lang == Loc.Language) Recolour(); else Open(_shell.Prefs, Array.IndexOf(_shell.Pages.ToArray(), _shell.Current), true); });
         _shell.BarChanged += () => _bar?.Refresh();
         _shell.BarNote = _bar?.Note;
         _window = new MainWindow(_shell);
@@ -180,7 +180,7 @@ public partial class App : System.Windows.Application
     void FillTray(Forms.ToolStripItemCollection items)
     {
         items.Clear();
-        _tray!.ContextMenuStrip!.RightToLeft = Loc.IsArabic ? Forms.RightToLeft.Yes : Forms.RightToLeft.No;
+        _tray!.ContextMenuStrip!.RightToLeft = Loc.Rtl ? Forms.RightToLeft.Yes : Forms.RightToLeft.No;
         items.Add(Loc.T("Open NEXUS"), null, (_, _) => ShowWindow());
         if (_client!.Connected && _shell is { } s)
         {

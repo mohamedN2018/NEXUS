@@ -41,7 +41,7 @@ public sealed partial class AskVm : ObservableObject
         get
         {
             if (Question is not { } q || GeoIp.Default.Find(q.Address) is not { } g) return "—";
-            var parts = new[] { g.Local ? Loc.T("Local network") : g.Country is { } c ? GeoIp.Name(c, Loc.IsArabic) : null, g.Owner }.Where(p => p is { Length: > 0 });
+            var parts = new[] { g.Local ? Loc.T("Local network") : g.Country is { } c ? Loc.Country(c) : null, g.Owner }.Where(p => p is { Length: > 0 });
             return string.Join(" · ", parts) is { Length: > 0 } t ? t : "—";
         }
     }

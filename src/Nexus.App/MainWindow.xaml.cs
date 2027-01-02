@@ -14,7 +14,7 @@ public partial class MainWindow : Window
     public MainWindow(ShellVm vm)
     {
         InitializeComponent();
-        FlowDirection = Loc.IsArabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        FlowDirection = Loc.Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         DataContext = _vm = vm;
         // As wide as the information beside the live speed needs, where the screen has the room.
         var screen = SystemParameters.WorkArea;

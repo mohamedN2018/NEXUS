@@ -21,6 +21,7 @@
               <Button DockPanel.Dock="Right" Content="{l:T 'Show the question'}" Command="{Binding ShowQuestionsCommand}" Margin="12,0,0,0"/>
               <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"><Run Text="{l:T 'Programs that wait for your answer:'}"/> <Run Text="{Binding Waiting, Mode=OneWay}"/></TextBlock>
             </DockPanel>
+            <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource NxMark}" Visibility="{Binding Shell.Snap.Firewall.LateRecently, Converter={StaticResource Vis}, FallbackValue=Collapsed}" Text="{l:T 'Windows applied a firewall change late in the last minutes. A new block or permission can need some seconds. Another security program can cause this.'}"/>
             <TextBlock Style="{StaticResource Note}" Text="{l:T 'NEXUS rules run beside Windows Firewall and never change its rules. They are active while the NEXUS service runs.'}"/>
             <WrapPanel>
               <Button Content="{l:T 'Add to allowlist…'}" Command="{Binding AllowAppCommand}" Margin="0,0,8,4"/>
@@ -81,7 +82,7 @@
               </StackPanel>
               <StackPanel Margin="0,0,10,8">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Action'}"/>
-                <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}" Width="100">
+                <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}" MinWidth="100">
                   <ComboBox.ItemTemplate>
                     <DataTemplate>
                       <TextBlock Text="{Binding Converter={StaticResource F}, ConverterParameter=loc}"/>
@@ -91,7 +92,7 @@
               </StackPanel>
               <StackPanel Margin="0,0,10,8">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Direction'}"/>
-                <ComboBox ItemsSource="{Binding Directions}" SelectedItem="{Binding Direction}" Width="120">
+                <ComboBox ItemsSource="{Binding Directions}" SelectedItem="{Binding Direction}" MinWidth="120">
                   <ComboBox.ItemTemplate>
                     <DataTemplate>
                       <TextBlock Text="{Binding Converter={StaticResource F}, ConverterParameter=loc}"/>
@@ -114,7 +115,7 @@
               </StackPanel>
               <StackPanel Margin="0,0,10,8">
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Protocol'}"/>
-                <ComboBox ItemsSource="{Binding Protocols}" SelectedItem="{Binding Protocol, Converter={StaticResource F}, ConverterParameter=dash}" Width="90">
+                <ComboBox ItemsSource="{Binding Protocols}" SelectedItem="{Binding Protocol, Converter={StaticResource F}, ConverterParameter=dash}" MinWidth="90">
                   <ComboBox.ItemTemplate>
                     <DataTemplate>
                       <TextBlock Text="{Binding Converter={StaticResource F}, ConverterParameter=loc}"/>

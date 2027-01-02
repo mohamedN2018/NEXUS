@@ -163,7 +163,7 @@ public sealed partial class NetToolsVm : PageVm
     static (string Country, string Owner) Place(string address)
     {
         var g = GeoIp.Default.Find(address);
-        return g is null ? ("—", "—") : g.Local ? (Loc.T("Local network"), "—") : (g.Country is { } c ? GeoIp.Name(c, Loc.IsArabic) : "—", g.Owner ?? "—");
+        return g is null ? ("—", "—") : g.Local ? (Loc.T("Local network"), "—") : (g.Country is { } c ? Loc.Country(c) : "—", g.Owner ?? "—");
     }
     static Hop Describe(int number, IPAddress? a, double? ms) { if (a is null) return new(number, null, null, null, "—", "—"); var (c, o) = Place(a.ToString()); return new(number, a.ToString(), ms, null, c, o); }
 

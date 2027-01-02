@@ -9,7 +9,7 @@ Everything stays on this PC. There is no telemetry and no account.
 | Connections, DNS names, blocked connections, site checks | `C:\ProgramData\NEXUS\nexus.db`, or `Data\nexus.db` in the copy without installation | The chosen number of days. Can be turned off | Files: SYSTEM and administrators. Through the app: every signed-in user of this PC |
 | Usage per hour and program | Same | 366 days | Same |
 | Private keys and proxy passwords | Same, encrypted with DPAPI | Until the profile is deleted | The service only. Never sent to the app |
-| Allowed programs with publisher and SHA-256, known devices, networks and ports | Same | Until they are removed or the data is deleted | Same as connections |
+| Allowed programs with publisher and SHA-256, known devices with the names you gave them, networks and ports | Same | Until they are removed or the data is deleted | Same as connections |
 | Settings file | Where you save it | Until you delete it | Whoever has the file. It names your programs and sites, but holds no keys, passwords or history |
 | Chrome requests | Memory of the app | Until NEXUS is closed | Only the user of that window |
 | Result of the browser test page | The page | Until it is closed | Only that user |

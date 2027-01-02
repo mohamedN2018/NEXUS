@@ -82,7 +82,7 @@
               </TextBlock.Style>
             </TextBlock>
             <WrapPanel>
-              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'For'}"/><ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" ItemTemplate="{StaticResource LocItem}" Width="110"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'For'}"/><ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" ItemTemplate="{StaticResource LocItem}" MinWidth="110"/></StackPanel>
               <StackPanel Orientation="Horizontal">
                 <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Target}" Value="Device"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
                 <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Path'}"/><TextBox Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" Width="280" FlowDirection="LeftToRight"/></StackPanel>
@@ -90,7 +90,7 @@
               </StackPanel>
               <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Download (Mbit/s)'}"/><TextBox Text="{Binding Down, UpdateSourceTrigger=PropertyChanged}" Width="120" FlowDirection="LeftToRight"/></StackPanel>
               <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Upload (Mbit/s)'}"/><TextBox Text="{Binding Up, UpdateSourceTrigger=PropertyChanged}" Width="120" FlowDirection="LeftToRight"/></StackPanel>
-              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Priority'}"/><ComboBox ItemsSource="{Binding Priorities}" SelectedItem="{Binding Priority}" Width="140"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Priority'}"/><ComboBox ItemsSource="{Binding Priorities}" SelectedItem="{Binding Priority}" MinWidth="140"/></StackPanel>
               <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Daily from'}"/><TextBox Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" Width="80" FlowDirection="LeftToRight"/></StackPanel>
               <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'until'}"/><TextBox Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" Width="80" FlowDirection="LeftToRight"/></StackPanel>
             </WrapPanel>
@@ -101,7 +101,7 @@
                   <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Sites, for example example.com'}"/><TextBox Text="{Binding Hosts, UpdateSourceTrigger=PropertyChanged}" Width="280" FlowDirection="LeftToRight"/></StackPanel>
                   <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Addresses or networks'}"/><TextBox Text="{Binding Addresses, UpdateSourceTrigger=PropertyChanged}" Width="220" FlowDirection="LeftToRight" ToolTip="203.0.113.7, 203.0.113.0/24"/></StackPanel>
                   <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Ports of the server'}"/><TextBox Text="{Binding Ports, UpdateSourceTrigger=PropertyChanged}" Width="150" FlowDirection="LeftToRight" ToolTip="80, 443, 5000-6000"/></StackPanel>
-                  <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Protocol'}"/><ComboBox ItemsSource="{Binding Protocols}" SelectedItem="{Binding Protocol}" Width="140"/></StackPanel>
+                  <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Protocol'}"/><ComboBox ItemsSource="{Binding Protocols}" SelectedItem="{Binding Protocol}" MinWidth="140"/></StackPanel>
                 </WrapPanel>
                 <TextBlock Style="{StaticResource Note}" Text="{l:T 'Empty fields mean everything. Such a rule works on top of the rule of the whole program. A site is recognised by the name that the program asked for or that stands at the start of the connection. When neither is visible, use the address.'}"/>
                 <CheckBox Content="{l:T 'Every connection gets the limit for itself'}" IsChecked="{Binding Each}" Margin="0,0,0,6"/>

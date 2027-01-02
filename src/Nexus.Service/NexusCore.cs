@@ -29,6 +29,7 @@ public sealed class NexusCore(
     List<RoutingRule> _routing = [];
     List<SiteOverride> _overrides = [];
     List<LanDevice> _devices = [];
+    DateTimeOffset _lateTold;
     readonly object _deviceGate = new();
     PrivacyMode _effective = PrivacyMode.Standard;
     bool _pendingMode, _firewallOk;
@@ -87,6 +88,13 @@ public sealed class NexusCore(
         _devices = [.. repo.LoadAll<LanDevice>("device").Select(d => d with { IsOnline = false })];
 
         dns.QueryServed += q => { if (_settings.LogDnsQueries) lock (_dnsLog) if (_dnsLog.Count < 20_000) _dnsLog.Add(q); };
+        firewall.Late += _ =>
+        {
+            var now = time.GetUtcNow();
+            if (now - _lateTold < TimeSpan.FromMinutes(30)) return;
+            _lateTold = now;
+            notifier.Publish(NotificationKind.Error, "A firewall change is not in force yet", "Windows accepted it but does not act on it yet. Another security program can cause this.");
+        };
         firewall.Blocked += b => { lock (_blockedLog) if (_blockedLog.Count < 20_000) _blockedLog.Add(b); };
         dns.PlainDnsFlows = () => monitor.PlainDnsFlows(Environment.ProcessId);
         tunnel.Hooks = new TunnelHooks { FindProcess = FindProcess, FindDomain = domains.Find, ResolveDns = async (q, c) => (await dns.HandleAsync(q, c)).Answer };
@@ -279,7 +287,7 @@ public sealed class NexusCore(
             monitor.HasEtw ? new("monitor", FeatureState.Active) : new("monitor", FeatureState.Error, monitor.EtwError),
             external && t.State != TunnelState.Up ? new("privacy", FeatureState.Error, PendingReason ?? t.Error)
                 : _settings.Mode == PrivacyMode.Standard ? new("privacy", FeatureState.Off) : new("privacy", FeatureState.Active),
-            _firewallOk ? new("apps", FeatureState.Active) : new("apps", FeatureState.Error, noFilter),
+            !_firewallOk ? new("apps", FeatureState.Error, noFilter) : firewall.Status.LateRecently ? new("apps", FeatureState.Attention, "Windows applies firewall changes late.") : new("apps", FeatureState.Active),
             new("devices", FeatureState.Ready), new("tools", FeatureState.Ready), new("history", _settings.KeepConnectionHistory ? FeatureState.Active : FeatureState.Off),
         ];
         foreach (var m in Modules) all.AddRange(m.Features());
@@ -679,18 +687,43 @@ public sealed class NexusCore(
     public async Task<IReadOnlyList<LanDevice>> ScanAsync(string? subnet, CancellationToken ct)
     {
         var found = await lan.ScanAsync(subnet, ct);
+        Cidr.TryParse(subnet ?? LanScanner.Subnets().FirstOrDefault()?.Cidr ?? "", out var range);
         lock (_deviceGate)
         {
-            var byKey = _devices.ToDictionary(d => d.MacAddress ?? d.IpAddress, d => d with { IsOnline = false });
+            var byKey = _devices.ToDictionary(d => d.Key, d => range.Contains(IPAddress.Parse(d.IpAddress)) ? d with { IsOnline = false } : d); // The other network was not asked.
             foreach (var f in found)
             {
                 var key = f.MacAddress ?? f.IpAddress;
                 var t = monitor.TrafficWith(IPAddress.Parse(f.IpAddress));
-                byKey[key] = f with { FirstSeen = byKey.TryGetValue(key, out var old) ? old.FirstSeen : f.FirstSeen, HostName = f.HostName ?? old?.HostName, BytesSentFromThisPc = t?.Sent, BytesReceivedByThisPc = t?.Received };
+                byKey[key] = f with { FirstSeen = byKey.TryGetValue(key, out var old) ? old.FirstSeen : f.FirstSeen, HostName = f.HostName ?? old?.HostName, OwnName = old?.OwnName, Kind = old?.Kind ?? default, Watched = old?.Watched == true, BytesSentFromThisPc = t?.Sent, BytesReceivedByThisPc = t?.Received };
             }
             _devices = [.. byKey.Values.OrderByDescending(d => d.IsOnline).ThenBy(d => FlowKey.FromAddress(IPAddress.Parse(d.IpAddress)))];
             foreach (var (k, d) in byKey) repo.Upsert("device", k, d);
             return _devices;
+        }
+    }
+
+    /// <summary>What the user says about a device.</summary>
+    public void EditDevice(EditDeviceRequest r)
+    {
+        var name = r.Name?.Trim();
+        if (name?.Length > 60) throw new NexusException("The name is too long.");
+        if (!Enum.IsDefined(r.Kind)) throw new NexusException("The request is missing its data.");
+        Change(r.Key, d => d with { OwnName = string.IsNullOrEmpty(name) ? null : name, Kind = r.Kind, Watched = r.Watched && !d.IsThisPc });
+    }
+
+    /// <summary>A watched device answered, or has not for a while. Its address can be another one than before.</summary>
+    public void DeviceIs(string key, bool online, string? address, DateTimeOffset now) => Change(key, d => d with { IsOnline = online, IpAddress = address ?? d.IpAddress, LastSeen = online ? now : d.LastSeen });
+
+    void Change(string key, Func<LanDevice, LanDevice> change)
+    {
+        lock (_deviceGate)
+        {
+            int i = _devices.FindIndex(d => d.Key == key);
+            if (i < 0) throw new NexusException("This device is not in the list any more.");
+            _devices = [.. _devices]; // Readers hold the old list.
+            _devices[i] = change(_devices[i]);
+            repo.Upsert("device", key, _devices[i]);
         }
     }
 

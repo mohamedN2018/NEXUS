@@ -6,7 +6,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="0,0,2,0">
         <WrapPanel Margin="0,0,0,8">
-          <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" ItemTemplate="{StaticResource LocItem}" Width="110" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Period'}"/>
+          <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" ItemTemplate="{StaticResource LocItem}" MinWidth="110" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Period'}"/>
           <Button Content="{l:T 'Earlier'}" Command="{Binding OlderCommand}" Margin="0,0,8,4"/>
           <Button Content="{l:T 'Later'}" Command="{Binding NewerCommand}" IsEnabled="{Binding CanGoForward}" Margin="0,0,12,4"/>
           <TextBlock Text="{Binding Range}" FlowDirection="LeftToRight" VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold" Margin="0,0,16,4"/>
@@ -138,24 +138,24 @@
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'New allowance'}"/>
             <WrapPanel>
-              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'For'}"/><ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" ItemTemplate="{StaticResource LocItem}" Width="110"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'For'}"/><ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" ItemTemplate="{StaticResource LocItem}" MinWidth="110"/></StackPanel>
               <StackPanel Orientation="Horizontal">
                 <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Target}" Value="Device"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
                 <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Path'}"/><TextBox Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" Width="280" FlowDirection="LeftToRight"/></StackPanel>
                 <Button Content="{l:T 'Choose…'}" Command="{Binding PickCommand}" Margin="0,8,10,0" VerticalAlignment="Center"/>
               </StackPanel>
               <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Allowance (GB)'}"/><TextBox Text="{Binding Limit, UpdateSourceTrigger=PropertyChanged}" Width="110" FlowDirection="LeftToRight"/></StackPanel>
-              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Counts'}"/><ComboBox ItemsSource="{Binding Directions}" SelectedItem="{Binding Direction}" ItemTemplate="{StaticResource LocItem}" Width="195"/></StackPanel>
-              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Period'}"/><ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding NewPeriod}" ItemTemplate="{StaticResource LocItem}" Width="110"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Counts'}"/><ComboBox ItemsSource="{Binding Directions}" SelectedItem="{Binding Direction}" ItemTemplate="{StaticResource LocItem}" MinWidth="195"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Period'}"/><ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding NewPeriod}" ItemTemplate="{StaticResource LocItem}" MinWidth="110"/></StackPanel>
               <StackPanel>
                 <StackPanel.Style><Style TargetType="StackPanel" BasedOn="{StaticResource Field}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding NewPeriod}" Value="Month"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Starts on day'}"/><ComboBox ItemsSource="{Binding MonthDays}" SelectedItem="{Binding MonthDay}" Width="90"/>
               </StackPanel>
               <StackPanel>
                 <StackPanel.Style><Style TargetType="StackPanel" BasedOn="{StaticResource Field}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding NewPeriod}" Value="Week"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                <TextBlock Style="{StaticResource Small}" Text="{l:T 'Starts on day'}"/><ComboBox ItemsSource="{Binding WeekDays}" SelectedItem="{Binding WeekDay}" Width="130"/>
+                <TextBlock Style="{StaticResource Small}" Text="{l:T 'Starts on day'}"/><ComboBox ItemsSource="{Binding WeekDays}" SelectedItem="{Binding WeekDay}" MinWidth="130"/>
               </StackPanel>
-              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'At the limit'}"/><ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}" ItemTemplate="{StaticResource LocItem}" Width="150"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'At the limit'}"/><ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}" ItemTemplate="{StaticResource LocItem}" MinWidth="150"/></StackPanel>
               <StackPanel>
                 <StackPanel.Style><Style TargetType="StackPanel" BasedOn="{StaticResource Field}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Action}" Value="Slow"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
                 <TextBlock Style="{StaticResource Small}" Text="{l:T 'Slow to (Mbit/s)'}"/><TextBox Text="{Binding Slow, UpdateSourceTrigger=PropertyChanged}" Width="110" FlowDirection="LeftToRight"/>

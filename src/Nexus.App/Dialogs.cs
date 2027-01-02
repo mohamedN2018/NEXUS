@@ -79,9 +79,10 @@ public sealed partial class WelcomeVm : DialogVm
     public string NextText => Loc.T(Last ? "Finish" : "Next");
     /// <summary>The step that asks what may be recorded.</summary>
     public bool Records => Step == 2 && _settings is not null;
-    public bool Arabic { get => Loc.IsArabic; set { if (value != Loc.IsArabic) _shell.SetLook(value, _shell.Prefs.Look); } }
+    public IReadOnlyList<Language> Languages => Language.All;
+    public Language Spoken { get => Loc.Language; set { if (value is not null && value != Loc.Language) _shell.SetLook(value, _shell.Prefs.Look); } }
     public IReadOnlyList<ThemeName> Themes { get; } = ThemeName.All;
-    public ThemeName Theme { get => Themes.First(t => t.Value == _shell.Prefs.Look); set { if (value.Value != _shell.Prefs.Look) _shell.SetLook(Loc.IsArabic, value.Value); } }
+    public ThemeName Theme { get => Themes.First(t => t.Value == _shell.Prefs.Look); set { if (value.Value != _shell.Prefs.Look) _shell.SetLook(Loc.Language, value.Value); } }
 
     public bool Speed { get => _shell.Prefs.Speed.Taskbar; set { if (value != Speed) { _shell.SetBar(_shell.Prefs.Speed with { Taskbar = value }); OnPropertyChanged(); } } }
 

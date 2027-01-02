@@ -17,7 +17,7 @@ public sealed partial class AboutVm : PageVm
 
     public AboutVm(ShellVm shell) : base(shell, "About NEXUS", "\uE946")
     {
-        Next = [Card("next-network", "\uE968"), Card("next-router", "\uE704"), Card("next-gateway", "\uE88A"), Card("next-many", "\uE977"), Card("next-base", "\uE90F")];
+        Next = [Card("next-adapters", "\uE968"), Card("next-router", "\uE704"), Card("next-gateway", "\uE88A"), Card("next-many", "\uE977"), Card("next-base", "\uE90F")];
         Not = Guide.Texts("about", "not");
     }
 

@@ -36,7 +36,7 @@ public sealed class MonthMap : FrameworkElement
     {
         double w = ActualWidth / 7, h = (ActualHeight - Head) / Rows(m);
         int column = Column(d), row = (Lead(m) + d.Day - 1) / 7;
-        if (Loc.IsArabic) column = 6 - column;
+        if (Loc.Rtl) column = 6 - column;
         return new Rect(column * w + 2, Head + row * h + 2, Math.Max(1, w - 4), Math.Max(1, h - 4));
     }
     DateOnly? At(Point p) => Data is not { } m || ActualWidth < 100 ? null : Enumerable.Range(0, DateTime.DaysInMonth(m.First.Year, m.First.Month)).Select(i => (DateOnly?)m.First.AddDays(i)).FirstOrDefault(d => Cell(m, d!.Value).Contains(p));
@@ -48,12 +48,12 @@ public sealed class MonthMap : FrameworkElement
         double w = ActualWidth, h = ActualHeight;
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h));
         if (Data is not { } m || w < 100 || h < 100) return;
-        var names = CultureInfo.GetCultureInfo(Loc.IsArabic ? "ar-EG" : "en-US").DateTimeFormat;
+        var names = Loc.Culture.DateTimeFormat;
         for (int i = 0; i < 7; i++)
         {
             var day = (DayOfWeek)((i + 6) % 7);
             var t = Text(w < 560 ? names.GetAbbreviatedDayName(day) : names.GetDayName(day), "NxMuted");
-            dc.DrawText(t, new Point((Loc.IsArabic ? 6 - i : i) * w / 7 + (w / 7 - t.Width) / 2, 2));
+            dc.DrawText(t, new Point((Loc.Rtl ? 6 - i : i) * w / 7 + (w / 7 - t.Width) / 2, 2));
         }
         double max = Math.Max(1, m.Days.Values.Select(d => (double)d.Down + d.Up).DefaultIfEmpty().Max());
         var full = ((SolidColorBrush)Ui.Brush("NxDown")).Color;

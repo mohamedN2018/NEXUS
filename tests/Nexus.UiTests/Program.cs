@@ -28,7 +28,7 @@ static class Program
     static int Main(string[] args)
     {
         string? Arg(string n) { int i = Array.IndexOf(args, n); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
-        bool arabic = Arg("--lang") == "ar", light = Arg("--theme") == "light";
+        string code = Arg("--lang") ?? "en"; bool arabic = code == "ar", light = Arg("--theme") == "light";
         var sizes = (Arg("--sizes")?.Split(',') ?? Standard).Select(s => s.Split('x')).Select(s => new Size(double.Parse(s[0]), double.Parse(s[1]))).ToList();
         var pages = Arg("--pages")?.Split(',').Select(int.Parse).ToHashSet();
         string? shots = Arg("--shots");
@@ -51,7 +51,7 @@ static class Program
             Theme.Motion = false;
             if (Arg("--scale") is { } scale) Layout.Scale = double.Parse(scale, System.Globalization.CultureInfo.InvariantCulture);
             Theme.Apply(app, light);
-            Loc.IsArabic = arabic;
+            Loc.Language = Language.Of(code); if (Loc.Language.Code != code) throw new ArgumentException("No such language: " + code);
             Console.OutputEncoding = System.Text.Encoding.UTF8;
             var failures = new List<string>(Rules.Broken());
             app.DispatcherUnhandledException += (_, e) => { failures.Add("Error: " + e.Exception); e.Handled = true; };
@@ -61,7 +61,7 @@ static class Program
             if (!sample) Wait(Task.Run(() => Sample.Fill(client)));
 
             if (sample) { NetToolsVm.ReadAdapters = () => SampleService.Adapters; Browsers.WithOwnDns = () => ["Edge"]; }
-            var shell = new ShellVm(client, new BrowserRecorder(), new UiPrefs(arabic, light, Welcomed: true, Level: SettingLevel.Expert), 0);
+            var shell = new ShellVm(client, new BrowserRecorder(), new UiPrefs(arabic, light, Welcomed: true, Level: SettingLevel.Expert, Language: code), 0);
             var window = new MainWindow(shell) { WindowStartupLocation = WindowStartupLocation.Manual, Left = args.Contains("--screen") ? 60 : -20000, Top = args.Contains("--screen") ? 60 : 0, ShowActivated = false, ShowInTaskbar = false };
             window.Show();
             shell.Visible = true;
@@ -85,6 +85,17 @@ static class Program
                     if (shell.Current is null) { failures.Add($"page {i}: opening it from another page shows nothing"); shell.Section = shell.Sections[0]; shell.Current = shell.Pages[i]; Pump(300); if (shell.Current is null) continue; }
                     string where = $"{size.Width}x{size.Height} page {i} {shell.Current.GetType().Name}";
                     foreach (var f in Layout.Problems(window)) failures.Add($"{where}: {f}");
+                    if (shell.Current is LanVm { Rows.Count: > 0 } lan)
+                    {
+                        // Again with one device open, and as a map.
+                        foreach (var map in new[] { false, true })
+                        {
+                            lan.Map = map; lan.Selected = lan.Rows.FirstOrDefault(r => !r.Data.IsThisPc && !r.Data.IsGateway); Pump(500);
+                            foreach (var f in Layout.Problems(window)) failures.Add($"{where} {(map ? "as a map" : "with a device")}: {f}");
+                            if (shots is not null) Layout.Save(window, Path.Combine(shots, $"08{(map ? "map" : "one")}-{size.Width}x{size.Height}-{code}-{(light ? "light" : "dark")}.png"));
+                        }
+                        (lan.Map, lan.Selected) = (false, null); Pump(200);
+                    }
                     if (shell.Current is AppsVm { Selected: null } list && list.Rows.Cast<Row<AppTraffic>>().FirstOrDefault() is { } some)
                     {
                         // Again with the details of a program beside the table.
@@ -96,7 +107,7 @@ static class Program
                     }
                     var marked = Layout.Marked(window).ToHashSet();
                     if (!marked.SetEquals(shell.Section.HasTabs ? [shell.Section, shell.Current] : [shell.Section])) failures.Add($"{where}: marked are {string.Join(", ", marked.Select(x => x is PageVm p ? p.Title : ((SectionVm)x).Title))}");
-                    if (shots is not null) Layout.Save(window, Path.Combine(shots, $"{i:00}-{size.Width}x{size.Height}-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
+                    if (shots is not null) Layout.Save(window, Path.Combine(shots, $"{i:00}-{size.Width}x{size.Height}-{code}-{(light ? "light" : "dark")}.png"));
                 }
             }
             if (args.Contains("--screen") && shots is not null)
@@ -108,7 +119,7 @@ static class Program
                 var dpi = VisualTreeHelper.GetDpi(window);
                 using var shot = new System.Drawing.Bitmap((int)(window.ActualWidth * dpi.DpiScaleX), (int)(window.ActualHeight * dpi.DpiScaleY));
                 using (var g = System.Drawing.Graphics.FromImage(shot)) g.CopyFromScreen((int)(window.Left * dpi.DpiScaleX), (int)(window.Top * dpi.DpiScaleY), 0, 0, shot.Size);
-                shot.Save(Path.Combine(shots, $"screen-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
+                shot.Save(Path.Combine(shots, $"screen-{code}-{(light ? "light" : "dark")}.png"));
             }
             if (Arg("--bar") is { } live2) foreach (var f in SpeedTest.OnTaskbar(shell, client, int.Parse(live2), shots)) failures.Add("taskbar: " + f);
             if (args.Contains("--internet"))
@@ -130,7 +141,7 @@ static class Program
                 if (t.PingResult is not { Lost: < 3 } || t.Hops is not { Count: > 1 } || t.PortOpen != true) failures.Add("internet: a tool found nothing");
             }
             if (args.Contains("--explorer")) foreach (var f in SpeedTest.WithExplorer(shell, client)) failures.Add("taskbar: " + f);
-            if (pages is null || args.Contains("--dialogs")) foreach (var f in SpeedTest.Small(shell, shots, $"{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}")) failures.Add("speed: " + f);
+            if (pages is null || args.Contains("--dialogs")) foreach (var f in SpeedTest.Small(shell, shots, $"{code}-{(light ? "light" : "dark")}")) failures.Add("speed: " + f);
             if (!sample && (pages is null || args.Contains("--dialogs"))) foreach (var f in Behaviour.Broken(shell, window, client, light)) failures.Add("behaviour: " + f);
             // Questions, first steps, search and help, in the smallest window and in a common one.
             if (pages is null || args.Contains("--dialogs"))
@@ -141,7 +152,7 @@ static class Program
                     void Check(string name)
                     {
                         foreach (var f in Layout.Problems(window)) failures.Add($"{size.Width}x{size.Height} {name}: {f}");
-                        if (shots is not null) Layout.Save(window, Path.Combine(shots, $"{name}-{size.Width}x{size.Height}-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
+                        if (shots is not null) Layout.Save(window, Path.Combine(shots, $"{name}-{size.Width}x{size.Height}-{code}-{(light ? "light" : "dark")}.png"));
                     }
                     void Dialog(string name, Task open, int ms = 200) { Pump(ms); var d = shell.Dialog; if (d is null) { failures.Add($"{name}: no dialog"); return; } Check(name); d.No(); Wait(open); }
                     var locking = new LockVm();
@@ -182,7 +193,7 @@ static class Program
                     ask.Update([SampleService.Asked]);
                     small.Show();
                     Pump(1200);
-                    if (shots is not null) Layout.Save(small, Path.Combine(shots, $"ask-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
+                    if (shots is not null) Layout.Save(small, Path.Combine(shots, $"ask-{code}-{(light ? "light" : "dark")}.png"));
                     ask.Update([]);
                 }
                 ConnectionQuestion q = new() { Path = own, Name = "Sample program", Publisher = null, Address = "203.0.113.7", Port = 443, Protocol = "TCP", At = DateTimeOffset.Now };
@@ -199,7 +210,7 @@ static class Program
                     ask.Update([x, q with { Path = own + "x" }]);
                     Pump(300);
                     foreach (var f in Layout.Problems(small)) failures.Add($"{name}: {f}");
-                    if (shots is not null && !sample) Layout.Save(small, Path.Combine(shots, $"{name}-{(arabic ? "ar" : "en")}-{(light ? "light" : "dark")}.png"));
+                    if (shots is not null && !sample) Layout.Save(small, Path.Combine(shots, $"{name}-{code}-{(light ? "light" : "dark")}.png"));
                 }
                 Pump(700);
                 ask.BlockCommand.Execute(null);
@@ -209,7 +220,7 @@ static class Program
                 small.End();
             }
             foreach (var f in failures) Console.WriteLine(f);
-            Console.WriteLine($"{(arabic ? "ar" : "en")} {(light ? "light" : "dark")}: {failures.Count} problems at {sizes.Count} sizes");
+            Console.WriteLine($"{code} {(light ? "light" : "dark")}: {failures.Count} problems at {sizes.Count} sizes");
             window.ForceClose();
             return failures.Count == 0 ? 0 : 1;
         }
@@ -279,7 +290,7 @@ static class Rules
         Directory.CreateDirectory(UiPrefs.Folder);
         string file = Path.Combine(UiPrefs.Folder, "ui.json");
         File.WriteAllText(file, """{"Arabic":true,"Light":true,"Browser":true}""");
-        if (UiPrefs.Load() is not { Arabic: true, Look: ThemeChoice.Light, Browser: true, Welcomed: false, Level: SettingLevel.Advanced }) yield return "the preferences of version 1.3 are read wrongly";
+        if (UiPrefs.Load() is not { Lang.Code: "ar", Look: ThemeChoice.Light, Browser: true, Welcomed: false, Level: SettingLevel.Advanced }) yield return "the preferences of version 1.3 are read wrongly";
         File.WriteAllText(file, "{ not json");
         if (UiPrefs.Load() is not { Look: ThemeChoice.System }) yield return "damaged preferences are read wrongly";
         File.Delete(file);

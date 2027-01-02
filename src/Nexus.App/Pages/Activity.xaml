@@ -65,7 +65,7 @@
                         <DockPanel IsEnabled="{Binding Selected.CanLimit}">
                           <TextBlock DockPanel.Dock="Top" FontSize="12" Foreground="{DynamicResource NxMuted}" Margin="0,0,0,3"><Run FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" Foreground="{DynamicResource NxDown}" Text="&#xE74B;"/><Run Text=" "/><Run Text="{l:T 'Download limit'}"/></TextBlock>
                           <CheckBox DockPanel.Dock="Left" Style="{StaticResource Tick}" IsChecked="{Binding Selected.DownOn}" AutomationProperties.Name="{l:T 'Limit the download'}"/>
-                          <TextBlock DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Margin="2,0,2,0" FlowDirection="LeftToRight" Text="{Binding Selected.LimitUnit}"/>
+                          <TextBlock DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Margin="2,0,2,0" FlowDirection="LeftToRight" Visibility="{Binding Selected.DownOn, Converter={StaticResource F}, ConverterParameter=vis}" Text="{Binding Selected.LimitUnit}"/>
                           <TextBox Style="{StaticResource CellBox}" Text="{Binding Selected.DownLimit, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:T 'Download limit'}"/>
                         </DockPanel>
                       </Border>
@@ -73,22 +73,22 @@
                         <DockPanel IsEnabled="{Binding Selected.CanLimit}">
                           <TextBlock DockPanel.Dock="Top" FontSize="12" Foreground="{DynamicResource NxMuted}" Margin="0,0,0,3"><Run FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" Foreground="{DynamicResource NxUp}" Text="&#xE74A;"/><Run Text=" "/><Run Text="{l:T 'Upload limit'}"/></TextBlock>
                           <CheckBox DockPanel.Dock="Left" Style="{StaticResource Tick}" IsChecked="{Binding Selected.UpOn}" AutomationProperties.Name="{l:T 'Limit the upload'}"/>
-                          <TextBlock DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Margin="2,0,2,0" FlowDirection="LeftToRight" Text="{Binding Selected.LimitUnit}"/>
+                          <TextBlock DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Margin="2,0,2,0" FlowDirection="LeftToRight" Visibility="{Binding Selected.UpOn, Converter={StaticResource F}, ConverterParameter=vis}" Text="{Binding Selected.LimitUnit}"/>
                           <TextBox Style="{StaticResource CellBox}" Text="{Binding Selected.UpLimit, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{l:T 'Upload limit'}"/>
                         </DockPanel>
                       </Border>
                 </UniformGrid>
-                <DockPanel Margin="0,2,0,6"><TextBlock Width="96" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Text="{l:T 'Priority'}"/><ComboBox IsEnabled="{Binding Selected.CanLimit}" ItemsSource="{x:Static l:ActivityRow.Priorities}" SelectedItem="{Binding Selected.Priority}" AutomationProperties.Name="{l:T 'Priority'}"/></DockPanel>
+                <DockPanel Margin="0,2,0,6"><TextBlock Width="96" TextWrapping="Wrap" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Text="{l:T 'Priority'}"/><ComboBox IsEnabled="{Binding Selected.CanLimit}" ItemsSource="{x:Static l:ActivityRow.Priorities}" SelectedItem="{Binding Selected.Priority}" AutomationProperties.Name="{l:T 'Priority'}"/></DockPanel>
                 <DockPanel Margin="0,0,0,6" Visibility="{Binding HasFile, Converter={StaticResource Vis}}">
-                  <TextBlock Width="96" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Text="{l:T 'Internet'}"/>
+                  <TextBlock Width="96" TextWrapping="Wrap" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Text="{l:T 'Internet'}"/>
                   <Button DockPanel.Dock="Right" Content="{Binding AccessAction}" Command="{Binding BlockCommand}" ToolTip="{l:T 'Block or allow the program'}"/>
                   <TextBlock VerticalAlignment="Center"><Run FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="{Binding AccessOpen, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding AccessOpen, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=status}"/><Run Text="  "/><Run Text="{Binding AccessText, Mode=OneWay}"/></TextBlock>
                 </DockPanel>
                 <DockPanel Margin="0,0,0,6" Visibility="{Binding HasFile, Converter={StaticResource Vis}}">
-                  <TextBlock Width="96" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Text="{l:T 'Full speed'}"/>
+                  <TextBlock Width="96" TextWrapping="Wrap" Foreground="{DynamicResource NxMuted}" VerticalAlignment="Center" Text="{l:T 'Full speed'}"/>
                   <CheckBox MinWidth="0" HorizontalAlignment="Left" IsEnabled="{Binding Selected.CanLimit}" IsChecked="{Binding IsFull, Mode=OneWay}" Command="{Binding FullCommand}" AutomationProperties.Name="{l:T 'Full speed, no limits'}" ToolTip="{l:T 'The limits of this PC do not slow it down. Press again to end this.'}"/>
                 </DockPanel>
-                <DockPanel Margin="0,2,0,4"><TextBlock Width="96" Foreground="{DynamicResource NxMuted}" Text="{l:T 'Allowance'}"/><TextBlock FlowDirection="LeftToRight" TextAlignment="{l:LtrStart}" Text="{Binding AllowanceText}"/></DockPanel>
+                <DockPanel Margin="0,2,0,4"><TextBlock Width="96" TextWrapping="Wrap" Foreground="{DynamicResource NxMuted}" Text="{l:T 'Allowance'}"/><TextBlock FlowDirection="LeftToRight" TextAlignment="{l:LtrStart}" Text="{Binding AllowanceText}"/></DockPanel>
               </StackPanel>
               <StackPanel Width="288" Margin="0,0,14,8">
                 <TextBlock Style="{StaticResource Head}" FontSize="13" Margin="0,0,0,6" Text="{l:T 'Properties'}"/>

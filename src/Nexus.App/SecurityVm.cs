@@ -29,7 +29,7 @@ public sealed partial class PrivacyVm(ShellVm s) : PageVm(s, "Privacy report", "
             var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NEXUS", "browser-test.html");
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             using (var r = new StreamReader(typeof(PrivacyVm).Assembly.GetManifestResourceStream("browser-test.html")!))
-                File.WriteAllText(file, r.ReadToEnd().Replace("__LANG__", Loc.IsArabic ? "ar" : "en", StringComparison.Ordinal));
+                File.WriteAllText(file, r.ReadToEnd().Replace("__LANG__", Loc.Language.Code == "ar" ? "ar" : "en", StringComparison.Ordinal));
             Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { Error = e.Message; }
@@ -170,7 +170,7 @@ public sealed partial class BlocklistVm(ShellVm s) : PageVm(s, "Blocklists", "\u
     public override async Task TickAsync()
     {
         Ads = Shell.Browser.Ads;
-        if (DateTime.UtcNow >= _look) { _look = DateTime.UtcNow.AddSeconds(30); var own = await Task.Run(Browsers.WithOwnDns); Bypass = own.Count == 0 ? null : Loc.T("The lists do not reach {0}: it asks an encrypted DNS of its own.").Replace("{0}", string.Join(Loc.IsArabic ? "، " : ", ", own.Select(Loc.Ltr))); }
+        if (DateTime.UtcNow >= _look) { _look = DateTime.UtcNow.AddSeconds(30); var own = await Task.Run(Browsers.WithOwnDns); Bypass = own.Count == 0 ? null : Loc.T("The lists do not reach {0}: it asks an encrypted DNS of its own.").Replace("{0}", string.Join(Loc.Rtl ? "، " : ", ", own.Select(Loc.Ltr))); }
         Status = await Api.GetAsync<SecurityStatus>("security");
         Lists.Sync(Status.Lists, l => l.Id);
         ShowLevel(false);

@@ -72,7 +72,7 @@ public sealed partial class ShellVm
     [RelayCommand] void Search() { if (Dialog is null) _ = AskAsync(new SearchVm(Index())); }
     public IReadOnlyList<Hit> Index()
     {
-        static string All(string part, string id) => string.Join(' ', Guide.Texts(part, id, true).Concat(Guide.Texts(part, id, false)));
+        static string All(string part, string id) => string.Join(' ', Guide.Texts(part, id).Concat(Guide.Texts(part, id, Language.English)));
         var hits = new List<Hit>();
         foreach (var s in Sections)
             foreach (var p in s.Pages) hits.Add(new(s.HasTabs ? p.Title : s.Title, s.HasTabs ? s.Title : "", s.Glyph, $"{s.Title} {All("pages", Guide.Id(p))}", () => Current = p));

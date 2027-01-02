@@ -151,7 +151,7 @@ Windows keeps DNS settings across a restart, but nothing starts the portable cop
 
 **Privacy**
 - The kill switch fails open. If the service crashes, Windows lifts the block and traffic uses the normal connection until the service is back.
-- Other security software can slow down the filter engine of Windows. On a PC with Avast Antivirus, Windows logged about 55 late filter changes a minute, and a new rule sometimes took effect a second later, once not within 15 seconds. While Avast was paused, all of 614 changes worked at once. NEXUS cannot see this delay and shows the rule as active. To check: event 1030 in the log `Microsoft-Windows-WFP/Operational`.
+- Other security software can slow down the filter engine of Windows. On a PC with Avast Antivirus, Windows logged about 55 late filter changes a minute, and a new rule sometimes took effect a second later, once not within 15 seconds. While Avast was paused, all of 614 changes worked at once. NEXUS measures the delay: every change also blocks one unused address inside this PC (`127.77.64.0/18`), and the change counts as late while that address still answers after two seconds. Then a notification appears and **Firewall** shows a note. It cannot make the change faster. To check: event 1030 in the log `Microsoft-Windows-WFP/Operational`.
 - With *Keep access to the local network* on, programs can still use the DNS server of the local network. Maximum Privacy blocks that.
 - Private DNS uses the addresses that the public provider returns. On some internet lines a few of them cannot be reached, although the DNS server of the network returns others that work. NEXUS does not notice this by itself.
 - Without a tunnel, your provider still sees IP addresses and usually site names.

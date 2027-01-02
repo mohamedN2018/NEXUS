@@ -134,13 +134,13 @@
   ],
   "Lan": [
    ["The devices in your home or office network.", "الأجهزة الموجودة في شبكة بيتك أو مكتبك."],
-   ["It finds phones, printers, routers and other PCs, with their address, name and maker.", "تجد الهواتف والطابعات والراوترات والأجهزة الأخرى، مع العنوان والاسم والشركة المصنعة."],
+   ["It finds phones, printers, routers and other PCs, with their address, name and maker. You can give each a name and a kind, see them on a map, and be told when one comes or leaves.", "تجد الهواتف والطابعات والراوترات والأجهزة الأخرى، مع العنوان والاسم والشركة المصنعة. ويمكنك تسمية كل جهاز وتحديد نوعه، ورؤيتها على خريطة، والتنبيه عند دخول جهاز أو خروجه."],
    ["NEXUS asks every address of your network whether somebody is there. The maker comes from a table inside NEXUS.", "يسأل NEXUS كل عنوان في شبكتك هل يوجد جهاز هناك. والشركة المصنعة من جدول داخل NEXUS."],
    ["Nothing is changed on any device. The search sends short messages to the whole network.", "لا يتغير شيء على أي جهاز. والبحث يرسل رسائل قصيرة إلى الشبكة كلها."],
    ["A network that is yours, or that you may manage.", "شبكة تملكها، أو يُسمح لك بإدارتها."],
    ["You see only the traffic between this PC and each device. What other devices do on the internet does not pass through this PC. Sleeping devices may be missing.", "ترى البيانات المتبادلة بين هذا الجهاز وكل جهاز فقط. واستخدام الأجهزة الأخرى للإنترنت لا يمر بهذا الجهاز. وقد لا تظهر الأجهزة النائمة."],
    ["Choose the network and press {Scan this network}.", "اختر الشبكة واضغط {Scan this network}."],
-   ["The search ends by itself. NEXUS does not search on its own.", "ينتهي البحث وحده. ولا يبحث NEXUS من تلقاء نفسه."],
+   ["The search ends by itself. NEXUS does not search on its own. It only asks the devices that you chose to watch, every half minute.", "ينتهي البحث وحده. ولا يبحث NEXUS من تلقاء نفسه، بل يسأل فقط الأجهزة التي اخترت مراقبتها، كل نصف دقيقة."],
    ["Your router must be in the list.", "يجب أن يظهر الراوتر في القائمة."],
    ["Few devices are found: many Wi-Fi networks for guests separate devices from each other.", "عدد الأجهزة قليل؟ كثير من شبكات الواي فاي للضيوف يعزل الأجهزة بعضها عن بعض."]
   ],
@@ -158,7 +158,7 @@
   ],
   "Settings": [
    ["Everything you can set, with its meaning, its effect and its standard value.", "كل ما يمكنك ضبطه، مع معناه وأثره وقيمته الأصلية."],
-   ["You can search in both languages, set single values back, and jump to settings that belong to another page.", "يمكنك البحث بالعربية أو الإنجليزية، وإعادة أي قيمة إلى أصلها، والانتقال إلى إعدادات تخص صفحة أخرى."],
+   ["You can search in your language or in English, set single values back, and jump to settings that belong to another page.", "يمكنك البحث بلغتك أو بالإنجليزية، وإعادة أي قيمة إلى أصلها، والانتقال إلى إعدادات تخص صفحة أخرى."],
    ["A change is saved at once. The part with administrator rights checks each value and refuses what makes no sense.", "يُحفظ التغيير فورًا. والجزء الذي يملك صلاحيات المسؤول يراجع كل قيمة ويرفض ما لا معنى له."],
    ["Each setting says what it affects. Language and colours affect only this window.", "يذكر كل إعداد ما يؤثر فيه. واللغة والألوان تخص هذه النافذة فقط."],
    ["Nothing.", "لا شيء."],
@@ -717,7 +717,7 @@
  "settings": {
   "language": [
    ["Language", "اللغة"],
-   ["The language of this window. Arabic also turns the layout around.", "لغة هذه النافذة. والعربية تعكس اتجاه الواجهة أيضًا."],
+   ["The language of this window. Arabic, Persian and Urdu also turn the layout around.", "لغة هذه النافذة. والعربية والفارسية والأردية تعكس اتجاه الواجهة أيضًا."],
    ["", ""]
   ],
   "theme": [
@@ -1073,9 +1073,9 @@
    ["It does not catch every ad, and it never reads what is inside an encrypted connection.", "لا يحجب كل الإعلانات، ولا يقرأ أبدًا محتوى اتصال مشفّر."],
    ["It needs Windows 11.", "يحتاج إلى Windows 11."]
   ],
-  "next-network": [
-   ["Your whole network", "شبكتك كلها"],
-   ["Own names and types for devices, a map, and the settings of network adapters with a way back.", "أسماء وأنواع تكتبها للأجهزة، وخريطة، وإعدادات كروت الشبكة مع طريق للرجوع."]
+  "next-adapters": [
+   ["Settings of network adapters", "إعدادات كروت الشبكة"],
+   ["Address, DNS and order of the adapters, as profiles for home and work, with a way back.", "العنوان وDNS وترتيب الكروت، كملفات للبيت والشغل، مع طريق للرجوع."]
   ],
   "next-router": [
    ["Control through the router", "التحكم عن طريق الراوتر"],

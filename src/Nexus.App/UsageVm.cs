@@ -33,7 +33,7 @@ public sealed partial class UsageVm : PageVm
     public QuotaDirection[] Directions { get; } = Enum.GetValues<QuotaDirection>();
     public QuotaAction[] Actions { get; } = Enum.GetValues<QuotaAction>();
     public TrafficTarget[] Targets { get; } = [TrafficTarget.Device, TrafficTarget.Application, TrafficTarget.Folder];
-    public NamedDay[] WeekDays { get; } = [.. Enumerable.Range(0, 7).Select(i => new NamedDay((i + 6) % 7, CultureInfo.GetCultureInfo(Loc.IsArabic ? "ar-EG" : "en-US").DateTimeFormat.GetDayName((DayOfWeek)((i + 6) % 7))))];
+    public NamedDay[] WeekDays { get; } = [.. Enumerable.Range(0, 7).Select(i => new NamedDay((i + 6) % 7, Loc.Culture.DateTimeFormat.GetDayName((DayOfWeek)((i + 6) % 7))))];
     public int[] MonthDays { get; } = [.. Enumerable.Range(1, 28)];
 
     [ObservableProperty] QuotaPeriod _period = QuotaPeriod.Month;

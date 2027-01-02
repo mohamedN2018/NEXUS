@@ -86,7 +86,7 @@ Long explanations are in `src/Nexus.App/Assets/guide.json`, both languages side 
 
 - `{Turn on}` stands for the label of that name, so an explanation always names a button as it is called in the chosen language.
 - An empty answer is not shown. Do not write an answer for the sake of it.
-- `TranslationTests` checks that every page, change and setting is explained in both languages, and that every label exists.
+- `TranslationTests` checks that every page, change and setting is explained in every language, and that every label exists.
 
 ## Settings
 
@@ -95,7 +95,9 @@ Each row in `SettingsVm` shows its name, meaning, effect, present value, standar
 ## Languages
 
 - Short texts: the English text is the key, the Arabic one is in `Assets/ar.json`. Formal Arabic, `Windows` and names of protocols in Latin letters.
-- The Arabic window is mirrored. Paths, addresses, speeds and charts are not: use the style `Ltr` or `Loc.Ltr`.
+- The other 18 languages are in `Assets/lang/<code>.json`: `ui` by the English text, `guide` by page, name and number of the answer. A text that is missing appears in English. The list of languages is `Language.All` in `Loc.cs`.
+- German and Ukrainian words are long. Lists of words get `MinWidth`, never `Width`, and captions wrap. Check with `Nexus.UiTests.exe --sample --lang uk`.
+- The window is mirrored in Arabic, Persian and Urdu. Paths, addresses, speeds and charts are not: use the style `Ltr` or `Loc.Ltr`.
 
 ## Keyboard and screen readers
 

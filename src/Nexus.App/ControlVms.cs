@@ -26,14 +26,14 @@ public sealed record ProgramChoice(string? Path, string Name) { public override 
 public sealed partial class CountryChoice(string code) : ObservableObject
 {
     public string Code => code;
-    public string Name { get; } = GeoIp.Name(code, Loc.IsArabic);
+    public string Name { get; } = Loc.Country(code);
     [ObservableProperty] bool _on;
 }
 
 public sealed record CountryRow(CountryRule Rule)
 {
     public string Program => Rule.ApplicationPath is { } p ? Path.GetFileNameWithoutExtension(p) : Loc.T("All programs");
-    public string Countries => string.Join(Loc.IsArabic ? "، " : ", ", Rule.Countries.Select(c => GeoIp.Name(c, Loc.IsArabic)));
+    public string Countries => string.Join(Loc.Rtl ? "، " : ", ", Rule.Countries.Select(c => Loc.Country(c)));
 }
 
 /// <summary>Countries and dangerous networks that programs must not reach. Works on addresses, without Private DNS.</summary>
@@ -49,7 +49,7 @@ public sealed partial class AddressVm : PageVm
 
     public AddressVm(ShellVm s) : base(s, "Countries and addresses", "\uE774") => CountryView = new ListCollectionView(Countries.ToList()) { Filter = o => Search.Length == 0 || SearchVm.Plain(((CountryChoice)o).Name).Contains(SearchVm.Plain(Search), StringComparison.Ordinal) || ((CountryChoice)o).Code.Equals(Search.Trim(), StringComparison.OrdinalIgnoreCase) };
     partial void OnSearchChanged(string value) => CountryView.Refresh();
-    public string Chosen => Countries.Where(c => c.On).Select(c => c.Name).ToList() is { Count: > 0 } l ? string.Join(Loc.IsArabic ? "، " : ", ", l) : Loc.T("No country chosen yet.");
+    public string Chosen => Countries.Where(c => c.On).Select(c => c.Name).ToList() is { Count: > 0 } l ? string.Join(Loc.Rtl ? "، " : ", ", l) : Loc.T("No country chosen yet.");
     [RelayCommand] void Pick() => OnPropertyChanged(nameof(Chosen));
 
     public override async Task LoadAsync()
@@ -161,7 +161,7 @@ public sealed partial class TalksVm(ShellVm s) : PageVm(s, "Who talks to whom", 
             var kinds = g.Select(x => x.t.Domain is { } d ? Sites.Category(d) : SiteCategory.Unclassified).ToList();
             bool tracker = kinds.Any(k => k is SiteCategory.Advertising or SiteCategory.Analytics);
             var kind = tracker ? kinds.First(k => k is SiteCategory.Advertising or SiteCategory.Analytics) : kinds.FirstOrDefault(k => k != SiteCategory.Unclassified);
-            return new TalkRow(main.t.Application, main.t.Path, g.Key.Target, main.geo?.Country, main.geo switch { { Local: true } => Loc.T("Local network"), { Country: { } c } => GeoIp.Name(c, Loc.IsArabic), _ => "—" }, main.geo?.Owner ?? "—",
+            return new TalkRow(main.t.Application, main.t.Path, g.Key.Target, main.geo?.Country, main.geo switch { { Local: true } => Loc.T("Local network"), { Country: { } c } => Loc.Country(c), _ => "—" }, main.geo?.Owner ?? "—",
                 kind == SiteCategory.Unclassified ? "—" : Loc.Name(kind), tracker, g.Sum(x => x.t.Connections), g.Sum(x => x.t.Sent), g.Sum(x => x.t.Received), g.Max(x => x.t.Last), [.. g.Where(x => x.geo?.Local != true).Select(x => x.t.Address).Distinct()]);
         }).OrderByDescending(r => r.Sent + r.Received),
     ];
@@ -241,7 +241,7 @@ public sealed partial class SituationEdit : ObservableObject
         var t = s.Schedule ?? new RuleSchedule(127, new(9, 0), new(17, 0));
         (_from1, _to1) = (t.From.ToString("HH:mm", CultureInfo.InvariantCulture), t.To.ToString("HH:mm", CultureInfo.InvariantCulture));
         Networks = [.. networks.Select(n => n.Name).Union(s.Networks, StringComparer.OrdinalIgnoreCase).Select(n => new NamedSwitch(n, n, s.Networks.Contains(n, StringComparer.OrdinalIgnoreCase)))];
-        Days = [.. Enum.GetValues<DayOfWeek>().Select(d => new NamedSwitch(d, (Loc.IsArabic ? CultureInfo.GetCultureInfo("ar-EG") : CultureInfo.GetCultureInfo("en-US")).DateTimeFormat.GetDayName(d), (t.DaysMask & 1 << (int)d) != 0))];
+        Days = [.. Enum.GetValues<DayOfWeek>().Select(d => new NamedSwitch(d, Loc.Culture.DateTimeFormat.GetDayName(d), (t.DaysMask & 1 << (int)d) != 0))];
         SpeedRules = [.. rules.Select(r => new NamedSwitch(r.Id, r.Name, s.SpeedRules.Contains(r.Id)))];
     }
 

@@ -199,7 +199,13 @@ public interface IDnsService
     event Action<DnsQueryRecord>? QueryServed;
 }
 
-public sealed record FirewallStatus(bool Active, int ActiveRules, int ActiveFilters, long BlockedConnections, bool KillSwitchEngaged, string? Error);
+public sealed record FirewallStatus(bool Active, int ActiveRules, int ActiveFilters, long BlockedConnections, bool KillSwitchEngaged, string? Error)
+{
+    /// <summary>Time since the oldest change that Windows accepted but does not act on yet. Null when everything is in force.</summary>
+    public double? WaitingMs { get; init; }
+    public double? LastDelayMs { get; init; }
+    public bool LateRecently { get; init; }
+}
 
 public sealed record KillSwitchPlan(IReadOnlyList<ulong> AllowedInterfaceLuids, IReadOnlyList<string> AllowedApps, IReadOnlyList<IPEndPoint> AllowedEndpoints, bool AllowLan);
 

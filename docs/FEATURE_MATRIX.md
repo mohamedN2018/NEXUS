@@ -9,7 +9,8 @@
 | Program with rights runs from a protected copy | Yes | Unit, system | Portable copy |
 | **Interface** | | | |
 | Explanation of every page, preview of effects, search, first steps | Yes | Unit, interface | |
-| Arabic (right to left), dark, light, same as Windows | Yes | Interface | |
+| 20 languages, three of them right to left | Yes | Unit, interface | 18 are translated by a machine and not checked by native speakers |
+| Dark, light, same as Windows | Yes | Interface | |
 | Contrast themes of Windows | Unverified | – | Colours come from Windows. Not looked at yet |
 | 800 × 480 up to ultrawide, 100 to 200 % scaling | Yes | Interface | Tested as window sizes, not on screens with other scaling |
 | Names for screen readers, keyboard | Partly | Interface | Every control has a name. Nobody has tested with a screen reader |
@@ -75,10 +76,13 @@
 | Recommendations with reason and expected effect | Yes | Unit, system | Fixed rules, no learning model |
 | Holding back the program that fills the line, measured and undone | Unverified | Unit | Automatic only if you choose that level. Needs Traffic Management |
 | Changing the order of DNS providers, with undo | Unverified | Unit | Never automatic |
-| **Tools** | | | |
+| **Network** | | | |
 | Notice of a new version, **Update now** | Yes | Unit, installed copy | The search is off by default. Tested with a server on this PC: a changed file is refused, a broken download goes on |
 | Update by itself at a quiet moment | Unverified | Unit | Off by default. Same installation as **Update now** |
 | Website diagnosis and repair | Yes | Unit | |
 | Ping with chart, route, name lookup, port test | Yes | Interface, internet by hand | Run in the window with your own rights. Many servers do not answer pings |
 | Subnet calculator, networks of this PC | Yes | Unit, interface | IPv4 only for the calculator |
-| LAN devices | Yes | Unit | No names of your own yet |
+| LAN devices with own names and kinds, map | Yes | Unit, system, interface | |
+| Notice when a chosen device comes or leaves | Yes | Unit, system | The system test sees the device being asked. Leaving was tested with an invented clock only. A phone that sleeps can look gone |
+| Wake a device | Unverified | Unit | The packet is right. No real PC was woken with it |
+| Notice of firewall changes that take effect late | Yes | Unit, system | A real delay did not occur during the test |

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
 using Nexus.Application;
+using Nexus.Domain;
 
 namespace Nexus.Engine.Firewall;
 
@@ -29,6 +30,7 @@ sealed unsafe partial class Wfp : IDisposable
         [FilterGroup.Addresses] = (Guid.NewGuid(), 0xD200, "NEXUS Countries and Dangerous Addresses"),
         [FilterGroup.Incoming] = (Guid.NewGuid(), 0xD100, "NEXUS Incoming Connections"),
         [FilterGroup.Rules] = (Guid.NewGuid(), 0xD000, "NEXUS Firewall Rules"),
+        [FilterGroup.Check] = (Guid.NewGuid(), 0xCF00, "NEXUS Check"),
     };
     static readonly Dictionary<FilterLayer, Guid> Layers = new()
     {
@@ -78,6 +80,11 @@ sealed unsafe partial class Wfp : IDisposable
         }
     }
 
+    ulong? _markFilter;
+    int _marks = Random.Shared.Next(1 << 14);
+    /// <summary>An address inside this PC that the newest change blocks. Changes reach the network part of Windows in order, so once it is blocked, everything before it is in force as well.</summary>
+    public System.Net.IPAddress? Mark { get; private set; }
+
     /// <summary>Atomically swaps one group of filters; on any error the previous filters stay in force.</summary>
     public Dictionary<ulong, FilterSpec> Replace(FilterGroup group, IEnumerable<ulong> old, IReadOnlyList<FilterSpec> specs)
     {
@@ -87,7 +94,12 @@ sealed unsafe partial class Wfp : IDisposable
             foreach (var id in old) Check(FwpmFilterDeleteById0(_engine, id), "Delete filter");
             var ids = new Dictionary<ulong, FilterSpec>();
             foreach (var s in specs) if (Add(group, s) is { } id) ids[id] = s;
+            int n = (_marks + 1) & 0x3FFF; // 127.77.64.0 to 127.77.127.255. Nothing uses these addresses.
+            var mark = new System.Net.IPAddress([127, 77, (byte)(64 + (n >> 8)), (byte)n]);
+            if (_markFilter is { } before) Check(FwpmFilterDeleteById0(_engine, before), "Delete filter");
+            var now = Add(FilterGroup.Check, new FilterSpec { Name = "Check", Layer = FilterLayer.OutboundV4, Permit = false, Weight = 15, Protocol = 6, Remote = new Cidr(mark, 32) });
             Check(FwpmTransactionCommit0(_engine), "Commit");
+            (_marks, _markFilter, Mark) = (n, now, mark);
             return ids;
         }
         catch { FwpmTransactionAbort0(_engine); throw; }

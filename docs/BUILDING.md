@@ -6,7 +6,7 @@ You need Windows 11 x64, the .NET 10 SDK and Inno Setup 6. Install both normally
 powershell -ExecutionPolicy Bypass -File build\build.ps1
 ```
 
-This checks the parts (`build\security.ps1`), runs the unit tests, publishes the app and the service, and writes the setup program `dist\NEXUS-Setup.exe` the portable copy `dist\NEXUS-Portable.zip` and, with the update key, `dist\NEXUS-update.json`. Use `-Version 1.2.3` to set the version and `-SkipTests` to package only.
+This checks the parts (`build\security.ps1`), runs the unit tests, publishes the app and the service, and writes the setup program `dist\NEXUS-Setup.exe` the portable copy `dist\NEXUS-Portable.zip` and, with the update key, `dist\NEXUS-update.json`. The version is in `Directory.Build.props`, `build\build.ps1`, `build\security.ps1` and `installer\nexus.iss`. Use `-Version 1.2.3` for another one and `-SkipTests` to package only.
 
 ## Tests
 
@@ -42,6 +42,10 @@ The installer test installs `dist\NEXUS-Setup.exe`, upgrades it (from an older v
 ## Pictures
 
 `Nexus.UiTests.exe --sample --shots <folder>` makes pictures with invented data. Each one says so in the corner. Never publish pictures of a real PC: they show its programs and addresses.
+
+## Build on GitHub
+
+`.github/workflows/build.yml` runs `build\build.ps1` for every pull request and every push to `main` or a branch `v…`, and keeps the packages for 30 days under **Actions**. It has neither the update key nor a certificate, so it makes no `NEXUS-update.json`. The state of code signing is in [CODE_SIGNING.md](CODE_SIGNING.md).
 
 ## Signing
 

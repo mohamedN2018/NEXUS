@@ -10,8 +10,10 @@ using Nexus.Domain;
 namespace Nexus.App;
 
 /// <summary>How the window looks for this user. New fields get a standard value, so files of older versions keep working.</summary>
-public sealed record UiPrefs(bool Arabic, bool Light, bool Browser = false, ThemeChoice? Theme = null, bool NarrowMenu = false, bool Welcomed = false, SettingLevel Level = SettingLevel.Advanced, bool TrackersSetDns = false, SpeedUnit Unit = SpeedUnit.Mbit, int Zoom = 100, SpeedBar.SpeedBarPrefs? Bar = null)
+public sealed record UiPrefs(bool Arabic, bool Light, bool Browser = false, ThemeChoice? Theme = null, bool NarrowMenu = false, bool Welcomed = false, SettingLevel Level = SettingLevel.Advanced, bool TrackersSetDns = false, SpeedUnit Unit = SpeedUnit.Mbit, int Zoom = 100, SpeedBar.SpeedBarPrefs? Bar = null, string? Language = null)
 {
+    /// <summary>Versions up to 1.1 knew only whether it is Arabic.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public Language Lang => Language is null ? Nexus.App.Language.Of(Arabic ? "ar" : "en") : Nexus.App.Language.Of(Language);
     [System.Text.Json.Serialization.JsonIgnore] public SpeedBar.SpeedBarPrefs Speed => (Bar ?? new()).Sane();
 
     /// <summary>Tests use another folder, so that they never change how the program of this user looks.</summary>
@@ -23,7 +25,7 @@ public sealed record UiPrefs(bool Arabic, bool Light, bool Browser = false, Them
     public static UiPrefs Load()
     {
         try { return JsonSerializer.Deserialize<UiPrefs>(System.IO.File.ReadAllText(File))!; }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar", false, Theme: ThemeChoice.System); }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new(false, false, Theme: ThemeChoice.System, Language: Nexus.App.Language.OfWindows.Code); }
     }
     public void Save() { Directory.CreateDirectory(Path.GetDirectoryName(File)!); System.IO.File.WriteAllText(File, JsonSerializer.Serialize(this)); }
 }
@@ -125,10 +127,10 @@ public sealed partial class ShellVm : ObservableObject
             new("Home", "\uE80F", (dash, "overview")),
             new("Programs", "\uE71D", (apps, "apps"), (firewall, "lock"), (talks, "monitor"), (monitor, "monitor"), (vpnOnly, "apps")),
             new("Privacy", "\uE72E", (lists, "security"), (privacy, "privacy"), (requests, "monitor"), (dns, "privacy"), (vpn, "privacy")),
-            new("Protection", "\uEA18", (security, "security"), (countries, "security"), (exposure, "security"), (lan, "devices")),
+            new("Protection", "\uEA18", (security, "security"), (countries, "security"), (exposure, "security")),
             new("Speed", "\uEC4A", (activity, "traffic"), (traffic, "traffic"), (gaming, "gaming"), (lab, "gaming"), (brain, "intelligence")),
             new("Usage", "\uE9F9", (usage, "usage"), (history, "history")),
-            new("Tools", "\uE90F", (tools, "tools"), (smart, "tools"), (sites, "tools")),
+            new("Network", "\uE968", (lan, "devices"), (tools, "tools"), (smart, "tools"), (sites, "tools")),
             new("Settings", "\uE713", (settings, "settings"), (modes, "settings"), (about, "about")),
         ];
         Menu = [.. Sections.SkipLast(1)];
@@ -194,7 +196,7 @@ public sealed partial class ShellVm : ObservableObject
     /// <summary>Why the speed is not on the taskbar as asked, for the settings.</summary>
     [ObservableProperty] string? _barNote;
     public void SetUnit(SpeedUnit unit) => Keep(Prefs with { Unit = unit });
-    public void SetLook(bool arabic, ThemeChoice theme) { Keep(Prefs with { Arabic = arabic, Light = theme == ThemeChoice.Light, Theme = theme }); LookChanged?.Invoke(); }
+    public void SetLook(Language language, ThemeChoice theme) { Keep(Prefs with { Arabic = language.Code == "ar", Language = language.Code, Light = theme == ThemeChoice.Light, Theme = theme }); LookChanged?.Invoke(); }
     public void SetLevel(SettingLevel level) => Keep(Prefs with { Level = level });
     void Keep(UiPrefs p) { Prefs = p; try { p.Save(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Current.Error = e.Message; } }
     public void SetBrowser(bool on) => Keep(Prefs with { Browser = on });

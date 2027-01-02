@@ -6,7 +6,7 @@ using Nexus.Domain;
 namespace Nexus.Engine.Firewall;
 
 public enum FilterLayer { OutboundV4, OutboundV6, InboundV4, InboundV6 }
-public enum FilterGroup { Rules, KillSwitch, DnsGuard, Ipv6Block, AppIpv6Block, Quota, VpnOnly, Lock, Addresses, Incoming }
+public enum FilterGroup { Rules, KillSwitch, DnsGuard, Ipv6Block, AppIpv6Block, Quota, VpnOnly, Lock, Addresses, Incoming, Check }
 
 /// <summary>Addresses that one program, or every program, must not reach.</summary>
 public sealed record AddressBlock(string Name, string? ApplicationPath, IReadOnlyList<AddressRange> Ranges);

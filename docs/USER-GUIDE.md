@@ -32,16 +32,17 @@ Unpack `NEXUS-Portable.zip` anywhere on your PC and open `NEXUS.exe`. Do not ope
 | Home | State of the connection, speed now with its chart, four switches, busiest programs, devices |
 | Programs | Applications, firewall, who talks to whom, live connections, VPN-only |
 | Privacy | Blocklists, privacy report, Chrome requests, DNS, VPN |
-| Protection | Security status and alerts, countries and addresses, network exposure, devices |
+| Protection | Security status and alerts, countries and addresses, network exposure |
 | Speed | Speed limits, games, Route Lab, recommendations |
 | Usage | Data usage and allowances, history |
-| Tools | Ping, route, ports and addresses, website checks and repair |
+| Network | Devices in your network, ping, route, ports and addresses, website checks and repair |
 | Settings | All settings, modes, and About NEXUS |
 
 To explain NEXUS to somebody, click the logo: the page says what it does, who benefits and what comes next. **Copy this explanation** puts it into the clipboard as text.
 
 - **At the first start** three short steps show what NEXUS found on this PC. They turn nothing on by themselves. You find them again under **Settings → First steps**.
-- **Ctrl+K** finds every page and setting, in English and Arabic. **Ctrl+1** to **Ctrl+8** open the sections of the menu. All keys are at the end of the settings.
+- **Ctrl+K** finds every page and setting, in your language and in English. **Ctrl+1** to **Ctrl+8** open the sections of the menu. All keys are at the end of the settings.
+- **Language:** Settings → Language, with 20 languages. All but English and Arabic were translated by a machine.
 - **Text size:** Settings → Text size, from 80 % to 200 %. Or hold Ctrl and press + or −, or turn the mouse wheel. **Ctrl+0** goes back to 100 %. In a small window the text grows only as far as everything still fits.
 - **F1** explains the open page: what it does, what it needs, its risks, and how to turn it off again.
 - Before a change that cuts connections or blocks something, NEXUS shows what will happen and how you undo it.
@@ -94,7 +95,7 @@ It blocks everything outside the tunnel, also while NEXUS reconnects. If the NEX
 
 ## A website does not open
 
-1. Open **Tools → Smart Connectivity**, enter the address and choose **Fix Connection**.
+1. Open **Network → Smart Connectivity**, enter the address and choose **Fix Connection**.
 2. Read the result. NEXUS says which step failed and what it tried.
 
 | Cause shown | What helps |
@@ -109,7 +110,7 @@ NEXUS checks every change and undoes it if it does not help. Active changes are 
 
 ## Test the network yourself
 
-**Tools → Network tools** works with any name or address. Nothing is sent before you press a button.
+**Network → Network tools** works with any name or address. Nothing is sent before you press a button.
 
 | Button | What you learn |
 |---|---|
@@ -119,6 +120,20 @@ NEXUS checks every change and undoes it if it does not help. Active changes are 
 | Test this port | Whether a program answers there, for example 3389 for Remote Desktop |
 
 To find out where a fault is, click the router under **Networks of this PC** and choose **Ping**, then do the same with `1.1.1.1`. If only the second one fails, the fault is behind your router. Test only devices that are yours or that you may test.
+
+## The devices in your network
+
+Open **Network → LAN Devices** and choose **Scan this network**. Click a device to open its details.
+
+| What | How |
+|---|---|
+| Give it a name and a kind | Fill in both and choose **Save**. NEXUS keeps them when the address changes |
+| See everything at a glance | Turn on **Show as a map** |
+| Know when it comes or leaves | Turn on **Tell me when it comes or leaves**. NEXUS asks this device every half minute, and it counts as gone after five silent minutes |
+| Wake it up | For a sleeping PC that allows waking over the network in its own settings |
+| Test it | **Ping and ports…** |
+
+Some phones use a new hardware address in every network or from time to time. NEXUS then sees a new device. Phones also sleep and can look gone although they are at home.
 
 ## Firewall
 
@@ -320,6 +335,6 @@ NEXUS contacts these servers:
 | Private DNS is on, but a browser ignores domain rules | Turn off secure DNS in the browser, so that it uses Windows DNS |
 | A site or app stopped working after you turned on a list | **Privacy → Blocklists → Pause 10 min**. If it works then, add the site under **Always reachable** |
 | Some sites stop opening while Private DNS is on | Your line may not reach the addresses that public providers return. Go back to **Standard**, so that the DNS server of your network is used again |
-| A new block or permission works some seconds late | Another security program, such as Avast, can slow down the filters of Windows. Wait a moment and open the program again. Check important blocks once after you set them |
+| A new block or permission works some seconds late | Another security program, such as Avast, can slow down the filters of Windows. NEXUS notices this and says so. Wait a moment and open the program again |
 
 Logs are in the folder `logs` beside the data.

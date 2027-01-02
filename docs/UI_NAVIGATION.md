@@ -7,10 +7,10 @@
 | Home | Home (`Overview`) |
 | Programs | Applications (`Apps`), Firewall (`Firewall`), Who talks to whom (`Talks`), Live connections (`Connections`), VPN-only (`VpnOnly`) |
 | Privacy | Blocklists (`Blocklists`), Privacy report (`Privacy`), Chrome Requests (`Requests`), DNS Protection (`Dns`), Local VPN (`Vpn`) |
-| Protection | Security status (`Security`), Countries and addresses (`Countries`), Network exposure (`Exposure`), LAN Devices (`Lan`) |
+| Protection | Security status (`Security`), Countries and addresses (`Countries`), Network exposure (`Exposure`) |
 | Speed | Live speed (`Activity`), Traffic Management (`Traffic`), Gaming (`Gaming`), Route Lab (`RouteLab`), Network Intelligence (`Advice`) |
 | Usage | Data Usage (`Usage`), History (`History`) |
-| Tools | Network tools (`NetTools`), Smart Connectivity (`Smart`), Websites (`Sites`) |
+| Network | LAN Devices (`Lan`), Network tools (`NetTools`), Smart Connectivity (`Smart`), Websites (`Sites`) |
 | Settings | Settings (`Settings`), Modes (`Modes`), About NEXUS (`About`) |
 
 Settings, the state of the internet and the protection stand at the bottom of the menu and are visible in every window size. A section shows the most serious state of its pages.
@@ -33,4 +33,4 @@ Settings, the state of the internet and the protection stand at the bottom of th
 - `PageId` in `Nexus.Domain` holds the pages. Existing values never change, and new pages go to its end and to the end of `ShellVm.Pages`. The order of the menu is free.
 - A new page needs its ten answers in `Assets/guide.json` ([why](DESIGN_SYSTEM.md#explaining-features)).
 - Every text needs an entry in `Assets/ar.json`. `TranslationTests` fails without it, also for messages of the service.
-- Paths, addresses, speeds and charts stay left to right in the Arabic layout. Use the `Ltr` style.
+- Paths, addresses, speeds and charts stay left to right in layouts from right to left. Use the `Ltr` style.

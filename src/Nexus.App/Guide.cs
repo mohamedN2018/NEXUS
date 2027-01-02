@@ -7,15 +7,23 @@ public sealed record GuideItem(string Question, string Answer);
 
 /// <summary>
 /// The explanations of the interface: ten questions for every page, the effects of every disruptive change, and the texts of
-/// the settings. They are longer than labels, so both languages stand side by side in guide.json, not in ar.json.
+/// the settings. English and Arabic stand side by side in guide.json, the other languages in their own files.
 /// </summary>
 public static class Guide
 {
     static readonly JsonElement Root = JsonDocument.Parse(typeof(Guide).Assembly.GetManifestResourceStream("guide.json")!).RootElement;
 
     /// <summary>All texts under one name, in the current language. Empty answers are left out by the caller.</summary>
-    public static string[] Texts(string part, string id) => Texts(part, id, Loc.IsArabic);
-    public static string[] Texts(string part, string id, bool arabic) => [.. Root.GetProperty(part).GetProperty(id).EnumerateArray().Select(p => Label.Replace(p[arabic ? 1 : 0].GetString()!, m => arabic ? $"«{Loc.ArabicTable.GetValueOrDefault(m.Groups[1].Value, m.Groups[1].Value).TrimEnd('.')}»" : $"“{m.Groups[1].Value.TrimEnd('.')}”"))];
+    public static string[] Texts(string part, string id) => Texts(part, id, Loc.Language);
+    public static string[] Texts(string part, string id, Language l)
+    {
+        var own = Loc.Of(l);
+        return [.. Root.GetProperty(part).GetProperty(id).EnumerateArray().Select((p, i) => Label.Replace(l.Code == "ar" ? p[1].GetString()! : own.Guide.GetValueOrDefault($"{part}/{id}/{i}", p[0].GetString()!), m =>
+        {
+            string name = own.Ui.GetValueOrDefault(m.Groups[1].Value, m.Groups[1].Value).TrimEnd('.');
+            return l.Rtl ? $"«{name}»" : $"“{name}”";
+        }))];
+    }
     /// <summary>{Turn on} stands for the button with this name, so an explanation never names a button that is called differently.</summary>
     public static readonly System.Text.RegularExpressions.Regex Label = new(@"\{([^{}]+)\}", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
     public static IEnumerable<string> Ids(string part) => Root.GetProperty(part).EnumerateObject().Select(p => p.Name);

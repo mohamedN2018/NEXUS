@@ -22,7 +22,7 @@ public sealed partial class TrafficVm : PageVm
     [ObservableProperty] ProtocolChoice _protocol;
     [ObservableProperty] string _hosts = "", _addresses = "", _ports = "";
     [ObservableProperty] bool _each, _full, _more;
-    static List<NamedSwitch> NewDays(int mask) => [.. Enum.GetValues<DayOfWeek>().Select(d => new NamedSwitch(d, CultureInfo.GetCultureInfo(Loc.IsArabic ? "ar-EG" : "en-US").DateTimeFormat.GetDayName(d), (mask & 1 << (int)d) != 0))];
+    static List<NamedSwitch> NewDays(int mask) => [.. Enum.GetValues<DayOfWeek>().Select(d => new NamedSwitch(d, Loc.Culture.DateTimeFormat.GetDayName(d), (mask & 1 << (int)d) != 0))];
     static string[] Parts(string text) => text.Split([',', '،', ';', ' ', '\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     [ObservableProperty] TrafficStatus? _status;
     [ObservableProperty] Row<TrafficPolicyStatus>? _selected;

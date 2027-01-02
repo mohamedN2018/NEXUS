@@ -1,3 +1,4 @@
+using Nexus.Domain;
 using System.Buffers.Binary;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -63,4 +64,5 @@ public sealed record ImportWireGuardRequest(string Name, string Config);
 public sealed record SaveProxyRequest(Guid? Id, string Name, Domain.ProfileKind Kind, string Host, int Port, string? UserName, string? Password, bool UseTls);
 public sealed record ConnectRequest(Guid? ProfileId);
 public sealed record LanScanRequest(string? Subnet);
+public sealed record EditDeviceRequest(string Key, string? Name, DeviceKind Kind, bool Watched);
 public sealed record LimitRequest(int Limit);

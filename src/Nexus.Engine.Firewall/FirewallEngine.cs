@@ -19,12 +19,20 @@ public sealed class FirewallEngine(string serviceExe, TimeProvider time, ILogger
     string? _error;
 
     public event Action<BlockedConnection>? Blocked;
+    /// <summary>A change was accepted, but Windows does not act on it yet.</summary>
+    public event Action<TimeSpan>? Late;
+
+    /// <summary>Longer than this is felt: a program that was just blocked still goes online.</summary>
+    public static readonly TimeSpan Slow = TimeSpan.FromSeconds(2);
+    static readonly TimeSpan Hopeless = TimeSpan.FromMinutes(5);
+    readonly Delay _delay = new();
+    int _round;
 
     public FirewallStatus Status
     {
         get
         {
-            lock (_gate) return new FirewallStatus(_wfp is not null, _rules.Count(r => r.IsEffective(time.GetUtcNow())), _active.Values.Sum(a => a.Count), _blocked, _active[FilterGroup.KillSwitch].Count > 0, _error);
+            lock (_gate) return new FirewallStatus(_wfp is not null, _rules.Count(r => r.IsEffective(time.GetUtcNow())), _active.Values.Sum(a => a.Count), _blocked, _active[FilterGroup.KillSwitch].Count > 0, _error) { WaitingMs = _delay.Waiting(time.GetUtcNow())?.TotalMilliseconds, LastDelayMs = _delay.Last?.TotalMilliseconds, LateRecently = _delay.LateRecently(time.GetUtcNow()) };
         }
     }
 
@@ -68,10 +76,55 @@ public sealed class FirewallEngine(string serviceExe, TimeProvider time, ILogger
                 if (specs.Count == 0) return;
                 throw new NexusException(_error ?? "The firewall engine is not running.");
             }
-            try { _active[group] = Patient(() => _wfp.Replace(group, _active[group].Keys, specs)); }
+            try { _active[group] = Patient(() => _wfp.Replace(group, _active[group].Keys, specs)); Follow(_wfp.Mark); }
             catch (Win32Exception e) when (e.NativeErrorCode == Wfp.Busy) { log.LogError(e, "Filter update timed out for {Group}", group); throw new NexusException("Windows is busy and did not accept the firewall change in time. Nothing was changed. Try again in a minute.", e); }
             catch (Win32Exception e) { log.LogError(e, "Filter update failed for {Group}", group); throw new NexusException($"Windows rejected the firewall change: {e.Message}", e); }
         }
+    }
+
+    /// <summary>
+    /// Windows takes a change at once, but it can act on it seconds later when other security software keeps it busy. Each change
+    /// also blocks one unused address inside this PC, and this waits until that block works. Nothing leaves this PC.
+    /// </summary>
+    void Follow(System.Net.IPAddress? mark)
+    {
+        if (mark is null) return;
+        int round = ++_round; // Called inside the lock.
+        _delay.Changed(time.GetUtcNow());
+        _ = Task.Run(async () =>
+        {
+            bool told = false;
+            for (int i = 0; ; i++)
+            {
+                bool works = await StoppedAsync(mark).ConfigureAwait(false), proven;
+                TimeSpan waited;
+                lock (_gate)
+                {
+                    if (round != _round || _wfp is null) return; // A newer change is followed instead, and it covers this one.
+                    var now = time.GetUtcNow();
+                    waited = _delay.Waiting(now) ?? TimeSpan.Zero;
+                    if (works) _delay.Works(now);
+                    proven = _delay.Proven;
+                }
+                if (proven && waited >= Slow && !told) { told = true; log.LogWarning("Windows has not applied a filter change after {Seconds:0.0} s", waited.TotalSeconds); Late?.Invoke(waited); }
+                if (works) { if (told) log.LogWarning("The filter change works after {Seconds:0.0} s", waited.TotalSeconds); return; }
+                if (!proven && waited > Hopeless) { log.LogWarning("This PC does not show when a filter change works"); return; }
+                await Task.Delay(i < 10 ? 50 : 500).ConfigureAwait(false);
+            }
+        });
+    }
+
+    /// <summary>
+    /// A TCP connection to an address inside this PC that nobody listens to. A filter answers at once with "access denied".
+    /// UDP is of no use here: Windows drops a blocked packet without telling the sender.
+    /// </summary>
+    static async Task<bool> StoppedAsync(System.Net.IPAddress mark)
+    {
+        using var s = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp);
+        using var patience = new CancellationTokenSource(200); // Without a filter Windows tries for two seconds.
+        try { await s.ConnectAsync(new System.Net.IPEndPoint(mark, 9), patience.Token).ConfigureAwait(false); return false; }
+        catch (System.Net.Sockets.SocketException e) { return e.SocketErrorCode == System.Net.Sockets.SocketError.AccessDenied; }
+        catch (OperationCanceledException) { return false; }
     }
 
     /// <summary>

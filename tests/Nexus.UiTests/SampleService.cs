@@ -60,8 +60,8 @@ sealed class SampleService(string pipeName) : IDisposable
         new() { IpAddress = "192.0.2.1", MacAddress = "02:00:5e:10:00:10", HostName = "router", Manufacturer = "Sample Networks", IsOnline = true, IsGateway = true, FirstSeen = Now.AddDays(-90), LastSeen = Now },
         new() { IpAddress = "192.0.2.10", MacAddress = "02:00:5e:10:00:11", HostName = "my-pc", Manufacturer = "Sample Boards", IsOnline = true, IsThisPc = true, FirstSeen = Now.AddDays(-90), LastSeen = Now },
         new() { IpAddress = "192.0.2.24", MacAddress = "02:00:5e:10:00:01", Manufacturer = "Sample Devices", IsOnline = true, FirstSeen = Now.AddHours(-5), LastSeen = Now.AddMinutes(-3), BytesSentFromThisPc = 120_000, BytesReceivedByThisPc = 480_000 },
-        new() { IpAddress = "192.0.2.31", MacAddress = "02:00:5e:10:00:02", HostName = "living-room-tv", Manufacturer = "Sample Screens", IsOnline = true, FirstSeen = Now.AddDays(-60), LastSeen = Now.AddMinutes(-3) },
-        new() { IpAddress = "192.0.2.32", MacAddress = "02:00:5e:10:00:03", HostName = "phone", Manufacturer = "Sample Phones", IsOnline = false, RandomizedMac = true, FirstSeen = Now.AddDays(-40), LastSeen = Now.AddHours(-9) },
+        new() { IpAddress = "192.0.2.31", MacAddress = "02:00:5e:10:00:02", HostName = "living-room-tv", OwnName = "TV", Kind = DeviceKind.Television, Watched = true, Manufacturer = "Sample Screens", IsOnline = true, FirstSeen = Now.AddDays(-60), LastSeen = Now.AddMinutes(-3) },
+        new() { IpAddress = "192.0.2.32", MacAddress = "02:00:5e:10:00:03", HostName = "phone", Kind = DeviceKind.Phone, Manufacturer = "Sample Phones", IsOnline = false, RandomizedMac = true, FirstSeen = Now.AddDays(-40), LastSeen = Now.AddHours(-9) },
     ];
     static readonly TrafficPolicy[] Policies =
     [
@@ -126,7 +126,7 @@ sealed class SampleService(string pipeName) : IDisposable
             "settings" => new NexusSettings { Mode = PrivacyMode.PrivateDns, FirewallPolicy = FirewallPolicy.Ask, AllowedApps = [.. Programs.Select(p => Exe(p.Name))], TrafficControl = true, LinkDownBps = 100_000_000, LinkUpBps = 20_000_000 },
             "rules" => Rules, "quotas" => new List<QuotaStatus> { Allowance("This PC", TrafficTarget.Device, null, 250L << 30, 0.62, QuotaAction.Notify), Allowance("Stream Player", TrafficTarget.Application, Exe("Stream Player"), 80L << 30, 0.84, QuotaAction.Slow) }, "usage.report" => Usage(Arg<UsageReportRequest>()), "usage.days" => Days(Arg<UsageDaysRequest>()),
             "traffic" => new TrafficStatus { Enabled = true, EngineRunning = true, LinkDownBps = 100_000_000, LinkUpBps = 20_000_000, VpnOnlyApps = [], Policies = [.. Policies.Select(p => new TrafficPolicyStatus(p, true, p.Name == "Cloud Folder" ? 310_000 : p.Name == "Video Call" ? 1_250_000 : 0, p.Name == "Cloud Folder" ? 2_450_000 : p.Name == "Video Call" ? 1_180_000 : 0, p.Name == "Cloud Folder", false))] },
-            "lan.devices" => Devices, "overrides" or "lan.subnets" or "sites" or "profiles" or "routing" => Array.Empty<string>(),
+            "lan.devices" => Devices, "lan.subnets" => new List<SubnetInfo> { new("192.0.2.0/24", "Wi-Fi", "192.0.2.10", "192.0.2.1") }, "lan.events" => new List<DeviceEvent> { new(Now.AddMinutes(-50), "02:00:5e:10:00:01", true), new(Now.AddHours(-4), "02:00:5e:10:00:01", false), new(Now.AddMinutes(-30), "02:00:5e:10:00:02", true) }, "overrides" or "sites" or "profiles" or "routing" => Array.Empty<string>(),
             _ => throw new NexusException($"Not in the sample: {method}"),
         };
     }

@@ -106,7 +106,7 @@ public sealed class SpeedTip : QuietWindow
 
     public void Fill(IReadOnlyList<(string Name, string Value)> lines)
     {
-        FlowDirection = Loc.IsArabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        FlowDirection = Loc.Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         _rows.Children.Clear();
         _rows.RowDefinitions.Clear();
         foreach (var (name, value) in lines)

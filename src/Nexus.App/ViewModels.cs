@@ -352,13 +352,65 @@ public sealed partial class FirewallVm(ShellVm s) : PageVm(s, "Firewall", "\uE78
 
 public sealed record SubnetInfo(string Cidr, string InterfaceName, string LocalAddress, string? Gateway) { public override string ToString() => $"{Cidr}  ·  {InterfaceName}"; }
 
+public sealed record KindChoice(DeviceKind Value, string Name) { public override string ToString() => Name; }
+public sealed record VisitRow(DateTimeOffset At, string What, bool Online);
+public sealed record MapDevice(LanDevice Data);
+/// <summary>One network on the map: its router, and everything that was seen behind it.</summary>
+public sealed record MapNetwork(SubnetInfo Net, IReadOnlyList<MapDevice> All)
+{
+    public MapDevice? Router => All.FirstOrDefault(d => d.Data.IsGateway);
+    public IReadOnlyList<MapDevice> Devices => [.. All.Where(d => !d.Data.IsGateway)];
+}
+
 public sealed partial class LanVm(ShellVm s) : PageVm(s, "LAN Devices", "\uE968")
 {
     public ObservableCollection<Row<LanDevice>> Rows { get; } = [];
     [ObservableProperty] IReadOnlyList<SubnetInfo>? _subnets;
     [ObservableProperty] SubnetInfo? _subnet;
+    [ObservableProperty] Row<LanDevice>? _selected;
+    [ObservableProperty] bool _map;
+    [ObservableProperty] IReadOnlyList<MapNetwork> _networks = [];
+    [ObservableProperty] string _ownName = "";
+    [ObservableProperty] KindChoice? _kind;
+    [ObservableProperty] bool _watched;
+    [ObservableProperty] IReadOnlyList<VisitRow>? _visits;
+    List<DeviceEvent> _events = [];
+    public IReadOnlyList<KindChoice> AllKinds { get; } = [.. Enum.GetValues<DeviceKind>().Select(k => new KindChoice(k, Loc.Name(k)))];
+    public bool CanWatch => Selected?.Data is { IsThisPc: false, MacAddress: not null };
+    string? _shown;
+    partial void OnSelectedChanged(Row<LanDevice>? value)
+    {
+        OnPropertyChanged(nameof(CanWatch));
+        if (value?.Data is not { } d) { (_shown, Visits) = (null, null); return; }
+        ShowVisits(d.Key);
+        if (_shown == d.Key) return; // The same device with fresh figures: what is being typed stays.
+        _shown = d.Key;
+        (OwnName, Kind, Watched) = (d.OwnName ?? "", AllKinds.First(k => k.Value == d.Kind), d.Watched);
+    }
+    void ShowVisits(string key) => Visits = [.. _events.Where(e => e.Key == key).OrderByDescending(e => e.At).Take(20).Select(e => new VisitRow(e.At, Loc.T(e.Online ? "Came" : "Left"), e.Online))];
+    [RelayCommand] void CloseDetails() => Selected = null;
+    [RelayCommand] void Pick(MapDevice d) => Selected = Rows.FirstOrDefault(r => r.Data.Key == d.Data.Key);
+    [RelayCommand] Task SaveDevice() => Run(async () =>
+    {
+        if (Selected?.Data is not { } d || Kind is null) return;
+        await Api.DoAsync("lan.edit", new EditDeviceRequest(d.Key, OwnName, Kind.Value, Watched));
+        await LoadAsync();
+        Info = Loc.T("Saved.");
+    });
+    [RelayCommand] void TestDevice() { if (Selected?.Data is { } d) { Shell.Pages.OfType<NetToolsVm>().First().Host = d.IpAddress; Shell.OpenPage(PageId.NetTools); } }
+    /// <summary>Sent by this window with the rights of the user, into the network of the device only.</summary>
+    [RelayCommand] Task Wake() => Run(async () =>
+    {
+        if (Selected?.Data is not { } d || WakePacket.For(d.MacAddress) is not { } packet) return;
+        var net = Subnets?.FirstOrDefault(s => Holds(s, d)) ?? throw new NexusException(Loc.T("This PC is not in the network of this device."));
+        using var udp = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Parse(net.LocalAddress), 0)) { EnableBroadcast = true };
+        for (int i = 0; i < 3; i++) await udp.SendAsync(packet, new System.Net.IPEndPoint(System.Net.IPAddress.Broadcast, 9));
+        Info = Loc.T("The wake-up packet was sent. The device must allow waking over the network in its own settings. It can take a minute.");
+    });
+    static bool Holds(SubnetInfo s, LanDevice d) => Cidr.TryParse(s.Cidr, out var c) && c.Contains(System.Net.IPAddress.Parse(d.IpAddress));
     public override async Task LoadAsync()
     {
+        _events = await Api.GetAsync<List<DeviceEvent>>("lan.events");
         Subnets = await Api.GetAsync<List<SubnetInfo>>("lan.subnets");
         Subnet ??= Subnets.FirstOrDefault();
         Show(await Api.GetAsync<List<LanDevice>>("lan.devices"));
@@ -367,6 +419,8 @@ public sealed partial class LanVm(ShellVm s) : PageVm(s, "LAN Devices", "\uE968"
     void Show(List<LanDevice> all)
     {
         Rows.Sync(all, d => d.MacAddress ?? d.IpAddress);
+        Networks = [.. (Subnets ?? []).Select(s => new MapNetwork(s, [.. all.Where(d => Holds(s, d)).OrderByDescending(d => d.IsThisPc).ThenByDescending(d => d.IsOnline).Select(d => new MapDevice(d))])).Where(n => n.All.Count > 0)];
+        if (_shown is { } key) Selected = Rows.FirstOrDefault(r => r.Data.Key == key);
         (Online, Known, Fresh) = (all.Count(d => d.IsOnline), all.Count, all.Count(d => d.FirstSeen > DateTimeOffset.Now.AddDays(-7)));
     }
     [RelayCommand] Task Scan() => Run(async () =>

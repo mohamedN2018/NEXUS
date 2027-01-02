@@ -61,8 +61,19 @@ public sealed record DnsQueryRecord
     public bool FromCache { get; init; }
 }
 
+/// <summary>What the user says a device is. NEXUS does not guess it.</summary>
+public enum DeviceKind { Unknown, Phone, Tablet, Computer, Laptop, Television, GameConsole, Printer, Camera, Speaker, SmartHome, Storage, NetworkDevice }
+
+/// <summary>A watched device came into the network or left it.</summary>
+public sealed record DeviceEvent(DateTimeOffset At, string Key, bool Online);
+
 public sealed record LanDevice
 {
+    /// <summary>Written by the user, like the kind and the wish to watch it.</summary>
+    public string? OwnName { get; init; }
+    public DeviceKind Kind { get; init; }
+    public bool Watched { get; init; }
+    public string Key => MacAddress ?? IpAddress;
     public required string IpAddress { get; init; }
     public string? MacAddress { get; init; }
     public string? HostName { get; init; }
@@ -79,6 +90,6 @@ public sealed record LanDevice
 }
 
 /// <summary>Gateway is only in the history of old test versions.</summary>
-public enum NotificationKind { NewApplication, WebsiteDown, WebsiteRecovered, TunnelDown, TunnelUp, DnsFallback, DnsLeak, NetworkRestored, Error, QuotaWarning, QuotaReached, SecurityAlert, Automation, Gateway }
+public enum NotificationKind { NewApplication, WebsiteDown, WebsiteRecovered, TunnelDown, TunnelUp, DnsFallback, DnsLeak, NetworkRestored, Error, QuotaWarning, QuotaReached, SecurityAlert, Automation, Gateway, Device }
 
 public sealed record Notification(DateTimeOffset At, NotificationKind Kind, string Title, string Detail, string? Subject = null);

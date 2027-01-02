@@ -58,7 +58,7 @@ public sealed class ChoiceSetting(string id, string group, SettingLevel level, I
 public sealed class NumberSetting(string id, string group, SettingLevel level, int standard, string unit, Func<int, Task> save, Action<string> wrong, bool signed = false) : ValueSetting<string>(id, group, level, standard.ToString(CultureInfo.InvariantCulture), async t => { if (int.TryParse(t.Trim(), signed ? NumberStyles.AllowLeadingSign : NumberStyles.None, CultureInfo.InvariantCulture, out var n)) await save(n); else wrong(Loc.T("Enter a whole number.")); })
 {
     public string Unit => Loc.T(unit);
-    protected override string Text(string v) => Loc.IsArabic ? $"{v} {Unit}" : $"{v} {Unit}";
+    protected override string Text(string v) => $"{v} {Unit}";
 }
 /// <summary>A setting that lives on another page, with its present value, or something to do.</summary>
 public sealed partial class LinkSetting(string id, string group, SettingLevel level, string button, Action open) : SettingVm(id, group, level)
@@ -106,8 +106,8 @@ public sealed partial class SettingsVm : PageVm
 
         List<SettingVm> rows =
         [
-            new ChoiceSetting("language", look, basic, [new(false, "English"), new(true, "العربية")], CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "ar", v => { Shell.SetLook((bool)v, Shell.Prefs.Look); return Task.CompletedTask; }),
-            new ChoiceSetting("theme", look, basic, [.. ThemeName.All.Select(t => new SettingChoice(t.Value, t.ToString()))], ThemeChoice.System, v => { Shell.SetLook(Loc.IsArabic, (ThemeChoice)v); return Task.CompletedTask; }),
+            new ChoiceSetting("language", look, basic, [.. Language.All.Select(l => new SettingChoice(l, l.Name))], Language.OfWindows, v => { Shell.SetLook((Language)v, Shell.Prefs.Look); return Task.CompletedTask; }),
+            new ChoiceSetting("theme", look, basic, [.. ThemeName.All.Select(t => new SettingChoice(t.Value, t.ToString()))], ThemeChoice.System, v => { Shell.SetLook(Loc.Language, (ThemeChoice)v); return Task.CompletedTask; }),
             new ChoiceSetting("zoom", look, basic, [.. ShellVm.Zooms.Select(z => new SettingChoice(z, z + "%"))], 100, v => { Shell.Zoom = (int)v; return Task.CompletedTask; }),
             new ToggleSetting("menu", look, basic, false, v => { Shell.NarrowMenu = v; return Task.CompletedTask; }),
             BarFlag("bartaskbar", basic, b => b.Taskbar, (b, v) => b with { Taskbar = v }),
@@ -177,7 +177,7 @@ public sealed partial class SettingsVm : PageVm
         _level = Levels.First(l => l.Value.Equals(s.Prefs.Level));
         Rows = new ListCollectionView(rows) { Filter = o => Matches((SettingVm)o) };
         Rows.GroupDescriptions.Add(new PropertyGroupDescription(nameof(SettingVm.Group)));
-        ((ChoiceSetting)_rows["language"]).ShowValue(Loc.IsArabic);
+        ((ChoiceSetting)_rows["language"]).ShowValue(Loc.Language);
         ((ChoiceSetting)_rows["theme"]).ShowValue(s.Prefs.Look);
         ((ToggleSetting)_rows["menu"]).Show(s.Prefs.NarrowMenu);
         ((ChoiceSetting)_rows["zoom"]).ShowValue(s.Zoom);
@@ -209,7 +209,7 @@ public sealed partial class SettingsVm : PageVm
     bool Matches(SettingVm r)
     {
         if (Search.Trim().Length == 0) return (Group == Groups[0] || r.Group == Group) && (r.Level <= (SettingLevel)Level.Value || r.Marked);
-        string text = SearchVm.Plain(string.Join(' ', Guide.Texts("settings", r.Id, true).Concat(Guide.Texts("settings", r.Id, false))) + " " + r.Group);
+        string text = SearchVm.Plain(string.Join(' ', Guide.Texts("settings", r.Id).Concat(Guide.Texts("settings", r.Id, Language.English))) + " " + r.Group);
         return SearchVm.Plain(Search).Split(' ', StringSplitOptions.RemoveEmptyEntries).All(w => text.Contains(w, StringComparison.Ordinal));
     }
     void Filter() { Rows.Refresh(); Nothing = Rows.IsEmpty; OnPropertyChanged(nameof(AtEnd)); }

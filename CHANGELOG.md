@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.2.0 (2027-01-02)
+
+**20 languages**
+- New: Bahasa Indonesia, Deutsch, Español, Français, Italiano, Nederlands, Polski, Português, Tiếng Việt, Türkçe, Русский, Українська, اردو, فارسی, हिन्दी, 한국어, 日本語 and 中文, beside English and Arabic. Every button, message and explanation is translated. Persian and Urdu turn the layout around like Arabic.
+- Choose the language in the first steps or under **Settings → Language**. The search finds words of your language and of English.
+- Setup speaks 14 of them. The new translations were made by a machine, and [corrections](CONTRIBUTING.md#correct-a-translation) are welcome.
+
+**Your network**
+- The section **Tools** is now called **Network** and begins with the devices.
+- Give a device your own name and a kind, such as phone, television or printer. NEXUS keeps both when its address changes.
+- **Show as a map** puts the router on top and the devices below it, for every network of this PC.
+- NEXUS tells you when a device that you chose comes into the network or leaves it, and lists the last times.
+- **Wake it up** starts a sleeping PC that allows this. **Ping and ports…** opens the tests for the device.
+- A scan of one network no longer marks the devices of another one as gone.
+
+**Firewall**
+- Some antivirus programs make Windows apply changes of the firewall late. NEXUS now measures this after every change, and tells you when a block or permission does not work yet.
+
+**For developers**
+- Every change is built and tested on GitHub from the source alone. [Code signing](docs/CODE_SIGNING.md) describes what protects a download today and the plan for a free certificate. The programs are still not signed.
+
 ## 1.1.0 (2027-01-02)
 
 **The speed of your internet, always in sight**

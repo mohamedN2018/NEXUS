@@ -193,7 +193,7 @@ public sealed class SpeedBarControl : IDisposable
     public void FillMenu(Forms.ToolStripItemCollection items)
     {
         items.Clear();
-        _menu.RightToLeft = Loc.IsArabic ? Forms.RightToLeft.Yes : Forms.RightToLeft.No;
+        _menu.RightToLeft = Loc.Rtl ? Forms.RightToLeft.Yes : Forms.RightToLeft.No;
         var p = _prefs();
         void Set(SpeedBarPrefs next) => _save(next);
         Forms.ToolStripMenuItem Group(string text, IEnumerable<(string Text, bool On, SpeedBarPrefs Next)> choices)

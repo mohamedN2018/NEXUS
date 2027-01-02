@@ -107,7 +107,7 @@ public sealed partial class BrowserVm : PageVm
         _seen = version;
         string? site = Site?.Data.Site is { Length: > 0 } x ? x : null, country = Country?.Value, search = Search.Trim();
         SiteCategory? kind = Kind?.Value is { } k ? Enum.Parse<SiteCategory>(k) : null;
-        bool Match(BrowserRequest r) => (country is null || r.Country == country) && (kind is null || r.Category == kind) && (search.Length == 0 || new[] { r.Address, r.Ip, r.Owner, r.Site, r.Country is { } c ? GeoIp.Name(c, Loc.IsArabic) : null }.Any(t => t?.Contains(search, StringComparison.OrdinalIgnoreCase) == true));
+        bool Match(BrowserRequest r) => (country is null || r.Country == country) && (kind is null || r.Category == kind) && (search.Length == 0 || new[] { r.Address, r.Ip, r.Owner, r.Site, r.Country is { } c ? Loc.Country(c) : null }.Any(t => t?.Contains(search, StringComparison.OrdinalIgnoreCase) == true));
         var log = Recorder.Log;
         var (sites, rows, all) = await Task.Run(() => (log.BySite(), log.Latest(site, Match, Shown), log.Latest(site)));
         if (version != log.Version && !Paused) _seen = -1; // More arrived meanwhile; the next tick shows it.
@@ -118,7 +118,7 @@ public sealed partial class BrowserVm : PageVm
             SiteRows.Sync(sites.Prepend(Everything with { Requests = sites.Sum(s => s.Requests), ThirdParties = sites.Count }), s => s.Site);
             Site = SiteRows.FirstOrDefault(r => r.Data.Site == keep) ?? SiteRows[0];
             var counts = RequestLog.Countries(all);
-            var next = counts.Where(c => c.Country is not null).Select(c => new Choice(c.Country, $"{GeoIp.Name(c.Country!, Loc.IsArabic)} ({c.Requests})")).Prepend(new Choice(null, Loc.T("All countries"))).ToList();
+            var next = counts.Where(c => c.Country is not null).Select(c => new Choice(c.Country, $"{Loc.Country(c.Country!)} ({c.Requests})")).Prepend(new Choice(null, Loc.T("All countries"))).ToList();
             if (!next.SequenceEqual(Countries)) { Countries.Clear(); foreach (var c in next) Countries.Add(c); }
             Country = Countries.FirstOrDefault(c => c.Value == country) ?? Countries[0];
             // Rows are added and removed one by one, so the list neither jumps nor loses the selection while it is read.
