@@ -58,6 +58,7 @@ static class PortableHost
         foreach (var f in new DirectoryInfo(from).EnumerateFiles("*", below).Where(f => !skip.Contains(f.Name)))
         {
             string name = Path.GetRelativePath(from, f.FullName);
+            if (name.StartsWith(@"lang\", StringComparison.OrdinalIgnoreCase)) continue; // Only the window speaks.
             wanted.Add(name);
             var old = new FileInfo(Path.Combine(to, name));
             if (old.Exists && old.Length == f.Length && old.LastWriteTimeUtc == f.LastWriteTimeUtc) continue;

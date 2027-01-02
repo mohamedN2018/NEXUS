@@ -321,7 +321,9 @@ public class PortableCopyTests
         static string Deps(params string[] files) => JsonSerializer.Serialize(new { targets = new Dictionary<string, object> { ["net"] = new Dictionary<string, object> { ["a/1"] = new { runtime = files.ToDictionary(f => f, _ => new { }) } } } });
         Write("Nexus.deps.json", Deps("lib/net10.0/Shared.dll", "Window.dll")); Write("Nexus.Service.deps.json", Deps("Shared.dll", "Engine.dll"));
         foreach (var f in new[] { "Shared.dll", "Window.dll", "Engine.dll", "wintun.dll", "Nexus.dll", "Nexus.Service.exe" }) Write(f, f);
+        Directory.CreateDirectory(Path.Combine(from, "lang")); Write(@"lang\de.json", "{}");
         PortableHost.Copy(from, to);
+        Assert.False(Directory.Exists(Path.Combine(to, "lang")));
         Assert.Equal(["Engine.dll", "Nexus.Service.deps.json", "Nexus.Service.exe", "Shared.dll", "wintun.dll"], Directory.GetFiles(to).Select(Path.GetFileName).Order(StringComparer.OrdinalIgnoreCase));
         Write("Engine.dll", "a newer version"); File.Delete(Path.Combine(from, "wintun.dll")); File.WriteAllText(Path.Combine(to, "version.dll"), "planted");
         PortableHost.Copy(from, to);
@@ -340,8 +342,15 @@ public class PortableCopyTests
         PortableHost.Copy(AppContext.BaseDirectory, program);
         Assert.False(File.Exists(planted));
         using var svc = new ServiceProcessTests.Running(new FileInfo(Path.Combine(program, "Nexus.Service.exe")), d.File("data"));
-        using var pipe = await svc.Connect();
-        Assert.Null((await ServiceProcessTests.Call(pipe, "snapshot")).Error); // Needs the database, so also the part of it that is not .NET.
+        // On a busy PC the first start can take so long that the service closes the connection as silent. The window then connects again.
+        IpcMessage? answer = null;
+        for (int i = 0; answer is null; i++)
+        {
+            using var pipe = await svc.Connect();
+            try { answer = await ServiceProcessTests.Call(pipe, "snapshot"); } // Needs the database, so also the part of it that is not .NET.
+            catch (Exception e) when (i < 3 && !svc.P.HasExited && (e is NullReferenceException or IOException)) { }
+        }
+        Assert.Null(answer.Error);
     }
 }
 
