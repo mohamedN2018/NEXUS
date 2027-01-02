@@ -5,8 +5,10 @@ param([string]$Version = '1.2.0')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot; $bad = @()
 if (Test-Path "$root\.tools\dotnet\dotnet.exe") { $env:DOTNET_ROOT = "$root\.tools\dotnet"; $env:PATH = "$env:DOTNET_ROOT;$env:PATH"; $env:NUGET_PACKAGES = "$root\.tools\nuget" }
+# DOTNET_CLI_HOME below would also move the packages, and then build.ps1 and security.ps1 look in different places.
+if (-not $env:NUGET_PACKAGES) { $env:NUGET_PACKAGES = "$env:USERPROFILE\.nuget\packages" }
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'; $env:DOTNET_NOLOGO = '1'; $env:DOTNET_CLI_HOME = "$root\.artifacts\home"
-$packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { "$env:USERPROFILE\.nuget\packages" }
+$packages = $env:NUGET_PACKAGES
 
 # 1. Known weaknesses, also in packages that other packages bring along.
 $json = & dotnet list "$root\Nexus.slnx" package --vulnerable --include-transitive --format json

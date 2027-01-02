@@ -48,7 +48,7 @@
         <ItemsControl ItemsSource="{Binding Modes}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <l:TilePanel MinTile="165" MaxColumns="4"/>
+              <l:TilePanel MinTile="210" MaxColumns="4"/>
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>

@@ -7,6 +7,8 @@ param([string]$Version = '1.2.0', [switch]$SkipTests)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (Test-Path "$root\.tools\dotnet\dotnet.exe") { $env:DOTNET_ROOT = "$root\.tools\dotnet"; $env:PATH = "$env:DOTNET_ROOT;$env:PATH"; $env:NUGET_PACKAGES = "$root\.tools\nuget" }
+# DOTNET_CLI_HOME below would also move the packages, and then build.ps1 and security.ps1 look in different places.
+if (-not $env:NUGET_PACKAGES) { $env:NUGET_PACKAGES = "$env:USERPROFILE\.nuget\packages" }
 # Keeps the SDK from adding a developer certificate and first-run files to the user profile.
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'; $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'; $env:DOTNET_NOLOGO = '1'; $env:DOTNET_CLI_HOME = "$root\.artifacts\home"
 function Invoke-Checked([scriptblock]$Command) { & $Command; if ($LASTEXITCODE -ne 0) { throw "Command failed with exit code $LASTEXITCODE" } }

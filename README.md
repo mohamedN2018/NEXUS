@@ -64,6 +64,8 @@ The pictures show invented sample data.
 |---|---|
 | ![Question window with publisher, destination and country](docs/images/ask-en.png) | ![Table of programs with sites, countries and amounts of data](docs/images/talks-en.png) |
 
+![Your network as a map: the router on top, and below it the devices with your own names](docs/images/network-en.png)
+
 ![Live speed: programs and their connections with speed now and limits in the same row](docs/images/speed-en.png)
 
 ## Install
