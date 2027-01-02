@@ -260,7 +260,8 @@ public class ServiceProcessTests
         if (!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)) Assert.False(ServicePipe.IsTrusted(c));
         Assert.True(ServicePipe.IsTrusted(c, allowOwnUser: true));
         // Outside a service that runs with rights nobody else may add an end to the pipe; here it shows that others get no more than reading and writing.
-        var others = c.GetAccessControl().GetAccessRules(true, false, typeof(SecurityIdentifier)).Cast<PipeAccessRule>().Where(r => r.AccessControlType == System.Security.AccessControl.AccessControlType.Allow && !r.IdentityReference.Equals(WindowsIdentity.GetCurrent().User));
+        var others = c.GetAccessControl().GetAccessRules(true, false, typeof(SecurityIdentifier)).Cast<PipeAccessRule>().Where(r => r.AccessControlType == System.Security.AccessControl.AccessControlType.Allow && !r.IdentityReference.Equals(WindowsIdentity.GetCurrent().User)
+            && !((SecurityIdentifier)r.IdentityReference).IsWellKnown(WellKnownSidType.LocalSystemSid) && !((SecurityIdentifier)r.IdentityReference).IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid)); // Both can do anything here as it is.
         Assert.All(others, r => Assert.False(r.PipeAccessRights.HasFlag(PipeAccessRights.CreateNewInstance) || r.PipeAccessRights.HasFlag(PipeAccessRights.TakeOwnership)));
     }
 
