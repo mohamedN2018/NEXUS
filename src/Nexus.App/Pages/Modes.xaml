@@ -41,8 +41,8 @@
               <StackPanel Margin="0,0,24,8">
                 <TextBlock Style="{StaticResource Head}" Text="{l:T 'What this mode does'}"/>
                 <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Name'}"/><TextBox Text="{Binding Selected.Name, UpdateSourceTrigger=PropertyChanged}" MaxWidth="320" HorizontalAlignment="Left" Width="280"/></StackPanel>
-                <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'New programs'}"/><ComboBox ItemsSource="{Binding Selected.Policies}" SelectedItem="{Binding Selected.Policy}" HorizontalAlignment="Left" Width="280"/></StackPanel>
-                <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Blocking of ads, trackers and dangerous sites'}"/><ComboBox ItemsSource="{Binding Selected.Levels}" SelectedItem="{Binding Selected.Privacy}" HorizontalAlignment="Left" Width="280"/></StackPanel>
+                <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'New programs'}"/><ComboBox ItemsSource="{Binding Selected.Policies}" SelectedItem="{Binding Selected.Policy}" HorizontalAlignment="Left" MinWidth="280"/></StackPanel>
+                <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Blocking of ads, trackers and dangerous sites'}"/><ComboBox ItemsSource="{Binding Selected.Levels}" SelectedItem="{Binding Selected.Privacy}" HorizontalAlignment="Left" MinWidth="280"/></StackPanel>
                   <CheckBox Content="{l:T 'Other devices cannot connect to this PC'}" IsChecked="{Binding Selected.BlockIncoming}" Margin="0,2"/>
                   <CheckBox Content="{l:T 'Quiet: only messages about protection'}" IsChecked="{Binding Selected.Quiet}" Margin="0,2"/>
                 <StackPanel Margin="0,6,0,0" Visibility="{Binding Selected.HasSpeedRules, Converter={StaticResource Vis}, FallbackValue=Collapsed}">

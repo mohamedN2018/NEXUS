@@ -29,7 +29,7 @@
         <StackPanel>
           <WrapPanel>
             <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Your name for it'}"/><TextBox Width="220" MaxLength="60" Text="{Binding OwnName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{l:T 'Your name for it'}"/></StackPanel>
-            <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Kind of device'}"/><ComboBox Width="180" ItemsSource="{Binding AllKinds}" SelectedItem="{Binding Kind}" AutomationProperties.Name="{l:T 'Kind of device'}"/></StackPanel>
+            <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Kind of device'}"/><ComboBox MinWidth="180" ItemsSource="{Binding AllKinds}" SelectedItem="{Binding Kind}" AutomationProperties.Name="{l:T 'Kind of device'}"/></StackPanel>
             <CheckBox Content="{l:T 'Tell me when it comes or leaves'}" ToolTip="{l:T 'NEXUS asks this device every half minute whether it is there. It counts as gone after five silent minutes.'}" IsChecked="{Binding Watched}" IsEnabled="{Binding CanWatch}" VerticalAlignment="Bottom" Margin="0,0,16,10"/>
           </WrapPanel>
           <WrapPanel>

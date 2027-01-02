@@ -106,7 +106,7 @@ public sealed partial class SettingsVm : PageVm
 
         List<SettingVm> rows =
         [
-            new ChoiceSetting("language", look, basic, [.. Language.All.Select(l => new SettingChoice(l, l.Name))], Language.OfWindows, v => { Shell.SetLook((Language)v, Shell.Prefs.Look); return Task.CompletedTask; }),
+            new ChoiceSetting("language", look, basic, [.. Language.All.Select(l => new SettingChoice(l, l.ToString()))], Language.OfWindows, v => { Shell.SetLook((Language)v, Shell.Prefs.Look); return Task.CompletedTask; }),
             new ChoiceSetting("theme", look, basic, [.. ThemeName.All.Select(t => new SettingChoice(t.Value, t.ToString()))], ThemeChoice.System, v => { Shell.SetLook(Loc.Language, (ThemeChoice)v); return Task.CompletedTask; }),
             new ChoiceSetting("zoom", look, basic, [.. ShellVm.Zooms.Select(z => new SettingChoice(z, z + "%"))], 100, v => { Shell.Zoom = (int)v; return Task.CompletedTask; }),
             new ToggleSetting("menu", look, basic, false, v => { Shell.NarrowMenu = v; return Task.CompletedTask; }),

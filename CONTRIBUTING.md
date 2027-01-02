@@ -8,7 +8,7 @@ Open an issue with the version, what you did, what you expected and what happene
 
 ## Correct a translation
 
-English and Arabic are the source. The other 18 languages were translated by a machine, and no native speaker has checked them, so there will be mistakes.
+English and Arabic are the source. The other 98 languages were translated by a machine, and no native speaker has checked them, so there will be mistakes.
 
 1. Open `src/Nexus.App/Assets/lang/<code>.json`, for example `de.json`. The part `ui` holds the English text and its translation. The part `guide` holds the explanations, and its English texts are in `Assets/guide.json` under the same name.
 2. Change only the translation. Leave `{0}` and names such as `{Turn on}` as they are: the program fills them in.

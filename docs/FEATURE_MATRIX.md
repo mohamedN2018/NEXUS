@@ -9,7 +9,7 @@
 | Program with rights runs from a protected copy | Yes | Unit, system | Portable copy |
 | **Interface** | | | |
 | Explanation of every page, preview of effects, search, first steps | Yes | Unit, interface | |
-| 20 languages, three of them right to left | Yes | Unit, interface | 18 are translated by a machine and not checked by native speakers |
+| 100 languages, eight of them right to left | Yes | Unit, interface | 98 are translated by a machine and not checked by native speakers |
 | Dark, light, same as Windows | Yes | Interface | |
 | Contrast themes of Windows | Unverified | – | Colours come from Windows. Not looked at yet |
 | 800 × 480 up to ultrawide, 100 to 200 % scaling | Yes | Interface | Tested as window sizes, not on screens with other scaling |

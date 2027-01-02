@@ -70,8 +70,8 @@
         <StackPanel Margin="0,0,14,0">
           <TextBlock TextWrapping="Wrap" LineHeight="20" Margin="0,0,0,10" Text="{Binding Body}"/>
           <WrapPanel Visibility="{Binding First, Converter={StaticResource Vis}}">
-            <StackPanel Style="{StaticResource Field}" Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xF2B7;" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Spoken}" Width="180" AutomationProperties.Name="{l:T 'Language'}"/></StackPanel>
-            <StackPanel Style="{StaticResource Field}" Orientation="Horizontal"><TextBlock Text="{l:T 'Colours'}" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" Width="150"/></StackPanel>
+            <StackPanel Style="{StaticResource Field}" Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xF2B7;" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Spoken}" MinWidth="180" AutomationProperties.Name="{l:T 'Language'}"/></StackPanel>
+            <StackPanel Style="{StaticResource Field}" Orientation="Horizontal"><TextBlock Text="{l:T 'Colours'}" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" MinWidth="150"/></StackPanel>
             <CheckBox Content="{l:T 'Show the speed of the internet beside the clock'}" IsChecked="{Binding Speed}" Margin="0,0,0,8" VerticalAlignment="Center"/>
           </WrapPanel>
           <Border Style="{StaticResource Inset}" Visibility="{Binding Facts, Converter={StaticResource F}, ConverterParameter=vis}">

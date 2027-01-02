@@ -137,7 +137,7 @@ public class TranslationTests
         Assert.True(unused.Count == 0, "Not used:\n" + string.Join("\n", unused));
     }
 
-    public static TheoryData<string> Others => new(Regex.Matches(File.ReadAllText(Path.Combine(App(), "Loc.cs")), @"new\(""([a-z]{2})"", ""[^""]+"", ""[a-z]{2}-[A-Z]{2}""").Select(m => m.Groups[1].Value).Where(c => c is not ("en" or "ar")));
+    public static TheoryData<string> Others => new(Regex.Matches(File.ReadAllText(Path.Combine(App(), "Loc.cs")), @"new\(""([a-z]{2,3}(?:-[A-Z]{2})?)"", ""[^""]+"", ""[^""]+"", ""[a-zA-Z0-9-]+""").Select(m => m.Groups[1].Value).Where(c => c is not ("en" or "ar")));
 
     /// <summary>The other languages hold the same texts as Arabic, with the same values and button names in them.</summary>
     [Theory, MemberData(nameof(Others))]

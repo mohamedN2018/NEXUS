@@ -10,24 +10,134 @@ using Nexus.Engine.Browser;
 namespace Nexus.App;
 
 /// <summary>A language of the interface. Culture gives the names of days, months and countries.</summary>
-public sealed record Language(string Code, string Name, string Culture, bool Rtl = false)
+public sealed record Language(string Code, string Name, string InEnglish, string Culture, bool Rtl = false)
 {
-    public static readonly Language English = new("en", "English", "en-US");
-    /// <summary>In the order of the list: the two that the author writes, then the others by their own name.</summary>
+    public static readonly Language English = new("en", "English", "English", "en-US");
+    /// <summary>English and Arabic are the source. The others follow by their own name, one script after the other.</summary>
     public static readonly IReadOnlyList<Language> All =
     [
-        English, new("ar", "العربية", "ar-EG", true),
-        new("id", "Bahasa Indonesia", "id-ID"), new("de", "Deutsch", "de-DE"), new("es", "Español", "es-ES"), new("fr", "Français", "fr-FR"), new("it", "Italiano", "it-IT"), new("nl", "Nederlands", "nl-NL"), new("pl", "Polski", "pl-PL"),
-        new("pt", "Português (Brasil)", "pt-BR"), new("vi", "Tiếng Việt", "vi-VN"), new("tr", "Türkçe", "tr-TR"), new("ru", "Русский", "ru-RU"), new("uk", "Українська", "uk-UA"), new("ur", "اردو", "ur-PK", true), new("fa", "فارسی", "fa-IR", true),
-        new("hi", "हिन्दी", "hi-IN"), new("ko", "한국어", "ko-KR"), new("ja", "日本語", "ja-JP"), new("zh", "简体中文", "zh-CN"),
+        English,
+        new("ar", "العربية", "Arabic", "ar-EG", true),
+        new("om", "Afaan Oromoo", "Oromo", "om-ET"),
+        new("af", "Afrikaans", "Afrikaans", "af-ZA"),
+        new("az", "Azərbaycanca", "Azerbaijani", "az-Latn-AZ"),
+        new("id", "Bahasa Indonesia", "Indonesian", "id-ID"),
+        new("ms", "Bahasa Melayu", "Malay", "ms-MY"),
+        new("jv", "Basa Jawa", "Javanese", "jv-Latn-ID"),
+        new("su", "Basa Sunda", "Sundanese", "su-Latn-ID"),
+        new("ceb", "Binisaya", "Cebuano", "ceb-PH"),
+        new("bs", "Bosanski", "Bosnian", "bs-Latn-BA"),
+        new("ca", "Català", "Catalan", "ca-ES"),
+        new("cs", "Čeština", "Czech", "cs-CZ"),
+        new("cy", "Cymraeg", "Welsh", "cy-GB"),
+        new("da", "Dansk", "Danish", "da-DK"),
+        new("de", "Deutsch", "German", "de-DE"),
+        new("et", "Eesti", "Estonian", "et-EE"),
+        new("es", "Español", "Spanish", "es-ES"),
+        new("eo", "Esperanto", "Esperanto", "eo-001"),
+        new("eu", "Euskara", "Basque", "eu-ES"),
+        new("fil", "Filipino", "Filipino", "fil-PH"),
+        new("fr", "Français", "French", "fr-FR"),
+        new("ga", "Gaeilge", "Irish", "ga-IE"),
+        new("gl", "Galego", "Galician", "gl-ES"),
+        new("ha", "Hausa", "Hausa", "ha-Latn-NG"),
+        new("hr", "Hrvatski", "Croatian", "hr-HR"),
+        new("ig", "Igbo", "Igbo", "ig-NG"),
+        new("rw", "Ikinyarwanda", "Kinyarwanda", "rw-RW"),
+        new("xh", "isiXhosa", "Xhosa", "xh-ZA"),
+        new("zu", "isiZulu", "Zulu", "zu-ZA"),
+        new("is", "Íslenska", "Icelandic", "is-IS"),
+        new("it", "Italiano", "Italian", "it-IT"),
+        new("sw", "Kiswahili", "Swahili", "sw-KE"),
+        new("ku", "Kurdî", "Kurdish (Kurmanji)", "ku-TR"),
+        new("lv", "Latviešu", "Latvian", "lv-LV"),
+        new("lb", "Lëtzebuergesch", "Luxembourgish", "lb-LU"),
+        new("lt", "Lietuvių", "Lithuanian", "lt-LT"),
+        new("hu", "Magyar", "Hungarian", "hu-HU"),
+        new("mg", "Malagasy", "Malagasy", "mg-MG"),
+        new("mt", "Malti", "Maltese", "mt-MT"),
+        new("nl", "Nederlands", "Dutch", "nl-NL"),
+        new("nb", "Norsk bokmål", "Norwegian", "nb-NO"),
+        new("uz", "Oʻzbekcha", "Uzbek", "uz-Latn-UZ"),
+        new("pl", "Polski", "Polish", "pl-PL"),
+        new("pt", "Português (Brasil)", "Portuguese (Brazil)", "pt-BR"),
+        new("pt-PT", "Português (Portugal)", "Portuguese (Portugal)", "pt-PT"),
+        new("ro", "Română", "Romanian", "ro-RO"),
+        new("sq", "Shqip", "Albanian", "sq-AL"),
+        new("sk", "Slovenčina", "Slovak", "sk-SK"),
+        new("sl", "Slovenščina", "Slovenian", "sl-SI"),
+        new("so", "Soomaali", "Somali", "so-SO"),
+        new("fi", "Suomi", "Finnish", "fi-FI"),
+        new("sv", "Svenska", "Swedish", "sv-SE"),
+        new("vi", "Tiếng Việt", "Vietnamese", "vi-VN"),
+        new("tr", "Türkçe", "Turkish", "tr-TR"),
+        new("tk", "Türkmençe", "Turkmen", "tk-TM"),
+        new("yo", "Yorùbá", "Yoruba", "yo-NG"),
+        new("el", "Ελληνικά", "Greek", "el-GR"),
+        new("be", "Беларуская", "Belarusian", "be-BY"),
+        new("bg", "Български", "Bulgarian", "bg-BG"),
+        new("kk", "Қазақша", "Kazakh", "kk-KZ"),
+        new("ky", "Кыргызча", "Kyrgyz", "ky-KG"),
+        new("mk", "Македонски", "Macedonian", "mk-MK"),
+        new("mn", "Монгол", "Mongolian", "mn-MN"),
+        new("ru", "Русский", "Russian", "ru-RU"),
+        new("sr", "Српски", "Serbian", "sr-Cyrl-RS"),
+        new("tg", "Тоҷикӣ", "Tajik", "tg-Cyrl-TJ"),
+        new("tt", "Татарча", "Tatar", "tt-RU"),
+        new("uk", "Українська", "Ukrainian", "uk-UA"),
+        new("hy", "Հայերեն", "Armenian", "hy-AM"),
+        new("ka", "ქართული", "Georgian", "ka-GE"),
+        new("he", "עברית", "Hebrew", "he-IL", true),
+        new("ur", "اردو", "Urdu", "ur-PK", true),
+        new("ug", "ئۇيغۇرچە", "Uyghur", "ug-CN", true),
+        new("ps", "پښتو", "Pashto", "ps-AF", true),
+        new("sd", "سنڌي", "Sindhi", "sd-Arab-PK", true),
+        new("fa", "فارسی", "Persian", "fa-IR", true),
+        new("ckb", "کوردیی ناوەندی", "Kurdish (Sorani)", "ckb-IQ", true),
+        new("am", "አማርኛ", "Amharic", "am-ET"),
+        new("hi", "हिन्दी", "Hindi", "hi-IN"),
+        new("mr", "मराठी", "Marathi", "mr-IN"),
+        new("ne", "नेपाली", "Nepali", "ne-NP"),
+        new("as", "অসমীয়া", "Assamese", "as-IN"),
+        new("bn", "বাংলা", "Bengali", "bn-BD"),
+        new("pa", "ਪੰਜਾਬੀ", "Punjabi", "pa-Guru-IN"),
+        new("gu", "ગુજરાતી", "Gujarati", "gu-IN"),
+        new("or", "ଓଡ଼ିଆ", "Odia", "or-IN"),
+        new("ta", "தமிழ்", "Tamil", "ta-IN"),
+        new("te", "తెలుగు", "Telugu", "te-IN"),
+        new("kn", "ಕನ್ನಡ", "Kannada", "kn-IN"),
+        new("ml", "മലയാളം", "Malayalam", "ml-IN"),
+        new("si", "සිංහල", "Sinhala", "si-LK"),
+        new("th", "ไทย", "Thai", "th-TH"),
+        new("lo", "ລາວ", "Lao", "lo-LA"),
+        new("my", "မြန်မာ", "Burmese", "my-MM"),
+        new("km", "ខ្មែរ", "Khmer", "km-KH"),
+        new("ko", "한국어", "Korean", "ko-KR"),
+        new("ja", "日本語", "Japanese", "ja-JP"),
+        new("zh", "简体中文", "Chinese (Simplified)", "zh-CN"),
+        new("zh-TW", "繁體中文", "Chinese (Traditional)", "zh-TW"),
     ];
     public static Language Of(string? code) => All.FirstOrDefault(l => l.Code == code) ?? English;
     /// <summary>The language of Windows, when there is a translation.</summary>
-    public static Language OfWindows => Of(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
-    public override string ToString() => Name;
+    public static Language OfWindows => OfCulture(CultureInfo.CurrentUICulture.Name);
+    public static Language OfCulture(string name)
+    {
+        var parts = name.Split('-');
+        return name switch
+        {
+            _ when All.FirstOrDefault(l => l.Code == name || l.Culture == name) is { } exact => exact,
+            _ when parts[0] == "zh" && (parts.Contains("Hant") || parts.Contains("HK") || parts.Contains("MO")) => Of("zh-TW"),
+            _ when parts[0] == "ku" && parts.Contains("Arab") => Of("ckb"),
+            _ when parts[0] is "pt" && parts.Length > 1 => Of("pt-PT"), // Brazil was found above. Africa and Asia write like Portugal.
+            _ when parts[0] is "no" or "nn" => Of("nb"),
+            _ => Of(parts[0]),
+        };
+    }
+    /// <summary>With its English name, so that a helper finds it among a hundred.</summary>
+    public override string ToString() => Name == InEnglish ? Name : Rtl ? $"{Name}\u200E ({InEnglish})" : $"{Name} ({InEnglish})";
 }
 
-/// <summary>English text is the key. Arabic comes from ar.json, every other language from its file in Assets/lang. Missing entries fall back to English.</summary>
+/// <summary>English text is the key. Arabic comes from ar.json, every other language from its file in the folder lang. Missing entries fall back to English.</summary>
 public static class Loc
 {
     /// <summary>The texts of one language, and the explanations by "part/name/number". Arabic explanations stand in guide.json.</summary>
@@ -41,8 +151,10 @@ public static class Loc
     public static Texts Of(Language l) => Loaded.GetOrAdd(l.Code, code =>
     {
         if (code == "en") return new([], []);
-        using var s = typeof(Loc).Assembly.GetManifestResourceStream(code + ".json")!;
-        return code == "ar" ? new(JsonSerializer.Deserialize<Dictionary<string, string>>(s)!, []) : JsonSerializer.Deserialize<Texts>(s, LowerCase)!;
+        if (code == "ar") { using var s = typeof(Loc).Assembly.GetManifestResourceStream("ar.json")!; return new(JsonSerializer.Deserialize<Dictionary<string, string>>(s)!, []); }
+        // A hundred languages would make the program file several times as large, so each is a file of its own beside it.
+        try { return JsonSerializer.Deserialize<Texts>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "lang", code + ".json")), LowerCase)!; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new([], []); } // English is better than no window.
     });
     static readonly JsonSerializerOptions LowerCase = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
@@ -53,7 +165,8 @@ public static class Loc
     public static CultureInfo Culture => Cultures.GetOrAdd(Language.Culture, name =>
     {
         var c = new CultureInfo(name, false);
-        c.DateTimeFormat.Calendar = new GregorianCalendar(); // Persian names its own calendar, but every date here is of this one.
+        // Persian, Thai and others have calendars of their own, but every date here is of this one.
+        if (c.OptionalCalendars.OfType<GregorianCalendar>().FirstOrDefault() is { } g) c.DateTimeFormat.Calendar = g; else c.DateTimeFormat = (DateTimeFormatInfo)CultureInfo.InvariantCulture.DateTimeFormat.Clone();
         return c;
     });
     static readonly System.Collections.Concurrent.ConcurrentDictionary<string, CultureInfo> Cultures = [];

@@ -43,7 +43,7 @@
             <CheckBox Content="{l:T 'Notice games automatically'}" IsChecked="{Binding Detect}"/>
             <CheckBox Content="{l:T 'Hold other programs back (needs Traffic Management)'}" IsChecked="{Binding Reduce}"/>
             <CheckBox Content="{l:T 'Measure the latency with small pings to the game server and the router'}" IsChecked="{Binding Measure}"/>
-            <StackPanel Style="{StaticResource Field}" Margin="0,8,0,4"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Standard profile'}"/><ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding Profile}" ItemTemplate="{StaticResource LocItem}" Width="220" HorizontalAlignment="Left"/></StackPanel>
+            <StackPanel Style="{StaticResource Field}" Margin="0,8,0,4"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Standard profile'}"/><ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding Profile}" ItemTemplate="{StaticResource LocItem}" MinWidth="220" HorizontalAlignment="Left"/></StackPanel>
             <TextBlock Style="{StaticResource Note}" Text="{Binding About}"/>
             <TextBlock Style="{StaticResource Note}" Text="{l:T 'No profile changes the route of a running game. While a game runs, NEXUS also refuses to start or stop a tunnel, because that would cut the connection. Your own speed rules and data allowances always come first.'}"/>
           </StackPanel>
@@ -84,7 +84,7 @@
               <Button Content="{l:T 'Search again'}" Command="{Binding RescanCommand}" Margin="0,0,8,4"/>
             </WrapPanel>
             <WrapPanel Margin="0,4,0,0" Visibility="{Binding Selected, Converter={StaticResource F}, ConverterParameter=vis}">
-              <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice}" Width="220" Margin="0,0,8,4" AutomationProperties.Name="{l:T 'Gaming profile'}"/>
+              <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice}" MinWidth="220" Margin="0,0,8,4" AutomationProperties.Name="{l:T 'Gaming profile'}"/>
               <Button Content="{l:T 'Use this profile'}" Command="{Binding ApplyProfileCommand}" Margin="0,0,8,4"/>
               <Button Command="{Binding IgnoreCommand}" Margin="0,0,8,4">
                 <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Content" Value="{l:T 'Not a game'}"/><Style.Triggers><DataTrigger Binding="{Binding Selected.Data.Ignored}" Value="True"><Setter Property="Content" Value="{l:T 'It is a game'}"/></DataTrigger></Style.Triggers></Style></Button.Style>
@@ -125,7 +125,7 @@
             <WrapPanel>
               <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Address (empty: last game server or 1.1.1.1)'}"/><TextBox Text="{Binding Target, UpdateSourceTrigger=PropertyChanged}" Width="260" FlowDirection="LeftToRight" HorizontalAlignment="Left"/></StackPanel>
               <StackPanel Style="{StaticResource Field}" Visibility="{Binding Vpns.Count, Converter={StaticResource F}, ConverterParameter=vis}"><TextBlock Style="{StaticResource Small}" Text="VPN"/><ComboBox ItemsSource="{Binding Vpns}" SelectedItem="{Binding Vpn}" Width="180"/></StackPanel>
-              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Download for each case, at most'}"/><ComboBox ItemsSource="{Binding Sizes}" SelectedItem="{Binding Size}" Width="180" HorizontalAlignment="Left"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Download for each case, at most'}"/><ComboBox ItemsSource="{Binding Sizes}" SelectedItem="{Binding Size}" MinWidth="180" HorizontalAlignment="Left"/></StackPanel>
               <Button Content="{l:T 'Compare now'}" Command="{Binding CompareCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,8,8,0" VerticalAlignment="Center"/>
             </WrapPanel>
             <TextBlock Style="{StaticResource Note}" Text="{l:T 'Without a download only the quiet line is compared. With one, you also see how much the ping rises while the line is full, and whether QoS prevents that.'}"/>

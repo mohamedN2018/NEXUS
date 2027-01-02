@@ -25,7 +25,7 @@
           <StackPanel>
             <TextBlock Style="{StaticResource Head}" Text="{l:T 'How much NEXUS may do'}"/>
             <WrapPanel>
-              <ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding Level}" ItemTemplate="{StaticResource LocItem}" Width="200" Margin="0,0,12,6" AutomationProperties.Name="{l:T 'How much NEXUS may do'}"/>
+              <ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding Level}" ItemTemplate="{StaticResource LocItem}" MinWidth="200" Margin="0,0,12,6" AutomationProperties.Name="{l:T 'How much NEXUS may do'}"/>
               <TextBlock VerticalAlignment="Center" Margin="0,0,0,6" TextWrapping="Wrap" Text="{Binding About}"/>
             </WrapPanel>
             <CheckBox Content="{l:T 'Measure more exactly with a ping to 1.1.1.1 every five seconds'}" IsChecked="{Binding Ping}"/>

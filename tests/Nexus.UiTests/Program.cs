@@ -141,6 +141,7 @@ static class Program
                 if (t.PingResult is not { Lost: < 3 } || t.Hops is not { Count: > 1 } || t.PortOpen != true) failures.Add("internet: a tool found nothing");
             }
             if (args.Contains("--explorer")) foreach (var f in SpeedTest.WithExplorer(shell, client)) failures.Add("taskbar: " + f);
+            if (pages is null || args.Contains("--dialogs")) foreach (var f in LanguageTest.Broken()) failures.Add("language: " + f);
             if (pages is null || args.Contains("--dialogs")) foreach (var f in SpeedTest.Small(shell, shots, $"{code}-{(light ? "light" : "dark")}")) failures.Add("speed: " + f);
             if (!sample && (pages is null || args.Contains("--dialogs"))) foreach (var f in Behaviour.Broken(shell, window, client, light)) failures.Add("behaviour: " + f);
             // Questions, first steps, search and help, in the smallest window and in a common one.

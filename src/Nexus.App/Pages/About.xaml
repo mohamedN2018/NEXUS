@@ -35,7 +35,7 @@
                 <TextBlock Margin="0,0,20,6" Text="{Binding Version}"/>
                 <TextBlock Margin="0,0,20,6" Text="{l:T 'Free and open source'}"/>
                 <TextBlock Margin="0,0,20,6" Text="{l:T 'No account, no cloud'}"/>
-                <TextBlock Margin="0,0,20,6" Text="{l:T '20 languages'}"/>
+                <TextBlock Margin="0,0,20,6" Text="{l:T '100 languages'}"/>
               </WrapPanel>
               <WrapPanel>
                 <Button Content="{l:T 'Copy this explanation'}" Command="{Binding CopyCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,4,8,0"/>

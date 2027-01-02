@@ -56,7 +56,7 @@ The pictures show invented sample data.
 **Easy to live with**
 - **Modes** for home, public places, games and work, started by hand or by themselves.
 - Before a change that can cut connections, NEXUS shows its effects and the way back.
-- **20 languages:** English, العربية, Bahasa Indonesia, Deutsch, Español, Français, Italiano, Nederlands, Polski, Português, Tiếng Việt, Türkçe, Русский, Українська, اردو, فارسی, हिन्दी, 한국어, 日本語 and 中文. Arabic, Persian and Urdu run from right to left. The new ones were translated by a machine, and [corrections](CONTRIBUTING.md#correct-a-translation) are welcome.
+- **100 languages,** chosen by the language of Windows or under **Settings → Language**. Arabic, Hebrew, Persian, Urdu and four others run from right to left. All but English and Arabic were translated by a machine, and [corrections](CONTRIBUTING.md#correct-a-translation) are welcome.
 - Dark and light. F1 explains every page.
 - **Update now** installs a new version after checking the signature of the publisher, or NEXUS does it by itself if you allow that.
 

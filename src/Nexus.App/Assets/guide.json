@@ -717,7 +717,7 @@
  "settings": {
   "language": [
    ["Language", "اللغة"],
-   ["The language of this window. Arabic, Persian and Urdu also turn the layout around.", "لغة هذه النافذة. والعربية والفارسية والأردية تعكس اتجاه الواجهة أيضًا."],
+   ["The language of this window. Languages written from right to left also turn the layout around.", "لغة هذه النافذة. واللغات التي تُكتب من اليمين إلى اليسار تعكس اتجاه الواجهة أيضًا."],
    ["", ""]
   ],
   "theme": [

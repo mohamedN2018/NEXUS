@@ -20,7 +20,7 @@
     <Resource Include="Assets\shield.png" />
     <EmbeddedResource Include="Assets\guide.json" LogicalName="guide.json" />
     <EmbeddedResource Include="Assets\ar.json" LogicalName="ar.json" />
-    <EmbeddedResource Include="Assets\lang\*.json" LogicalName="%(Filename).json" />
+    <Content Include="Assets\lang\*.json" Link="lang\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Assets\browser-test.html" LogicalName="browser-test.html" />
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />

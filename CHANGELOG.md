@@ -2,10 +2,10 @@
 
 ## 1.2.0 (2027-01-02)
 
-**20 languages**
-- New: Bahasa Indonesia, Deutsch, Español, Français, Italiano, Nederlands, Polski, Português, Tiếng Việt, Türkçe, Русский, Українська, اردو, فارسی, हिन्दी, 한국어, 日本語 and 中文, beside English and Arabic. Every button, message and explanation is translated. Persian and Urdu turn the layout around like Arabic.
-- Choose the language in the first steps or under **Settings → Language**. The search finds words of your language and of English.
-- Setup speaks 14 of them. The new translations were made by a machine, and [corrections](CONTRIBUTING.md#correct-a-translation) are welcome.
+**100 languages**
+- 98 new ones beside English and Arabic, from Afrikaans to isiZulu. Every button, message and explanation is translated. Hebrew, Persian, Urdu, Pashto, Sindhi, Uyghur and Sorani Kurdish turn the layout around like Arabic.
+- NEXUS starts in the language of Windows. Change it in the first steps or under **Settings → Language**. The search finds words of your language and of English.
+- Setup speaks 29 of them. The new translations were made by a machine and no native speaker has checked them. The smaller a language, the more mistakes are likely. [Corrections](CONTRIBUTING.md#correct-a-translation) are welcome.
 
 **Your network**
 - The section **Tools** is now called **Network** and begins with the devices.

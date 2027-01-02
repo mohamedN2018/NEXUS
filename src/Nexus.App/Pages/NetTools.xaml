@@ -18,7 +18,7 @@
             </WrapPanel>
             <WrapPanel>
               <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Port'}"/><TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Width="90" FlowDirection="LeftToRight" AutomationProperties.Name="{l:T 'Port'}"/></StackPanel>
-              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Common ports'}"/><ComboBox ItemsSource="{Binding Common}" SelectedItem="{Binding Chosen}" Width="200" AutomationProperties.Name="{l:T 'Common ports'}"/></StackPanel>
+              <StackPanel Style="{StaticResource Field}"><TextBlock Style="{StaticResource Small}" Text="{l:T 'Common ports'}"/><ComboBox ItemsSource="{Binding Common}" SelectedItem="{Binding Chosen}" MinWidth="200" AutomationProperties.Name="{l:T 'Common ports'}"/></StackPanel>
               <Button Content="{l:T 'Test this port'}" Command="{Binding TestPortCommand}" VerticalAlignment="Bottom" Margin="0,0,8,8"/>
             </WrapPanel>
             <TextBlock TextWrapping="Wrap" Visibility="{Binding PortResult, Converter={StaticResource F}, ConverterParameter=vis}"><Run FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{Binding PortOpen, Mode=OneWay, Converter={StaticResource F}, ConverterParameter=glyph}" Foreground="{Binding PortOpen, Converter={StaticResource F}, ConverterParameter=status}"/><Run Text="  "/><Run Text="{Binding PortResult, Mode=OneWay}"/></TextBlock>

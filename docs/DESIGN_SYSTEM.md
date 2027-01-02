@@ -95,9 +95,9 @@ Each row in `SettingsVm` shows its name, meaning, effect, present value, standar
 ## Languages
 
 - Short texts: the English text is the key, the Arabic one is in `Assets/ar.json`. Formal Arabic, `Windows` and names of protocols in Latin letters.
-- The other 18 languages are in `Assets/lang/<code>.json`: `ui` by the English text, `guide` by page, name and number of the answer. A text that is missing appears in English. The list of languages is `Language.All` in `Loc.cs`.
+- The other 98 languages are in `Assets/lang/<code>.json`, and in the folder `lang` beside the program: `ui` by the English text, `guide` by page, name and number of the answer. A text that is missing appears in English. The list of languages is `Language.All` in `Loc.cs`.
 - German and Ukrainian words are long. Lists of words get `MinWidth`, never `Width`, and captions wrap. Check with `Nexus.UiTests.exe --sample --lang uk`.
-- The window is mirrored in Arabic, Persian and Urdu. Paths, addresses, speeds and charts are not: use the style `Ltr` or `Loc.Ltr`.
+- The window is mirrored in languages written from right to left (`Language.Rtl`). Paths, addresses, speeds and charts are not: use the style `Ltr` or `Loc.Ltr`.
 
 ## Keyboard and screen readers
 

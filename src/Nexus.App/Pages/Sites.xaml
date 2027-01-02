@@ -11,7 +11,7 @@
         </StackPanel>
         <StackPanel Margin="0,0,10,8">
           <TextBlock Style="{StaticResource Small}" Text="{l:T 'Check every (seconds)'}"/>
-          <ComboBox ItemsSource="{Binding Intervals}" SelectedItem="{Binding Interval}" Width="110"/>
+          <ComboBox ItemsSource="{Binding Intervals}" SelectedItem="{Binding Interval}" MinWidth="110"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,4">
           <Button Content="{l:T 'Add'}" Command="{Binding AddCommand}" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,4"/>

@@ -42,7 +42,7 @@ To explain NEXUS to somebody, click the logo: the page says what it does, who be
 
 - **At the first start** three short steps show what NEXUS found on this PC. They turn nothing on by themselves. You find them again under **Settings → First steps**.
 - **Ctrl+K** finds every page and setting, in your language and in English. **Ctrl+1** to **Ctrl+8** open the sections of the menu. All keys are at the end of the settings.
-- **Language:** Settings → Language, with 20 languages. All but English and Arabic were translated by a machine.
+- **Language:** Settings → Language, with 100 languages. All but English and Arabic were translated by a machine.
 - **Text size:** Settings → Text size, from 80 % to 200 %. Or hold Ctrl and press + or −, or turn the mouse wheel. **Ctrl+0** goes back to 100 %. In a small window the text grows only as far as everything still fits.
 - **F1** explains the open page: what it does, what it needs, its risks, and how to turn it off again.
 - Before a change that cuts connections or blocks something, NEXUS shows what will happen and how you undo it.

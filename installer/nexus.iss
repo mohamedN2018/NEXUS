@@ -54,6 +54,21 @@ Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "uk"; MessagesFile: "compiler:Languages\Ukrainian.isl"
 Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"
 Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
+Name: "bg"; MessagesFile: "compiler:Languages\Bulgarian.isl"
+Name: "ca"; MessagesFile: "compiler:Languages\Catalan.isl"
+Name: "cs"; MessagesFile: "compiler:Languages\Czech.isl"
+Name: "da"; MessagesFile: "compiler:Languages\Danish.isl"
+Name: "fi"; MessagesFile: "compiler:Languages\Finnish.isl"
+Name: "he"; MessagesFile: "compiler:Languages\Hebrew.isl"
+Name: "hu"; MessagesFile: "compiler:Languages\Hungarian.isl"
+Name: "hy"; MessagesFile: "compiler:Languages\Armenian.isl"
+Name: "nb"; MessagesFile: "compiler:Languages\Norwegian.isl"
+Name: "ptpt"; MessagesFile: "compiler:Languages\Portuguese.isl"
+Name: "sk"; MessagesFile: "compiler:Languages\Slovak.isl"
+Name: "sl"; MessagesFile: "compiler:Languages\Slovenian.isl"
+Name: "sv"; MessagesFile: "compiler:Languages\Swedish.isl"
+Name: "ta"; MessagesFile: "compiler:Languages\Tamil.isl"
+Name: "th"; MessagesFile: "compiler:Languages\Thai.isl"
 
 [CustomMessages]
 en.Components=Network components:
@@ -168,6 +183,126 @@ ja.Folder=「Program Files」の中のフォルダーを選んでください。
 ja.Info=NEXUS は、システム権限で動く Windows サービスをインストールします。ネットワーク接続を監視し、機能をオンにしたときだけネットワーク設定を変更します。%n%nHTTPS の解読、証明書のインストール、利用データの送信は行いません。%n%nアンインストールすると、元のネットワーク設定に戻ります。
 ja.InfoTitle=インストールされるもの
 ja.DeleteData=NEXUS の設定、トンネルのプロファイル、履歴も削除しますか？
+bg.Components=Мрежови компоненти:
+bg.Driver=Разреши на NEXUS да инсталира подписаните мрежови драйвери WireGuard и Wintun при стартиране на тунел (по избор)
+bg.Startup=Стартирай NEXUS с Windows (в областта за уведомяване)
+bg.ServiceFailed=Услугата на NEXUS не можа да се стартира (код %1). Наблюдението няма да работи, докато тя не заработи. Подробности: C:\ProgramData\NEXUS\logs
+bg.Folder=Изберете папка в „Program Files“. NEXUS работи със системни права, затова файловете му трябва да са на място, което само администратори могат да променят.
+bg.Info=NEXUS инсталира услуга на Windows, която работи със системни права. Тя наблюдава мрежовите връзки и променя мрежови настройки само когато включите функция.%n%nНе дешифрира HTTPS, не инсталира сертификати и не изпраща данни за използването.%n%nДеинсталирането възстановява първоначалните ви мрежови настройки.
+bg.InfoTitle=Какво ще бъде инсталирано
+bg.DeleteData=Да се изтрият ли и настройките, профилите на тунели и историята на NEXUS?
+ca.Components=Components de xarxa:
+ca.Driver=Permet que NEXUS instal·li els controladors de xarxa signats WireGuard i Wintun quan s'iniciï un túnel (opcional)
+ca.Startup=Inicia NEXUS amb Windows (a la safata)
+ca.ServiceFailed=No s'ha pogut iniciar el servei de NEXUS (codi %1). La supervisió no funcionarà fins que s'executi. Detalls: C:\ProgramData\NEXUS\logs
+ca.Folder=Trieu una carpeta dins de «Program Files». NEXUS s'executa amb drets de sistema, per això els seus fitxers han de ser en un lloc que només puguin canviar els administradors.
+ca.Info=NEXUS instal·la un servei de Windows que s'executa amb drets de sistema. Observa les connexions de xarxa i només canvia la configuració de xarxa quan activeu una funció.%n%nNo desxifra HTTPS, no instal·la certificats ni envia dades d'ús.%n%nEn desinstal·lar-lo es restaura la configuració de xarxa original.
+ca.InfoTitle=Què s'instal·larà
+ca.DeleteData=Voleu suprimir també la configuració, els perfils de túnel i l'historial de NEXUS?
+cs.Components=Síťové součásti:
+cs.Driver=Povolit aplikaci NEXUS nainstalovat podepsané síťové ovladače WireGuard a Wintun při spuštění tunelu (volitelné)
+cs.Startup=Spouštět NEXUS s Windows (v oznamovací oblasti)
+cs.ServiceFailed=Službu NEXUS se nepodařilo spustit (kód %1). Dokud nepoběží, sledování nebude fungovat. Podrobnosti: C:\ProgramData\NEXUS\logs
+cs.Folder=Vyberte složku uvnitř „Program Files“. NEXUS běží se systémovými právy, proto jeho soubory musí být na místě, které mohou měnit jen správci.
+cs.Info=NEXUS nainstaluje službu systému Windows, která běží se systémovými právy. Sleduje síťová připojení a nastavení sítě mění, jen když zapnete některou funkci.%n%nNedešifruje HTTPS, neinstaluje certifikáty a neodesílá údaje o používání.%n%nOdinstalace obnoví původní nastavení sítě.
+cs.InfoTitle=Co se nainstaluje
+cs.DeleteData=Odstranit také nastavení, profily tunelů a historii aplikace NEXUS?
+da.Components=Netværkskomponenter:
+da.Driver=Lad NEXUS installere de signerede netværksdrivere WireGuard og Wintun, når en tunnel starter (valgfrit)
+da.Startup=Start NEXUS sammen med Windows (i meddelelsesområdet)
+da.ServiceFailed=NEXUS-tjenesten kunne ikke startes (kode %1). Overvågningen virker ikke, før den kører. Detaljer: C:\ProgramData\NEXUS\logs
+da.Folder=Vælg en mappe i "Program Files". NEXUS kører med systemrettigheder, så filerne skal ligge et sted, som kun administratorer kan ændre.
+da.Info=NEXUS installerer en Windows-tjeneste, der kører med systemrettigheder. Den holder øje med netværksforbindelser og ændrer kun netværksindstillinger, når du slår en funktion til.%n%nDen dekrypterer ikke HTTPS, installerer ikke certifikater og sender ikke brugsdata.%n%nAfinstallation gendanner dine oprindelige netværksindstillinger.
+da.InfoTitle=Hvad der installeres
+da.DeleteData=Skal indstillinger, tunnelprofiler og historik i NEXUS også slettes?
+fi.Components=Verkko-osat:
+fi.Driver=Salli NEXUSin asentaa allekirjoitetut WireGuard- ja Wintun-verkko-ohjaimet, kun tunneli käynnistyy (valinnainen)
+fi.Startup=Käynnistä NEXUS Windowsin mukana (ilmaisinalueelle)
+fi.ServiceFailed=NEXUS-palvelua ei voitu käynnistää (koodi %1). Valvonta ei toimi ennen kuin palvelu on käynnissä. Lisätietoja: C:\ProgramData\NEXUS\logs
+fi.Folder=Valitse kansio ”Program Files” -kansion sisältä. NEXUS toimii järjestelmän oikeuksin, joten sen tiedostojen on oltava paikassa, jota vain järjestelmänvalvojat voivat muuttaa.
+fi.Info=NEXUS asentaa Windows-palvelun, joka toimii järjestelmän oikeuksin. Se tarkkailee verkkoyhteyksiä ja muuttaa verkkoasetuksia vain, kun otat jonkin toiminnon käyttöön.%n%nSe ei pura HTTPS-salausta, asenna varmenteita eikä lähetä käyttötietoja.%n%nAsennuksen poistaminen palauttaa alkuperäiset verkkoasetukset.
+fi.InfoTitle=Mitä asennetaan
+fi.DeleteData=Poistetaanko myös NEXUSin asetukset, tunneliprofiilit ja historia?
+he.Components=רכיבי רשת:
+he.Driver=אפשר ל-NEXUS להתקין את מנהלי ההתקן החתומים WireGuard ו-Wintun כשמנהרה מופעלת (רשות)
+he.Startup=הפעל את NEXUS עם Windows (באזור ההודעות)
+he.ServiceFailed=לא ניתן היה להפעיל את השירות של NEXUS (קוד %1). הניטור לא יפעל עד שהשירות ירוץ. פרטים: C:\ProgramData\NEXUS\logs
+he.Folder=בחר תיקייה בתוך "Program Files". NEXUS פועל בהרשאות מערכת, ולכן הקבצים שלו חייבים להיות במקום שרק מנהלי מערכת יכולים לשנות.
+he.Info=NEXUS מתקין שירות Windows שפועל בהרשאות מערכת. הוא עוקב אחר חיבורי רשת, ומשנה הגדרות רשת רק כשאתה מפעיל תכונה.%n%nהוא אינו מפענח HTTPS, אינו מתקין אישורים ואינו שולח נתוני שימוש.%n%nהסרת ההתקנה משחזרת את הגדרות הרשת המקוריות.
+he.InfoTitle=מה יותקן
+he.DeleteData=למחוק גם את ההגדרות, פרופילי המנהרות וההיסטוריה של NEXUS?
+hu.Components=Hálózati összetevők:
+hu.Driver=A NEXUS telepítheti az aláírt WireGuard és Wintun hálózati illesztőprogramokat, amikor egy alagút elindul (nem kötelező)
+hu.Startup=A NEXUS indítása a Windowszal (az értesítési területen)
+hu.ServiceFailed=A NEXUS szolgáltatást nem sikerült elindítani (kód: %1). A figyelés nem működik, amíg a szolgáltatás nem fut. Részletek: C:\ProgramData\NEXUS\logs
+hu.Folder=Válasszon egy mappát a „Program Files” mappában. A NEXUS rendszerjogokkal fut, ezért a fájljainak olyan helyen kell lenniük, amelyet csak rendszergazdák módosíthatnak.
+hu.Info=A NEXUS egy rendszerjogokkal futó Windows-szolgáltatást telepít. Figyeli a hálózati kapcsolatokat, és csak akkor módosít hálózati beállításokat, ha Ön bekapcsol egy funkciót.%n%nNem fejti vissza a HTTPS-t, nem telepít tanúsítványokat, és nem küld használati adatokat.%n%nAz eltávolítás visszaállítja az eredeti hálózati beállításokat.
+hu.InfoTitle=Mi lesz telepítve
+hu.DeleteData=Törli a NEXUS beállításait, alagútprofiljait és előzményeit is?
+hy.Components=Ցանցի բաղադրիչներ՝
+hy.Driver=Թույլատրել NEXUS-ին տեղադրել WireGuard և Wintun ստորագրված ցանցային դրայվերները, երբ թունելը միանում է (ըստ ցանկության)
+hy.Startup=Գործարկել NEXUS-ը Windows-ի հետ (ծանուցումների տիրույթում)
+hy.ServiceFailed=Հնարավոր չեղավ գործարկել NEXUS ծառայությունը (կոդ՝ %1)։ Քանի դեռ այն չի աշխատում, հսկումը չի գործի։ Մանրամասներ՝ C:\ProgramData\NEXUS\logs
+hy.Folder=Ընտրեք պանակ «Program Files»-ի ներսում։ NEXUS-ն աշխատում է համակարգի իրավունքներով, ուստի նրա ֆայլերը պետք է լինեն այնտեղ, որտեղ միայն ադմինիստրատորները կարող են փոփոխություն անել։
+hy.Info=NEXUS-ը տեղադրում է Windows-ի ծառայություն, որն աշխատում է համակարգի իրավունքներով։ Այն հետևում է ցանցային կապերին և փոխում է ցանցի կարգավորումները միայն այն ժամանակ, երբ դուք միացնում եք որևէ գործառույթ։%n%nԱյն չի վերծանում HTTPS-ը, չի տեղադրում վկայագրեր և չի ուղարկում օգտագործման տվյալներ։%n%nՀեռացնելիս վերականգնվում են ցանցի սկզբնական կարգավորումները։
+hy.InfoTitle=Ինչ է տեղադրվելու
+hy.DeleteData=Ջնջե՞լ նաև NEXUS-ի կարգավորումները, թունելների պրոֆիլները և պատմությունը։
+nb.Components=Nettverkskomponenter:
+nb.Driver=La NEXUS installere de signerte nettverksdriverne WireGuard og Wintun når en tunnel starter (valgfritt)
+nb.Startup=Start NEXUS sammen med Windows (i systemstatusfeltet)
+nb.ServiceFailed=NEXUS-tjenesten kunne ikke startes (kode %1). Overvåkingen virker ikke før den kjører. Detaljer: C:\ProgramData\NEXUS\logs
+nb.Folder=Velg en mappe i «Program Files». NEXUS kjører med systemrettigheter, så filene må ligge et sted som bare administratorer kan endre.
+nb.Info=NEXUS installerer en Windows-tjeneste som kjører med systemrettigheter. Den følger med på nettverkstilkoblinger og endrer nettverksinnstillinger bare når du slår på en funksjon.%n%nDen dekrypterer ikke HTTPS, installerer ikke sertifikater og sender ikke bruksdata.%n%nAvinstallering gjenoppretter de opprinnelige nettverksinnstillingene.
+nb.InfoTitle=Hva som installeres
+nb.DeleteData=Vil du også slette innstillingene, tunnelprofilene og historikken til NEXUS?
+ptpt.Components=Componentes de rede:
+ptpt.Driver=Permitir que o NEXUS instale os controladores de rede assinados WireGuard e Wintun quando um túnel é iniciado (opcional)
+ptpt.Startup=Iniciar o NEXUS com o Windows (na área de notificação)
+ptpt.ServiceFailed=Não foi possível iniciar o serviço do NEXUS (código %1). A monitorização não funcionará enquanto ele não estiver em execução. Detalhes: C:\ProgramData\NEXUS\logs
+ptpt.Folder=Escolha uma pasta dentro de "Program Files". O NEXUS é executado com direitos de sistema, por isso os seus ficheiros têm de estar num local que só os administradores possam alterar.
+ptpt.Info=O NEXUS instala um serviço do Windows que é executado com direitos de sistema. Observa as ligações de rede e só altera definições de rede quando ativa uma funcionalidade.%n%nNão desencripta HTTPS, não instala certificados nem envia dados de utilização.%n%nA desinstalação repõe as definições de rede originais.
+ptpt.InfoTitle=O que será instalado
+ptpt.DeleteData=Eliminar também as definições, os perfis de túnel e o histórico do NEXUS?
+sk.Components=Sieťové súčasti:
+sk.Driver=Povoliť aplikácii NEXUS nainštalovať podpísané sieťové ovládače WireGuard a Wintun pri spustení tunela (voliteľné)
+sk.Startup=Spúšťať NEXUS so systémom Windows (v oblasti oznámení)
+sk.ServiceFailed=Službu NEXUS sa nepodarilo spustiť (kód %1). Kým nepobeží, sledovanie nebude fungovať. Podrobnosti: C:\ProgramData\NEXUS\logs
+sk.Folder=Vyberte priečinok vnútri „Program Files“. NEXUS beží so systémovými právami, preto jeho súbory musia byť na mieste, ktoré môžu meniť len správcovia.
+sk.Info=NEXUS nainštaluje službu systému Windows, ktorá beží so systémovými právami. Sleduje sieťové pripojenia a nastavenia siete mení, len keď zapnete niektorú funkciu.%n%nNedešifruje HTTPS, neinštaluje certifikáty a neodosiela údaje o používaní.%n%nOdinštalovanie obnoví pôvodné nastavenia siete.
+sk.InfoTitle=Čo sa nainštaluje
+sk.DeleteData=Odstrániť aj nastavenia, profily tunelov a históriu aplikácie NEXUS?
+sl.Components=Omrežne komponente:
+sl.Driver=Dovoli, da NEXUS namesti podpisana omrežna gonilnika WireGuard in Wintun, ko se predor zažene (izbirno)
+sl.Startup=Zaženi NEXUS skupaj z Windows (v območju za obvestila)
+sl.ServiceFailed=Storitve NEXUS ni bilo mogoče zagnati (koda %1). Dokler ne deluje, nadzor ne bo deloval. Podrobnosti: C:\ProgramData\NEXUS\logs
+sl.Folder=Izberite mapo znotraj »Program Files«. NEXUS teče s sistemskimi pravicami, zato morajo biti njegove datoteke na mestu, ki ga lahko spreminjajo samo skrbniki.
+sl.Info=NEXUS namesti storitev Windows, ki teče s sistemskimi pravicami. Spremlja omrežne povezave in spreminja omrežne nastavitve samo, ko vklopite katero od funkcij.%n%nNe dešifrira HTTPS, ne namešča potrdil in ne pošilja podatkov o uporabi.%n%nOdstranitev povrne prvotne omrežne nastavitve.
+sl.InfoTitle=Kaj bo nameščeno
+sl.DeleteData=Želite izbrisati tudi nastavitve, profile predorov in zgodovino programa NEXUS?
+sv.Components=Nätverkskomponenter:
+sv.Driver=Låt NEXUS installera de signerade nätverksdrivrutinerna WireGuard och Wintun när en tunnel startar (valfritt)
+sv.Startup=Starta NEXUS med Windows (i meddelandefältet)
+sv.ServiceFailed=NEXUS-tjänsten kunde inte startas (kod %1). Övervakningen fungerar inte förrän den körs. Detaljer: C:\ProgramData\NEXUS\logs
+sv.Folder=Välj en mapp i ”Program Files”. NEXUS körs med systemrättigheter, så filerna måste ligga på en plats som bara administratörer kan ändra.
+sv.Info=NEXUS installerar en Windows-tjänst som körs med systemrättigheter. Den bevakar nätverksanslutningar och ändrar nätverksinställningar bara när du slår på en funktion.%n%nDen dekrypterar inte HTTPS, installerar inga certifikat och skickar inga användningsdata.%n%nAvinstallation återställer dina ursprungliga nätverksinställningar.
+sv.InfoTitle=Vad som installeras
+sv.DeleteData=Vill du även ta bort inställningar, tunnelprofiler och historik för NEXUS?
+ta.Components=பிணையக் கூறுகள்:
+ta.Driver=சுரங்கம் தொடங்கும்போது கையொப்பமிடப்பட்ட WireGuard, Wintun பிணைய இயக்கிகளை நிறுவ NEXUS-ஐ அனுமதி (விருப்பத்தேர்வு)
+ta.Startup=Windows உடன் NEXUS-ஐத் தொடங்கு (அறிவிப்புப் பகுதியில்)
+ta.ServiceFailed=NEXUS சேவையைத் தொடங்க முடியவில்லை (குறியீடு %1). அது இயங்கும் வரை கண்காணிப்பு வேலை செய்யாது. விவரங்கள்: C:\ProgramData\NEXUS\logs
+ta.Folder="Program Files" உள்ளே ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும். NEXUS கணினி உரிமைகளுடன் இயங்குவதால், நிர்வாகிகள் மட்டுமே மாற்றக்கூடிய இடத்தில் அதன் கோப்புகள் இருக்க வேண்டும்.
+ta.Info=கணினி உரிமைகளுடன் இயங்கும் ஒரு Windows சேவையை NEXUS நிறுவுகிறது. அது பிணைய இணைப்புகளைக் கவனிக்கிறது; நீங்கள் ஒரு வசதியை இயக்கும்போது மட்டுமே பிணைய அமைப்புகளை மாற்றுகிறது.%n%nஅது HTTPS-ஐ மறைநீக்காது, சான்றிதழ்களை நிறுவாது, பயன்பாட்டுத் தரவை அனுப்பாது.%n%nநிறுவல் நீக்கினால் உங்கள் அசல் பிணைய அமைப்புகள் மீட்கப்படும்.
+ta.InfoTitle=என்ன நிறுவப்படும்
+ta.DeleteData=NEXUS அமைப்புகள், சுரங்க சுயவிவரங்கள், வரலாறு ஆகியவற்றையும் நீக்கவா?
+th.Components=ส่วนประกอบเครือข่าย:
+th.Driver=อนุญาตให้ NEXUS ติดตั้งไดรเวอร์เครือข่าย WireGuard และ Wintun ที่ลงนามแล้วเมื่อเริ่มอุโมงค์ (ไม่บังคับ)
+th.Startup=เริ่ม NEXUS พร้อม Windows (ในพื้นที่แจ้งเตือน)
+th.ServiceFailed=เริ่มบริการ NEXUS ไม่ได้ (รหัส %1) การเฝ้าดูจะไม่ทำงานจนกว่าบริการจะทำงาน รายละเอียด: C:\ProgramData\NEXUS\logs
+th.Folder=เลือกโฟลเดอร์ภายใน "Program Files" NEXUS ทำงานด้วยสิทธิ์ของระบบ ไฟล์จึงต้องอยู่ในที่ที่ผู้ดูแลระบบเท่านั้นเปลี่ยนได้
+th.Info=NEXUS ติดตั้งบริการ Windows ที่ทำงานด้วยสิทธิ์ของระบบ บริการนี้เฝ้าดูการเชื่อมต่อเครือข่าย และเปลี่ยนการตั้งค่าเครือข่ายเฉพาะเมื่อคุณเปิดใช้คุณสมบัติ%n%nไม่ถอดรหัส HTTPS ไม่ติดตั้งใบรับรอง และไม่ส่งข้อมูลการใช้งาน%n%nการถอนการติดตั้งจะคืนค่าการตั้งค่าเครือข่ายเดิมของคุณ
+th.InfoTitle=สิ่งที่จะติดตั้ง
+th.DeleteData=ลบการตั้งค่า โปรไฟล์อุโมงค์ และประวัติของ NEXUS ด้วยหรือไม่
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

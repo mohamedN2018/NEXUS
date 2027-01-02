@@ -29,8 +29,8 @@
       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding Listening, Converter={StaticResource F}, ConverterParameter=vis}">
         <WrapPanel>
           <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Margin="0,0,8,0"/><TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=250}" Width="200" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Search'}" ToolTip="{l:T 'Search'}"/>
-          <ComboBox ItemsSource="{Binding Countries}" SelectedItem="{Binding Country}" DisplayMemberPath="Label" Width="170" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Country'}"/>
-          <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" DisplayMemberPath="Label" Width="170" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Kind of site'}"/>
+          <ComboBox ItemsSource="{Binding Countries}" SelectedItem="{Binding Country}" DisplayMemberPath="Label" MinWidth="170" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Country'}"/>
+          <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" DisplayMemberPath="Label" MinWidth="170" Margin="0,0,10,4" AutomationProperties.Name="{l:T 'Kind of site'}"/>
           <CheckBox Content="{l:T 'Pause updates'}" IsChecked="{Binding Paused}" Margin="0,2,12,4"/>
           <Button Content="{l:T 'Export'}" Command="{Binding ExportCommand}" Margin="0,0,8,4"/>
           <Button Content="{l:T 'Clear list'}" Command="{Binding ClearCommand}" Margin="0,0,8,4"/>

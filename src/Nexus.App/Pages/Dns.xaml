@@ -95,7 +95,7 @@
                 </StackPanel>
                 <StackPanel Margin="0,0,10,8">
                   <TextBlock Style="{StaticResource Small}" Text="{l:T 'Type'}"/>
-                  <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding CustomKind}" Width="150">
+                  <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding CustomKind}" MinWidth="150">
                     <ComboBox.ItemTemplate>
                       <DataTemplate>
                         <TextBlock Text="{Binding Converter={StaticResource F}, ConverterParameter=loc}"/>
